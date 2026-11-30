@@ -2,14 +2,14 @@
 <html dir="rtl" lang="ar">
 <head>
   <meta charset="UTF-8">
-  <meta name="version" content="8.0.0">
+  <meta name="version" content="8.5.0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شركة زِمَام">
   <meta name="theme-color" content="#08121B">
   <meta property="og:title" content="شركة زِمَام للنقليات والخدمات اللوجستية | نُمسك زمام الأمور">
-  <meta property="og:description" content="المنظومة اللوجستية المتكاملة v8.0: الماسح الذكي، تتبع GPS وكشف سرقة الديزل، التحضير بالسياج الجغرافي، الكاميرات، وجوجل شيت الموحد 16 ورقة">
+  <meta property="og:description" content="المنظومة اللوجستية المتكاملة v8.5: عزل تام لكل شركة بشيت مستقل ونظام عمل ومقر وأرقام دخول للموظفين والسائقين + الماسح الذكي والـ GPS">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="zimam-logo.jpg">
   <meta property="og:image" content="https://abdulazizaljohani.github.io/zimam/zimam-logo.jpg">
@@ -48,15 +48,35 @@
     html[data-scale="md"] { font-size: 16px; }
     html[data-scale="lg"] { font-size: 17.5px; }
     html[data-scale="xl"] { font-size: 19px; }
+    *, *::before, *::after { box-sizing: border-box; }
     html {
       -webkit-text-size-adjust: 100%;
       font-family: -apple-system, BlinkMacSystemFont, "SF Pro Arabic", "Geeza Pro", "Segoe UI", Tahoma, Arial, sans-serif;
       scroll-behavior: smooth;
+      max-width: 100%;
+      overflow-x: clip;
     }
     body {
       padding-bottom: calc(6.2rem + env(safe-area-inset-bottom, 0px)) !important;
       -webkit-overflow-scrolling: touch;
       touch-action: manipulation;
+      max-width: 100%;
+      overflow-x: clip;
+      width: 100%;
+    }
+    header, main, section, aside, .cfo-pane, #zimam-app-shell {
+      max-width: 100%;
+      min-width: 0;
+    }
+    select, input, textarea {
+      max-width: 100% !important;
+      min-width: 0 !important;
+      box-sizing: border-box;
+    }
+    select {
+      text-overflow: ellipsis;
+      overflow: hidden;
+      white-space: nowrap;
     }
     button, label, a, select, input {
       touch-action: manipulation;
@@ -78,6 +98,14 @@
       font-variant-numeric: tabular-nums;
       direction: ltr;
       display: inline-block;
+      unicode-bidi: isolate;
+    }
+    /* CRITICAL FIX: Never turn <td> or <th> into inline-block — keeps PDF & screen table columns 100% aligned! */
+    td.num, th.num {
+      display: table-cell !important;
+      direction: ltr;
+      font-variant-numeric: tabular-nums;
+      unicode-bidi: isolate;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -94,6 +122,7 @@
       border-bottom: 2px solid rgba(212, 175, 55, 0.45) !important;
       box-shadow: 0 6px 20px rgba(0, 0, 0, 0.55) !important;
       color: #FFFFFF;
+      width: 100%;
     }
 
     /* Executive Large-Icon Quick Launch Tiles (40+ Friendly) */
@@ -211,20 +240,114 @@
     .rem-ylw { background: #FEF08A; color: #713F12; font-weight: 800; padding: 3px 9px; border-radius: 7px; border: 1px solid #EAB308; direction: ltr; display: inline-block; }
     .rem-red { background: #DC2626; color: #FFFFFF; font-weight: 800; padding: 3px 9px; border-radius: 7px; border: 1px solid #991B1B; direction: ltr; display: inline-block; }
     .rem-grn { background: #DCFCE7; color: #065F46; font-weight: 800; padding: 3px 9px; border-radius: 7px; border: 1px solid #10B981; direction: ltr; display: inline-block; }
+
+    /* ================= IRONCLAD A4 PDF PRINT ENGINE (ZERO LEFT-EDGE CLIPPING!) ================= */
+    @page {
+      size: A4 portrait;
+      margin: 7mm;
+    }
     @media print {
-      header, nav, aside, .no-print, #toast { display: none !important; }
-      body { background: #ffffff !important; color: #0F172A !important; padding: 0 !important; }
-      .print-paper { border: none !important; box-shadow: none !important; padding: 6px !important; }
+      * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+      }
+      html, body {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+        font-size: 10.5px !important;
+        overflow: visible !important;
+      }
+      header, nav, aside, .no-print, #toast, #zimam-auth-modal, #ai-brain-modal, #vault-settings-modal, #split-viewer-modal {
+        display: none !important;
+      }
+      #zimam-app-shell, main, section, .cfo-pane {
+        display: block !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      .hidden { display: none !important; }
+      .print-paper {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+        padding: 4px !important;
+        border: none !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+        background: #FFFFFF !important;
+        color: #0F172A !important;
+      }
+      .print-paper .overflow-x-auto {
+        overflow: visible !important;
+        width: 100% !important;
+        max-width: 100% !important;
+      }
+      .print-paper table {
+        width: 100% !important;
+        min-width: 0 !important;
+        max-width: 100% !important;
+        table-layout: fixed !important;
+        border-collapse: collapse !important;
+        font-size: 8.5px !important;
+        line-height: 1.3 !important;
+      }
+      .print-paper th, .print-paper td {
+        padding: 3px 3px !important;
+        word-wrap: break-word !important;
+        overflow-wrap: anywhere !important;
+        white-space: normal !important;
+        vertical-align: middle !important;
+      }
+      .print-paper td.num, .print-paper th.num {
+        display: table-cell !important;
+        font-size: 8.2px !important;
+        white-space: nowrap !important;
+      }
+      .print-paper thead { display: table-header-group !important; }
+      .print-paper tr, .print-paper .avoid-break {
+        break-inside: avoid !important;
+        page-break-inside: avoid !important;
+      }
+      .print-paper .inv-print-header-grid {
+        display: grid !important;
+        grid-template-columns: 1.4fr 0.75fr 1.15fr !important;
+        gap: 6px !important;
+        align-items: center !important;
+      }
+      .print-paper .inv-print-customer-grid {
+        display: grid !important;
+        grid-template-columns: 1fr 1.1fr !important;
+        gap: 6px !important;
+        align-items: center !important;
+      }
+      .print-paper .inv-print-totals-grid {
+        display: grid !important;
+        grid-template-columns: 1.3fr 1fr !important;
+        gap: 8px !important;
+        align-items: stretch !important;
+      }
+      .print-paper .text-xs { font-size: 9.5px !important; line-height: 1.35 !important; }
+      .print-paper .text-\[11px\] { font-size: 8.5px !important; line-height: 1.3 !important; }
+      .print-paper .text-\[10px\] { font-size: 8px !important; line-height: 1.25 !important; }
+      .print-paper svg { max-width: 72px !important; max-height: 72px !important; }
     }
   </style>
 </head>
 <body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 pb-20 xl:pb-8 min-h-screen">
 
-  <!-- ================= SINGLE SOLID TOPBAR (#08121B — ZERO BLEED-THROUGH, ZERO CLUTTER) ================= -->
+  <!-- ================= SINGLE SOLID TOPBAR (#08121B — ZERO BLEED-THROUGH, ZERO HORIZONTAL SHIFT) ================= -->
   <header class="zimam-solid-topbar">
-    <div class="max-w-[1440px] mx-auto px-3 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2.5">
+    <div class="max-w-[1440px] mx-auto px-3 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2">
       <!-- Right: Sidebar Toggle + ZIMAM Emblem + Active Company Name -->
-      <div class="flex items-center gap-2.5 min-w-0">
+      <div class="flex items-center gap-2.5 min-w-0 flex-1 sm:flex-initial">
         <button type="button" id="btn-toggle-sidebar" title="طي / توسيع القائمة الجانبية"
           class="hidden xl:inline-flex items-center justify-center w-9 h-9 rounded-lg border text-sm font-bold shrink-0"
           style="background:#101E2B;border-color:rgba(212,175,55,0.35);color:#E5C158;">☰</button>
@@ -238,26 +361,31 @@
             <span id="hdr-comp-branch" class="hidden sm:inline-block text-[10px] px-2 py-0.5 rounded font-extrabold" style="background:rgba(212,175,55,0.18);color:#E5C158;border:1px solid rgba(212,175,55,0.38);">نُمسك زمام الأمور</span>
           </div>
           <div class="text-[11px] flex flex-wrap items-center gap-2 m-0" style="color:rgba(255,255,255,0.72);">
-            <span id="hdr-comp-adr" class="truncate max-w-[240px] sm:max-w-none">المنظومة السحابية متعددة الشركات</span>
-            <span id="hdr-comp-tga" class="hidden md:inline font-bold num" style="color:#D4AF37;">جاهز</span>
+            <span id="hdr-comp-adr" class="truncate max-w-[210px] sm:max-w-none">المنظومة السحابية متعددة الشركات</span>
+            <span id="hdr-comp-tga" class="hidden md:inline font-bold num" style="color:#D4AF37;">ZMM-1001</span>
           </div>
         </div>
       </div>
 
-      <!-- Center: Tenant Switcher ONLY -->
-      <div class="order-3 sm:order-2 w-full sm:w-auto flex justify-center">
+      <!-- Center: Tenant Switcher (Locked automatically for Company Manager / Staff / Driver!) -->
+      <div id="tenant-switcher-wrap" class="order-3 sm:order-2 w-full sm:w-auto min-w-0 flex justify-center">
         <select id="tenant-switcher-sel" aria-label="تبديل الشركة أو الفرع"
-          class="w-full sm:w-64 px-3 py-1.5 rounded-lg text-xs font-extrabold border truncate"
+          class="w-full sm:w-64 max-w-full min-w-0 px-3 py-1.5 rounded-lg text-xs font-extrabold border truncate"
           style="background:#101E2B;border-color:rgba(212,175,55,0.45);color:#F8FAFC;"></select>
       </div>
 
-      <!-- Left: Gemini Key Pill + Comfort Toggles + Vault + Gold 16-Sheet Export -->
+      <!-- Left: Access Gate + Gemini Key + Comfort Toggles + Gold 16-Sheet Export -->
       <div class="order-2 sm:order-3 flex items-center gap-1.5 sm:gap-2 shrink-0 flex-wrap">
+        <button id="btn-open-auth-gate" type="button" title="بوابة الدخول والصلاحيات وأرقام الدخول للشركات والموظفين"
+          class="px-2.5 py-2 rounded-xl text-xs font-extrabold border flex items-center gap-1 transition whitespace-nowrap"
+          style="background:#101E2B;border-color:rgba(56,189,248,0.65);color:#7DD3FC;">
+          🔐 <span id="hdr-auth-badge">المالك العام</span>
+        </button>
         <button id="btn-open-ai-brain" type="button" title="مفتاح Gemini 24/7 والمستشار المالي"
-          class="px-3 py-2 rounded-xl text-xs font-extrabold border flex items-center gap-1.5 transition"
+          class="px-2.5 py-2 rounded-xl text-xs font-extrabold border flex items-center gap-1.5 transition"
           style="background:#101E2B;border-color:rgba(212,175,55,0.65);color:#E5C158;">
           <span id="hdr-ai-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-amber-400"></span>
-          <span id="hdr-ai-lbl">🔑 مفتاح Gemini</span>
+          <span id="hdr-ai-lbl" class="hidden sm:inline">🔑 مفتاح Gemini</span><span class="sm:hidden">🔑 AI</span>
         </button>
         <button id="btn-vault-status" type="button" title="خيارات الحفظ وجوجل شيت الموحد"
           class="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold border"
@@ -265,18 +393,18 @@
           ☁️ <span id="hdr-vault-lbl">حفظ ✓</span>
         </button>
         <button id="btn-dl-board-xlsx" type="button"
-          class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition shadow-md whitespace-nowrap"
+          class="px-3 py-2 rounded-xl text-xs font-extrabold transition shadow-md whitespace-nowrap"
           style="background:#D4AF37;color:#08121B;">
           📊 <span class="hidden md:inline">إكسل 16 ورقة</span><span class="md:hidden">إكسل</span>
         </button>
         <button id="btn-toggle-font-scale" type="button" title="تكبير / تصغير الخط لراحة العين"
-          class="w-10 h-10 rounded-xl text-sm font-extrabold border flex items-center justify-center"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-sm font-extrabold border flex items-center justify-center"
           style="background:#101E2B;border-color:#334155;color:#F8FAFC;">أ+</button>
         <button id="btn-toggle-theme" type="button" title="تبديل الوضع النهاري / الليلي"
-          class="w-10 h-10 rounded-xl text-base font-extrabold border flex items-center justify-center"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-base font-extrabold border flex items-center justify-center"
           style="background:#101E2B;border-color:#334155;color:#E5C158;">🌙</button>
         <button type="button" data-station-go="settings" title="الإعدادات ومفتاح API والحفظ"
-          class="w-10 h-10 rounded-xl text-base font-extrabold border flex items-center justify-center"
+          class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl text-base font-extrabold border flex items-center justify-center"
           style="background:#101E2B;border-color:rgba(212,175,55,0.45);color:#E5C158;">⚙️</button>
       </div>
     </div>
@@ -759,46 +887,59 @@
 
           <!-- VIEW 1 (Default): SMART BATCH REVIEW TABLE WITH CHECKBOXES & OVERWRITE BULK ASSIGN -->
           <div id="batch-review-panel" class="space-y-3">
-            <!-- Filter & Quick Checkbox Selection Strip -->
-            <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="font-extrabold text-[11px]">🔎 فرز وتحديد سريع:</span>
-                <select id="rev-flt-client" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] font-bold">
+            <!-- Filter & Quick Checkbox Selection Strip (100% Mobile Zero-Overflow Grid) -->
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5 w-full min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="font-extrabold text-xs">🔎 فرز وتحديد سريع للسندات:</span>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span id="rev-selected-badge" class="px-2.5 py-1 rounded-full font-extrabold text-[11px]" style="background:#08121B;color:#E5C158;">المحدد: 0 سند</span>
+                  <button type="button" id="btn-dedupe-clients" class="px-2.5 py-1 rounded-lg font-extrabold text-[11px] bg-amber-100 text-amber-950 border border-amber-400" title="دمج وتوحيد الأسماء المتشابهة إملائياً للعملاء تلقائياً">✨ توحيد تشابه العملاء</button>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 w-full min-w-0">
+                <select id="rev-flt-client" class="w-full max-w-full min-w-0 truncate px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] font-bold">
                   <option value="ALL">كل العملاء</option>
                 </select>
-                <select id="rev-flt-cement" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] font-bold">
+                <select id="rev-flt-cement" class="w-full max-w-full min-w-0 truncate px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] font-bold">
                   <option value="ALL">كل أنواع الأسمنت</option>
                 </select>
-                <select id="rev-flt-dest" class="px-2 py-1 rounded-lg border border-[var(--border)] bg-[var(--card)] font-bold">
+                <select id="rev-flt-dest" class="w-full max-w-full min-w-0 truncate px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] font-bold">
                   <option value="ALL">كل الوجهات</option>
                 </select>
-                <button type="button" id="btn-sel-filtered" class="px-2 py-1 rounded-lg font-extrabold bg-[var(--secondary)] border border-[var(--border)]" title="تحديد جميع الصفوف المطابقة للفلتر الحالي">☑️ تحديد المعروض</button>
-                <button type="button" id="btn-unsel-all" class="px-2 py-1 rounded-lg font-bold bg-[var(--secondary)] border border-[var(--border)]">إلغاء التحديد</button>
-                <span id="rev-selected-badge" class="px-2 py-0.5 rounded-full font-extrabold text-[11px]" style="background:#08121B;color:#E5C158;">المحدد: 0 سند</span>
               </div>
-              <div class="flex flex-wrap gap-1.5">
-                <button type="button" data-xlsx="daily" class="px-2.5 py-1 rounded-lg font-extrabold" style="background:#D4AF37;color:#08121B;">📥 التقرير اليومي (.xlsx)</button>
-                <button type="button" data-xlsx="trips" class="px-2.5 py-1 rounded-lg font-extrabold text-white" style="background:#059669;">📥 شيت التفريغ (.xlsx)</button>
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" id="btn-sel-filtered" class="px-2.5 py-1.5 rounded-lg font-extrabold bg-[var(--secondary)] border border-[var(--border)]" title="تحديد جميع الصفوف المطابقة للفلتر الحالي">☑️ تحديد المعروض</button>
+                  <button type="button" id="btn-unsel-all" class="px-2.5 py-1.5 rounded-lg font-bold bg-[var(--secondary)] border border-[var(--border)]">إلغاء التحديد</button>
+                </div>
+                <div class="flex flex-wrap gap-1.5">
+                  <button type="button" data-xlsx="daily" class="px-2.5 py-1.5 rounded-lg font-extrabold" style="background:#D4AF37;color:#08121B;">📥 التقرير اليومي (.xlsx)</button>
+                  <button type="button" data-xlsx="trips" class="px-2.5 py-1.5 rounded-lg font-extrabold text-white" style="background:#059669;">📥 شيت التفريغ (.xlsx)</button>
+                </div>
               </div>
             </div>
 
             <div id="rev-quick-select-pills" class="hidden flex flex-wrap items-center gap-1.5 text-[11px]"></div>
 
             <!-- Fixed Default-Overwrite Bulk Destination, Price, Unloading Date & Client Assigner -->
-            <div class="p-3 rounded-xl bg-[var(--background)] border-2 border-amber-500/40 flex flex-wrap items-center gap-2">
-              <strong class="shrink-0 text-xs">⚡ تحديث وتسعير جماعي فوري:</strong>
-              <input id="bulk-dest-in" type="text" list="sa-cities-list" placeholder="موقع التنزيل (عنيزة / حائل)" class="w-36 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-bold">
-              <input id="bulk-rate-in" type="number" step="0.5" placeholder="سعر الطن (ر.س)" class="w-28 px-2.5 py-1.5 rounded-lg border border-amber-500 bg-[var(--card)] font-mono font-extrabold num">
-              <input id="bulk-udt-in" type="text" placeholder="تاريخ التنزيل DD/MM/YYYY" class="w-36 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-mono num">
-              <input id="bulk-client-in" type="text" placeholder="توحيد اسم العميل (اختياري)" class="w-40 px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-bold">
-              <input id="bulk-bonus-in" type="number" step="10" placeholder="تربة السائق (اختياري)" class="w-28 px-2 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-mono num">
-              <button type="button" id="btn-apply-bulk-assign" class="px-3.5 py-1.5 rounded-lg font-extrabold shadow-sm" style="background:#08121B;color:#E5C158;border:1px solid #D4AF37;">
-                تطبيق على الصفوف المحددة / كامل الدفعة ✓
-              </button>
-              <label class="inline-flex items-center gap-1 text-[11px] text-[var(--muted-foreground)] cursor-pointer select-none mr-auto">
-                <input id="bulk-empty-only" type="checkbox" class="rounded">
-                <span>تعبئة الخانات الفارغة فقط (اختياري)</span>
-              </label>
+            <div class="p-3 rounded-xl bg-[var(--background)] border-2 border-amber-500/40 space-y-2.5 w-full min-w-0">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <strong class="text-xs">⚡ تحديث وتسعير جماعي فوري:</strong>
+                <label class="inline-flex items-center gap-1.5 text-[11px] text-[var(--muted-foreground)] cursor-pointer select-none">
+                  <input id="bulk-empty-only" type="checkbox" class="rounded">
+                  <span>تعبئة الخانات الفارغة فقط (اختياري)</span>
+                </label>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2 w-full min-w-0">
+                <input id="bulk-dest-in" type="text" list="sa-cities-list" placeholder="موقع التنزيل (عنيزة / حائل)" class="w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] font-bold">
+                <input id="bulk-rate-in" type="number" step="0.5" placeholder="سعر الطن (ر.س)" class="w-full px-2.5 py-2 rounded-lg border border-amber-500 bg-[var(--card)] font-mono font-extrabold num">
+                <input id="bulk-udt-in" type="text" placeholder="تاريخ التنزيل DD/MM/YYYY" class="w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] font-mono num">
+                <input id="bulk-client-in" type="text" placeholder="توحيد اسم العميل (اختياري)" class="w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] font-bold">
+                <input id="bulk-bonus-in" type="number" step="10" placeholder="تربة السائق (اختياري)" class="w-full px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] font-mono num">
+                <button type="button" id="btn-apply-bulk-assign" class="w-full px-3 py-2 rounded-lg font-extrabold shadow-sm" style="background:#08121B;color:#E5C158;border:1px solid #D4AF37;">
+                  تطبيق على المحدد / الدفعة ✓
+                </button>
+              </div>
             </div>
 
             <div class="overflow-x-auto">
@@ -841,8 +982,8 @@
                 أعلى من 45 طن <span class="rem-red">+1.400 زائد — خطر مخالفات</span> |
                 45.000 طن <span class="rem-grn">0.000 مثالي ✓</span>
               </div>
-              <div class="flex flex-wrap items-center gap-2">
-                <select id="unl-client-filter" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-bold"></select>
+              <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto min-w-0">
+                <select id="unl-client-filter" class="w-full sm:w-64 max-w-full min-w-0 truncate px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-bold"></select>
                 <button type="button" data-station-go="invoicing" class="px-3 py-1.5 rounded-lg font-extrabold text-white" style="background:#059669;">🧾 إصدار فاتورة ضريبية ZATCA ⬅️</button>
                 <button type="button" data-xlsx="trips" class="px-3 py-1.5 rounded-lg font-extrabold" style="background:#D4AF37;color:#08121B;">📥 تنزيل كشف التفريغ (.xlsx)</button>
                 <button type="button" onclick="window.print()" class="px-3 py-1.5 rounded-lg font-extrabold" style="background:#08121B;color:#E5C158;">🖨️ طباعة PDF</button>
@@ -971,8 +1112,8 @@
                 <h2 class="text-sm sm:text-base font-extrabold m-0">🧾 الفاتورة الضريبية المجمّعة ZATCA (حسب العميل والمسار ونوع الأسمنت والسعر)</h2>
                 <p class="text-xs text-[var(--muted-foreground)] m-0 mt-0.5">تجمع الردود تلقائياً حسب (مصنع التحميل + موقع التنزيل + نوع الأسمنت OPC/SRC + سعر الطن) مع كشف السندات التفصيلي المرفق والتفقيط المزدوج:</p>
               </div>
-              <div class="flex flex-wrap gap-2">
-                <select id="cinv-theme-sel" class="px-2.5 py-2 rounded-lg text-xs font-extrabold border border-[var(--border)] bg-[var(--background)]">
+              <div class="flex flex-wrap gap-2 w-full sm:w-auto min-w-0">
+                <select id="cinv-theme-sel" class="w-full sm:w-auto max-w-full min-w-0 truncate px-2.5 py-2 rounded-lg text-xs font-extrabold border border-[var(--border)] bg-[var(--background)]">
                   <option value="grouped_zatca">🏛️ الفاتورة الضريبية المجمّعة + كشف السندات المرفق (ZATCA)</option>
                   <option value="sovereign">🎨 الفاتورة التنفيذية سطراً بسطر</option>
                   <option value="detailed">📐 الفاتورة التفصيلية بالأوزان (فارغ وممتلئ)</option>
@@ -1672,30 +1813,32 @@
           </div>
         </div>
 
-        <!-- CARD 2: MULTI-DESTINATION SAVE HUB (8 REAL SAVE OPTIONS + 1 UNIFIED 16-SHEET GOOGLE SHEET!) -->
+        <!-- CARD 2: MULTI-DESTINATION SAVE HUB (STRICT PER-COMPANY ISOLATED GOOGLE SHEET + 8 SAVE OPTIONS!) -->
         <div class="bg-[var(--card)] border-2 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm" style="border-color:#059669;">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2.5">
               <span class="text-2xl">☁️</span>
               <div>
-                <h2 class="text-base sm:text-lg font-extrabold m-0">مركز الحفظ متعدد الوجهات + ملف جوجل شيت واحد موحد (16 ورقة)</h2>
-                <div class="text-xs text-[var(--muted-foreground)]">احفظ بياناتك وفواتيرك على جهازك، جوجل شيت واحد موحد، سيرفرك الخاص، إكسل، أو iCloud!</div>
+                <h2 class="text-base sm:text-lg font-extrabold m-0">مركز الحفظ المعزول لكل شركة + ملف جوجل شيت خاص بها (16 ورقة)</h2>
+                <div id="sync-active-company-badge" class="inline-block mt-1 px-2.5 py-0.5 rounded-lg text-xs font-extrabold" style="background:#08121B;color:#E5C158;">
+                  🔒 ملف الشيت والربط خاص ومستقل بـ: شركة زِمَام [ZMM-1001]
+                </div>
               </div>
             </div>
             <button type="button" id="btn-open-vault-settings" class="px-3.5 py-2 rounded-xl font-extrabold text-xs" style="background:#08121B;color:#6EE7B7;">📊 إحصاءات الخزنة</button>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            <!-- Option 1: Unified 16-Sheet Google Sheets Sync -->
+            <!-- Option 1: Per-Company Dedicated 16-Sheet Google Sheets Sync -->
             <div class="p-4 rounded-2xl border-2 border-emerald-500/40 bg-[var(--background)] space-y-2.5">
               <div class="flex items-center justify-between gap-2">
-                <strong class="text-base">1️⃣ ملف جوجل شيت واحد موحد (16 ورقة)</strong>
-                <span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-600 text-white">الأقوى</span>
+                <strong class="text-base">1️⃣ ملف جوجل شيت المستقل لهذه الشركة (16 ورقة)</strong>
+                <span class="px-2 py-0.5 rounded-full text-xs font-extrabold bg-emerald-600 text-white">معزول 100%</span>
               </div>
-              <input id="gsheet-sync-url-in" type="url" placeholder="رابط Web App لملف Google Sheets الموحد..." class="w-full px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] font-mono text-xs">
+              <input id="gsheet-sync-url-in" type="url" placeholder="رابط Web App لملف Google Sheets الخاص بهذه الشركة فقط..." class="w-full px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] font-mono text-xs">
               <div class="grid grid-cols-2 gap-2">
-                <button type="button" id="btn-gsheet-push-now" class="py-2.5 px-3 rounded-xl font-extrabold text-white text-xs" style="background:#059669;">⬆️ حفظ للشيت الآن</button>
-                <button type="button" id="btn-gsheet-pull-now" class="py-2.5 px-3 rounded-xl font-extrabold text-xs" style="background:#08121B;color:#E5C158;">⬇️ استرجاع من الشيت</button>
+                <button type="button" id="btn-gsheet-push-now" class="py-2.5 px-3 rounded-xl font-extrabold text-white text-xs" style="background:#059669;">⬆️ حفظ لشيت الشركة الآن</button>
+                <button type="button" id="btn-gsheet-pull-now" class="py-2.5 px-3 rounded-xl font-extrabold text-xs" style="background:#08121B;color:#E5C158;">⬇️ استرجاع شيت الشركة</button>
                 <button type="button" id="btn-copy-master-gs" class="py-2.5 px-3 rounded-xl font-extrabold text-xs bg-[var(--card)] border border-[var(--border)]">📋 نسخ كود الشيت (.gs)</button>
                 <button type="button" id="btn-dl-master-gs" class="py-2.5 px-3 rounded-xl font-extrabold text-xs bg-[var(--card)] border border-[var(--border)]">📥 تنزيل كود الشيت (.gs)</button>
               </div>
@@ -1703,7 +1846,7 @@
 
             <!-- Option 2: External Custom Server / VPS / Render / Local Server Sync -->
             <div class="p-4 rounded-2xl border border-[var(--border)] bg-[var(--background)] space-y-2.5">
-              <strong class="text-base block">2️⃣ الربط بسيرفر خاص / استضافة خارجية</strong>
+              <strong class="text-base block">2️⃣ الربط بسيرفر خاص لهذه الشركة / استضافة خارجية</strong>
               <input id="custom-server-url-in" type="url" placeholder="مثال: https://my-zimam-server.com أو http://192.168.1.5:3000" class="w-full px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] font-mono text-xs">
               <input id="custom-server-token-in" type="password" placeholder="رمز الحماية Bearer Token (اختياري)" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] font-mono text-xs">
               <div class="grid grid-cols-2 gap-2">
@@ -1741,7 +1884,7 @@
           <!-- 16-Sheet Individual Excel Downloads -->
           <div class="pt-3 border-t border-[var(--border)] space-y-2">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <strong class="text-sm">📊 تصدير مصنف الإكسل العربي (16 ورقة مترابطة بمعادلات حية — أو أي ورقة منفردة):</strong>
+              <strong class="text-sm">📊 تصدير مصنف الإكسل العربي الخاص بهذه الشركة (16 ورقة مترابطة بمعادلات حية):</strong>
               <button type="button" id="btn-share-app-wa" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-[var(--secondary)] border border-[var(--border)]">📲 مشاركة رابط المنصة</button>
             </div>
             <div class="flex flex-wrap gap-2">
@@ -1765,42 +1908,138 @@
           </div>
         </div>
 
-        <!-- CARD 3: COMPANY PROFILE & MULTI-TENANT SAAS -->
+        <!-- CARD 3: COMPANY PROFILE, HEADQUARTERS, WORK SYSTEM & SUPER-ADMIN COMPANY CREATOR -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
-          <div class="lg:col-span-8 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <h2 class="text-base font-extrabold m-0">🏢 بيانات المنشأة الضريبية والعنوان الوطني</h2>
-              <input type="file" id="prof-logo-in" accept="image/*" class="hidden">
-              <label for="prof-logo-in" class="cursor-pointer px-3.5 py-2 rounded-xl font-extrabold text-xs" style="background:#D4AF37;color:#08121B;">🖼️ رفع شعار الشركة</label>
+          <div class="lg:col-span-8 space-y-4">
+            <!-- 3A: Tax & National Address -->
+            <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-extrabold m-0">🏢 بيانات المنشأة الضريبية والعنوان الوطني</h2>
+                <input type="file" id="prof-logo-in" accept="image/*" class="hidden">
+                <label for="prof-logo-in" class="cursor-pointer px-3.5 py-2 rounded-xl font-extrabold text-xs" style="background:#D4AF37;color:#08121B;">🖼️ رفع شعار الشركة</label>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div><label class="block font-bold mb-1">اسم الشركة / المؤسسة:</label><input id="pf-name" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-bold"></div>
+                <div><label class="block font-bold mb-1">الفرع:</label><input id="pf-branch" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div>
+                <div><label class="block font-bold mb-1">الرقم الضريبي (15 رقماً):</label><input id="pf-vat" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div>
+                <div><label class="block font-bold mb-1">السجل التجاري (CR):</label><input id="pf-cr" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div>
+                <div><label class="block font-bold mb-1">ترخيص النقل العام:</label><input id="pf-tga" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div>
+                <div><label class="block font-bold mb-1">جوال التواصل:</label><input id="pf-phone" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div>
+                <div><label class="block font-bold mb-1">الشارع:</label><input id="pf-st" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div>
+                <div><label class="block font-bold mb-1">الحي والمدينة:</label><div class="grid grid-cols-2 gap-1"><input id="pf-dist" type="text" placeholder="الحي" class="px-2 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]"><input id="pf-city" type="text" placeholder="المدينة" class="px-2 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div></div>
+                <div><label class="block font-bold mb-1">مبنى / فرعي / بريدي:</label><div class="grid grid-cols-3 gap-1"><input id="pf-bld" type="text" placeholder="مبنى" class="px-1.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"><input id="pf-sec" type="text" placeholder="فرعي" class="px-1.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"><input id="pf-zip" type="text" placeholder="بريدي" class="px-1.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div></div>
+                <div class="sm:col-span-2"><label class="block font-bold mb-1">الآيبان البنكي (IBAN):</label><input id="pf-iban" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div>
+                <div><label class="block font-bold mb-1">المسؤول بالتوقيع:</label><input id="pf-sales" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div>
+              </div>
+
+              <button type="button" id="btn-save-profile" class="w-full py-3 rounded-xl font-extrabold text-white text-base" style="background:#059669;">
+                💾 حفظ بيانات المنشأة ✓
+              </button>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
-              <div><label class="block font-bold mb-1">اسم الشركة / المؤسسة:</label><input id="pf-name" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-bold"></div>
-              <div><label class="block font-bold mb-1">الفرع:</label><input id="pf-branch" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div>
-              <div><label class="block font-bold mb-1">الرقم الضريبي (15 رقماً):</label><input id="pf-vat" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div>
-              <div><label class="block font-bold mb-1">السجل التجاري (CR):</label><input id="pf-cr" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div>
-              <div><label class="block font-bold mb-1">ترخيص النقل العام:</label><input id="pf-tga" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div>
-              <div><label class="block font-bold mb-1">جوال التواصل:</label><input id="pf-phone" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div>
-              <div><label class="block font-bold mb-1">الشارع:</label><input id="pf-st" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div>
-              <div><label class="block font-bold mb-1">الحي والمدينة:</label><div class="grid grid-cols-2 gap-1"><input id="pf-dist" type="text" placeholder="الحي" class="px-2 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]"><input id="pf-city" type="text" placeholder="المدينة" class="px-2 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div></div>
-              <div><label class="block font-bold mb-1">مبنى / فرعي / بريدي:</label><div class="grid grid-cols-3 gap-1"><input id="pf-bld" type="text" placeholder="مبنى" class="px-1.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"><input id="pf-sec" type="text" placeholder="فرعي" class="px-1.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"><input id="pf-zip" type="text" placeholder="بريدي" class="px-1.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div></div>
-              <div class="sm:col-span-2"><label class="block font-bold mb-1">الآيبان البنكي (IBAN):</label><input id="pf-iban" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div>
-              <div><label class="block font-bold mb-1">المسؤول بالتوقيع:</label><input id="pf-sales" type="text" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div>
+            <!-- 3B: Headquarters & Custom Operating Work System (Independent Per Company) -->
+            <div class="bg-[var(--card)] border-2 rounded-2xl p-4 space-y-3" style="border-color:rgba(212,175,55,0.55);">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="text-base font-extrabold m-0">🏛️ مقر الشركة ونظام العمل الخاص بها</h2>
+                <button type="button" id="btn-hq-use-gps" class="px-3 py-1.5 rounded-xl text-xs font-extrabold" style="background:#08121B;color:#E5C158;">📍 التقاط إحداثيات المقر GPS</button>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
+                <div><label class="block font-bold mb-1">رقم/كود الشركة للدخول:</label><input id="pf-company-code" type="text" placeholder="مثال: ZMM-1001" class="w-full px-3 py-2 rounded-xl border border-amber-500 bg-[var(--background)] font-mono font-extrabold num"></div>
+                <div><label class="block font-bold mb-1">اسم المقر / الحوش:</label><input id="pf-hq-name" type="text" placeholder="مثال: مقر ينبع الصناعية" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-bold"></div>
+                <div><label class="block font-bold mb-1">مدينة وعنوان المقر:</label><input id="pf-hq-address" type="text" placeholder="المدينة — الشارع / الحوش" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div>
+                <div><label class="block font-bold mb-1">إحداثيات المقر (Lat / Lng):</label><div class="grid grid-cols-2 gap-1"><input id="pf-hq-lat" type="text" placeholder="Lat" class="px-2 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"><input id="pf-hq-lng" type="text" placeholder="Lng" class="px-2 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div></div>
+                <div><label class="block font-bold mb-1">نطاق تحضير المقر (متر):</label><input id="pf-hq-radius" type="number" value="250" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div>
+                <div><label class="block font-bold mb-1">نشاط ونظام عمل الشركة:</label><input id="pf-activity-type" type="text" placeholder="نقل أسمنت / محروقات / نقليات عامة" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-bold"></div>
+                <div><label class="block font-bold mb-1">بداية ونهاية الوردية:</label><div class="grid grid-cols-2 gap-1"><input id="pf-shift-start" type="time" value="06:00" class="px-2 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono"><input id="pf-shift-end" type="time" value="18:00" class="px-2 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono"></div></div>
+                <div><label class="block font-bold mb-1">سعر الديزل (ر.س) / تربة السائق %:</label><div class="grid grid-cols-2 gap-1"><input id="pf-diesel-price" type="number" step="0.01" value="1.79" class="px-2 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"><input id="pf-drv-comm" type="number" step="0.5" value="10" class="px-2 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div></div>
+                <div><label class="block font-bold mb-1">بادئة الفواتير / سقف الطن:</label><div class="grid grid-cols-2 gap-1"><input id="pf-inv-prefix" type="text" value="INV-ZMM" class="px-2 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono"><input id="pf-max-tons" type="number" value="45" class="px-2 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num"></div></div>
+                <div class="sm:col-span-3"><label class="block font-bold mb-1">سياسة وقواعد العمل الداخلية للشركة:</label><input id="pf-work-notes" type="text" placeholder="مثال: التحضير إلزامي داخل الحوش، إغلاق الكشف كل يوم خميس..." class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div>
+              </div>
+              <button type="button" id="btn-save-work-system" class="w-full py-2.5 rounded-xl font-extrabold text-sm" style="background:#08121B;color:#E5C158;border:1.5px solid #D4AF37;">
+                💾 حفظ المقر ونظام العمل المستقل واعتماده للتحضير ✓
+              </button>
+            </div>
+          </div>
+
+          <!-- 3C (Right Col): SUPER ADMIN ONLY — Create Isolated Companies with Dedicated Sheet & Access Code -->
+          <div id="super-admin-companies-card" class="lg:col-span-4 bg-[var(--card)] border-2 rounded-2xl p-4 space-y-3" style="border-color:#0284C7;">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-base font-extrabold m-0">👑 الأساس: إدارة الشركات المستقلة</h3>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-sky-600 text-white">صلاحية الأساس</span>
             </div>
 
-            <button type="button" id="btn-save-profile" class="w-full py-3 rounded-xl font-extrabold text-white text-base" style="background:#059669;">
-              💾 حفظ بيانات المنشأة ✓
-            </button>
+            <!-- Master Owner PIN Box -->
+            <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2 text-xs">
+              <div class="font-extrabold">🔐 رمز دخول المالك العام (الأساس):</div>
+              <div class="flex gap-1.5">
+                <input id="owner-pin-in" type="password" placeholder="رمز الأساس (الافتراضي 0000)" class="flex-1 px-2.5 py-2 rounded-lg border border-[var(--border)] bg-[var(--card)] font-mono font-bold">
+                <button type="button" id="btn-save-owner-pin" class="px-3 py-2 rounded-lg font-extrabold text-white" style="background:#0284C7;">حفظ</button>
+              </div>
+            </div>
+
+            <div class="space-y-2 text-xs">
+              <div class="font-extrabold">➕ تأسيس شركة جديدة مستقلة بملف شيت ورقم دخول:</div>
+              <input id="new-ten-name" type="text" placeholder="اسم الشركة الجديدة *" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-bold">
+              <div class="grid grid-cols-2 gap-1.5">
+                <input id="new-ten-code" type="text" placeholder="رقم الشركة (مثل ZMM-1003)" class="w-full px-2.5 py-2 rounded-xl border border-amber-500 bg-[var(--background)] font-mono font-bold">
+                <input id="new-ten-mgr-pin" type="text" placeholder="رمز مدير الشركة (مثل 2026)" class="w-full px-2.5 py-2 rounded-xl border border-sky-500 bg-[var(--background)] font-mono font-bold">
+              </div>
+              <input id="new-ten-branch" type="text" placeholder="الفرع أو المقر الرئيسي" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]">
+              <input id="new-ten-activity" type="text" placeholder="نظام العمل / النشاط (أسمنت، محروقات، بضائع)" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)]">
+              <input id="new-ten-vat" type="text" placeholder="الرقم الضريبي (اختياري)" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num">
+              <input id="new-ten-sheet-url" type="url" placeholder="رابط جوجل شيت الخاص بهذه الشركة فقط (اختياري)" class="w-full px-3 py-2 rounded-xl border border-emerald-500 bg-[var(--background)] font-mono">
+              <button type="button" id="btn-create-tenant" class="w-full py-2.5 rounded-xl font-extrabold" style="background:#08121B;color:#E5C158;">+ إنشاء شركة مستقلة برقم دخول وشيت خاص</button>
+            </div>
+            <div id="tenants-cards-list" class="space-y-2 pt-2 border-t border-[var(--border)]"></div>
+          </div>
+        </div>
+
+        <!-- CARD 3D: COMPANY ACCESS CODES DIRECTORY (Company Admin & Super Admin -> Issue Employee & Driver Access Codes!) -->
+        <div id="company-access-control-card" class="bg-[var(--card)] border-2 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm" style="border-color:#0284C7;">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold m-0">🔑 أرقام الدخول والصلاحيات لموظفي وسائقي هذه الشركة</h2>
+              <div id="acc-comp-subtitle" class="text-xs text-[var(--muted-foreground)] mt-0.5">لكل شركة رقم شركة خاص + رقم دخول للمدير + أرقام دخول شخصية لموظفيها وسائقيها فقط دون أي تداخل مع شركات أخرى.</div>
+            </div>
+            <button type="button" id="btn-wa-comp-mgr-card" class="px-3.5 py-2 rounded-xl text-xs font-extrabold text-white" style="background:#059669;">📲 إرسال بطاقة دخول المدير واتساب</button>
           </div>
 
-          <div class="lg:col-span-4 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
-            <h3 class="text-base font-extrabold m-0">🌐 إضافة شركة أو فرع مستقل</h3>
-            <input id="new-ten-name" type="text" placeholder="اسم الشركة الجديدة" class="w-full px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] font-bold">
-            <input id="new-ten-branch" type="text" placeholder="الفرع (اختياري)" class="w-full px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)]">
-            <input id="new-ten-vat" type="text" placeholder="الرقم الضريبي (15 رقماً)" class="w-full px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono num">
-            <button type="button" id="btn-create-tenant" class="w-full py-2.5 rounded-xl font-extrabold" style="background:#08121B;color:#E5C158;">+ إنشاء منشأة مصفّرة</button>
-            <div id="tenants-cards-list" class="space-y-1.5 pt-2 border-t border-[var(--border)]"></div>
+          <!-- Manager PIN row -->
+          <div class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] grid grid-cols-1 sm:grid-cols-4 gap-2 items-end text-xs">
+            <div><label class="block font-bold mb-1">رقم الشركة (للدخول):</label><input id="comp-code-readonly" type="text" readonly class="w-full px-3 py-2 rounded-xl border border-amber-500/60 bg-[var(--card)] font-mono font-extrabold text-center"></div>
+            <div><label class="block font-bold mb-1">اسم مدير الشركة:</label><input id="comp-mgr-name" type="text" placeholder="مدير الشركة" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] font-bold"></div>
+            <div><label class="block font-bold mb-1">رقم دخول مدير الشركة:</label><input id="comp-mgr-pin" type="text" placeholder="مثال: 1001" class="w-full px-3 py-2 rounded-xl border border-sky-500 bg-[var(--card)] font-mono font-extrabold"></div>
+            <button type="button" id="btn-save-comp-mgr-pin" class="w-full py-2.5 rounded-xl font-extrabold" style="background:#08121B;color:#E5C158;">💾 تثبيت رقم المدير ✓</button>
           </div>
+
+          <!-- Issue Employee / Driver Personal Access Code -->
+          <div class="p-3.5 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-2.5 text-xs">
+            <div class="font-extrabold text-sm">➕ إصدار رقم دخول جديد لموظف أو سائق داخل هذه الشركة:</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2">
+              <input id="acc-user-name" type="text" placeholder="الاسم الكامل *" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] font-bold">
+              <select id="acc-user-role" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] font-bold">
+                <option value="staff">👤 موظف / مشرف</option>
+                <option value="driver">🚛 سائق (بوابة السائق فقط)</option>
+              </select>
+              <input id="acc-user-title" type="text" placeholder="المسمى الوظيفي (محاسب / مشرف)" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)]">
+              <input id="acc-user-pin" type="text" placeholder="رقم الدخول (تلقائي إن تركته فارغاً)" class="w-full px-3 py-2 rounded-xl border border-sky-500 bg-[var(--card)] font-mono font-extrabold">
+              <input id="acc-user-plate" type="text" placeholder="لوحة الشاحنة (للسائق)" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)]">
+              <button type="button" id="btn-add-access-code" class="w-full py-2 rounded-xl font-extrabold text-white" style="background:#0284C7;">+ إصدار رقم دخول ✓</button>
+            </div>
+            <div id="acc-staff-perms-wrap" class="flex flex-wrap items-center gap-3 pt-1">
+              <span class="font-bold text-[var(--muted-foreground)]">صلاحيات الموظف:</span>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="acc-perm-chk" value="board" checked><span>الرئيسية</span></label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="acc-perm-chk" value="scan" checked><span>الماسح والشيت</span></label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="acc-perm-chk" value="field" checked><span>الميدان GPS</span></label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="acc-perm-chk" value="invoicing"><span>الفواتير</span></label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="acc-perm-chk" value="fleet"><span>الأسطول</span></label>
+              <label class="inline-flex items-center gap-1 cursor-pointer"><input type="checkbox" class="acc-perm-chk" value="hrgov"><span>الرواتب</span></label>
+            </div>
+          </div>
+
+          <!-- Directory List -->
+          <div id="company-access-codes-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs"></div>
         </div>
 
         <!-- CARD 4: ISOLATED DOUBLE-CONFIRMATION SAFE RESET -->
@@ -1911,7 +2150,7 @@
       <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
           <span class="text-xs font-extrabold">اختر السائق لمعاينة شاشة جواله الخاصة:</span>
-          <select id="drv-portal-select" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--background)] border border-[var(--border)]"></select>
+          <select id="drv-portal-select" class="w-full sm:w-auto max-w-full min-w-0 truncate px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--background)] border border-[var(--border)]"></select>
         </div>
         <button id="btn-add-driver" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold" style="background:#D4AF37;color:#08121B;">
           + إضافة سائق وشاحنة يدوياً
@@ -2106,11 +2345,58 @@
     </button>
   </nav>
 
+  <!-- ================= UNIFIED HIERARCHICAL ACCESS GATE MODAL (Super Admin / Company / Staff / Driver) ================= -->
+  <div id="zimam-auth-modal" class="fixed inset-0 z-[1150] hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border-2 rounded-2xl w-full max-w-md overflow-hidden shadow-2xl" style="border-color:#D4AF37;">
+      <div class="px-4 py-3.5 flex items-center justify-between" style="background:#08121B;color:#E5C158;">
+        <div class="font-extrabold text-base">🔐 بوابة الدخول والصلاحيات الموحّدة</div>
+        <button type="button" id="btn-close-auth-modal" class="w-9 h-9 rounded-xl bg-slate-800 text-white font-extrabold">✕</button>
+      </div>
+      <div class="p-4 space-y-4 text-xs">
+        <div id="auth-active-session-box" class="p-3 rounded-xl bg-[var(--background)] border border-[var(--border)] space-y-1">
+          <div class="font-extrabold text-sm" id="auth-cur-user-lbl">👑 المالك العام للمنظومة</div>
+          <div class="text-[var(--muted-foreground)]" id="auth-cur-scope-lbl">صلاحية كاملة على جميع الشركات وإعداداتها</div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 p-1 rounded-xl bg-[var(--secondary)]">
+          <button type="button" data-auth-tab="company" class="auth-tab-btn py-2 rounded-lg font-extrabold" style="background:#08121B;color:#E5C158;">🏢 شركة / موظف / سائق</button>
+          <button type="button" data-auth-tab="owner" class="auth-tab-btn py-2 rounded-lg font-bold text-[var(--muted-foreground)]">👑 المالك العام (الأساس)</button>
+        </div>
+
+        <div id="auth-pane-company" class="space-y-3">
+          <div>
+            <label class="block font-extrabold mb-1">🏢 رقم الشركة (Company Code):</label>
+            <input id="auth-company-code-in" type="text" placeholder="مثال: ZMM-1001" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-500 bg-[var(--background)] font-mono font-extrabold text-center uppercase">
+          </div>
+          <div>
+            <label class="block font-extrabold mb-1">🔑 رقم الدخول الشخصي (مدير / موظف / سائق):</label>
+            <input id="auth-personal-pin-in" type="password" inputmode="numeric" placeholder="أدخل رقم الدخول الخاص بك" class="w-full px-3.5 py-2.5 rounded-xl border border-sky-500 bg-[var(--background)] font-mono font-extrabold text-center">
+          </div>
+          <button type="button" id="btn-auth-company-submit" class="w-full py-3 rounded-xl font-extrabold text-white text-sm" style="background:#059669;">
+            🔓 دخول مباشر إلى ملف الشركة ✓
+          </button>
+        </div>
+
+        <div id="auth-pane-owner" class="hidden space-y-3">
+          <div>
+            <label class="block font-extrabold mb-1">👑 رمز دخول المالك العام (الأساس):</label>
+            <input id="auth-owner-pin-in" type="password" inputmode="numeric" placeholder="الرمز الافتراضي: 0000" class="w-full px-3.5 py-2.5 rounded-xl border border-amber-500 bg-[var(--background)] font-mono font-extrabold text-center">
+          </div>
+          <button type="button" id="btn-auth-owner-submit" class="w-full py-3 rounded-xl font-extrabold text-sm" style="background:#08121B;color:#E5C158;border:1.5px solid #D4AF37;">
+            👑 فتح صلاحية المالك العام الكاملة ✓
+          </button>
+        </div>
+
+        <div id="auth-error-msg" class="hidden p-2.5 rounded-xl bg-red-50 border border-red-400 text-red-700 font-extrabold text-center"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="fixed bottom-24 left-1/2 -translate-x-1/2 z-[1200] hidden px-5 py-3 rounded-2xl text-sm font-extrabold shadow-2xl border-2 text-center max-w-[92vw]" style="background:#08121B;color:#E5C158;border-color:#D4AF37;"></div>
 
   <script>
     (function () {
-      const SCHEMA_VERSION = '8.0.0';
+      const SCHEMA_VERSION = '8.5.0';
       const DEFAULT_DIESEL_PRICE_2026 = 1.79;
       const SCHEMA_VERSION_KEY = 'zimam_schema_version';
       const SAAS_STORE_KEY = 'zimam_saas_v61_clean';
@@ -3258,12 +3544,23 @@
 
       async function shareInteractiveAppViaWhatsApp() {
         const compTitle = db?.profile?.name || db?.name || 'شركة زِمَام للنقليات والخدمات اللوجستية';
+        const compCode = db?.companyCode || 'ZMM-1001';
         const isPublicHttps = location.protocol === 'https:' && !/localhost|127\.0\.0\.1/.test(location.hostname);
         if (isPublicHttps) {
-          const shareMsg = `تفضل بتجربة المنظومة السحابية لـ ${compTitle} (تعمل مباشرة على الآيفون والأندرويد والكمبيوتر):\n${location.href}`;
+          const shareMsg = [
+            `🏢 *${compTitle}*`,
+            `✨ _المنظومة اللوجستية السحابية المتكاملة_`,
+            `━━━━━━━━━━`,
+            ``,
+            `🆔 *رقم الشركة:* ${compCode}`,
+            `📱 *التوافق:* الآيفون (Safari) والأندرويد والكمبيوتر`,
+            ``,
+            `🔗 *رابط الدخول المباشر:*`,
+            `${location.href}`
+          ].join('\n');
           if (navigator.share) {
             try {
-              await navigator.share({ title: compTitle, text: `تفضل بتجربة منظومة ${compTitle} مباشرة:`, url: location.href });
+              await navigator.share({ title: compTitle, text: shareMsg, url: location.href });
               return;
             } catch (_) {}
           }
@@ -3307,7 +3604,7 @@
           '<div id="box" class="rem grnbx">أدخل الوزن الفارغ والإجمالي لحساب الصافي ومؤشر 45 طن</div>',
           '<label>تصوير ورقة الميزان / الإيصال:</label><input type="file" accept="image/*" capture="environment">',
           '<button class="btn grn" onclick="sendWa()">📲 إرسال بيانات السند للإدارة عبر واتساب</button></div>',
-          '<scr' + 'ipt>var ds=' + drvListJson + ';var sel=document.getElementById("d");var o0=document.createElement("option");o0.value="";o0.textContent=ds.length?"-- اختر من القائمة --":"-- اكتب الاسم واللوحة بالأسفل --";sel.appendChild(o0);ds.forEach(function(x){var o=document.createElement("option");o.value=x.name+" | "+x.truck;o.textContent=x.name+" — "+x.truck;sel.appendChild(o);});function syncDrv(){if(sel.value)document.getElementById("d_manual").value=sel.value;}function calc(){var t=parseFloat(document.getElementById("tr").value||0),g=parseFloat(document.getElementById("gr").value||0);if(g<=0){return;}var n=Math.max(0,g-t).toFixed(3),df=+(g-45).toFixed(3),b=document.getElementById("box");var sg=df>0?"+"+df.toFixed(3):df.toFixed(3);var st=df<0?"ناقص — خلل تشغيلي":(df>0?"زائد — خطر مخالفات":"مثالي ✓");b.className="rem "+(df>0?"red":(df<0?"ylw":"grnbx"));b.textContent="وزن الحمولة: "+n+" طن | مؤشر 45 طن: "+sg+" ("+st+")";}function sendWa(){var who=document.getElementById("d_manual").value.trim()||sel.value||"غير محدد";var t=parseFloat(document.getElementById("tr").value||0),g=parseFloat(document.getElementById("gr").value||0),df=g>0?+(g-45).toFixed(3):0,dst=document.getElementById("dst").value.trim()||"غير محدد";var msg="*إشعار تحميل — ' + xEsc(compTitle) + '*\\nالسائق والسيارة: "+who+"\\nالعميل: "+(document.getElementById("cli").value||"-")+"\\nتاريخ التحميل: "+(document.getElementById("ldt").value||"-")+" | التفريغ: "+(document.getElementById("udt").value||"غير محدد")+"\\nالمسار: "+(document.getElementById("src").value||"-")+" ⬅️ "+dst+"\\nالوزن فارغ: "+t.toFixed(3)+" طن\\nالوزن ممتلئ: "+g.toFixed(3)+" طن\\nمؤشر 45 طن: "+(df>0?"+"+df.toFixed(3):df.toFixed(3))+"\\nوزن الحمولة: "+Math.max(0,g-t).toFixed(3)+" طن";location.href="https://wa.me/?text="+encodeURIComponent(msg);}</scr' + 'ipt></body></html>'
+          '<scr' + 'ipt>var ds=' + drvListJson + ';var sel=document.getElementById("d");var o0=document.createElement("option");o0.value="";o0.textContent=ds.length?"-- اختر من القائمة --":"-- اكتب الاسم واللوحة بالأسفل --";sel.appendChild(o0);ds.forEach(function(x){var o=document.createElement("option");o.value=x.name+" | "+x.truck;o.textContent=x.name+" — "+x.truck;sel.appendChild(o);});function syncDrv(){if(sel.value)document.getElementById("d_manual").value=sel.value;}function calc(){var t=parseFloat(document.getElementById("tr").value||0),g=parseFloat(document.getElementById("gr").value||0);if(g<=0){return;}var n=Math.max(0,g-t).toFixed(3),df=+(g-45).toFixed(3),b=document.getElementById("box");var sg=df>0?"+"+df.toFixed(3):df.toFixed(3);var st=df<0?"ناقص — خلل تشغيلي":(df>0?"زائد — خطر مخالفات":"مثالي ✓");b.className="rem "+(df>0?"red":(df<0?"ylw":"grnbx"));b.textContent="وزن الحمولة: "+n+" طن | مؤشر 45 طن: "+sg+" ("+st+")";}function sendWa(){var who=document.getElementById("d_manual").value.trim()||sel.value||"غير محدد";var t=parseFloat(document.getElementById("tr").value||0),g=parseFloat(document.getElementById("gr").value||0),df=g>0?+(g-45).toFixed(3):0,dst=document.getElementById("dst").value.trim()||"غير محدد";var msg="🚛 *إشعار تحميل ميداني — ' + xEsc(compTitle) + '*\\n━━━━━━━━━━\\n\\n👨‍✈️ *السائق والسيارة:* "+who+"\\n\\n👤 *العميل:* "+(document.getElementById("cli").value||"-")+"\\n\\n📅 *التحميل:* "+(document.getElementById("ldt").value||"-")+"\\n📅 *التفريغ:* "+(document.getElementById("udt").value||"غير محدد")+"\\n\\n📍 *المسار:* "+(document.getElementById("src").value||"-")+" ⬅️ "+dst+"\\n\\n━━━━━━━━━━\\n⚖️ *تفاصيل الأوزان:*\\n▪️ الوزن فارغ: *"+t.toFixed(3)+" طن*\\n▪️ الوزن ممتلئ: *"+g.toFixed(3)+" طن*\\n▪️ مؤشر 45 طن: *"+(df>0?"+"+df.toFixed(3):df.toFixed(3))+"*\\n✅ *صافي الحمولة:* *"+Math.max(0,g-t).toFixed(3)+" طن*";location.href="https://wa.me/?text="+encodeURIComponent(msg);}</scr' + 'ipt></body></html>'
         ].join('');
         const fname = 'بوابة_سائق_شركة_زمام.html';
         const file = new File([drvHtml], fname, { type: 'text/html' });
@@ -3447,7 +3744,22 @@
       }
 
       function cleanClient(raw) {
-        return String(raw || '').trim();
+        let s = String(raw || '')
+          .replace(/[\u0640\u064B-\u065F\u0670]/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        if (!s) return '';
+        s = s
+          .replace(/\s*\(\s*\d{4,10}\s*\)\s*$/g, '')
+          .replace(/عبد\s*ال[أإآا]له/g, 'عبدالإله')
+          .replace(/(^|\s)[أإآا]براهيم(?=\s|$)/g, '$1إبراهيم')
+          .replace(/(^|\s)[أإآا]حمد(?=\s|$)/g, '$1أحمد')
+          .replace(/وشريكة(?=\s|$)/g, 'وشريكه')
+          .replace(/للنفليات/g, 'للنقليات')
+          .replace(/(وشريكه|الحسين|للنقل)\s+للتقنيات(?=\s|$)/g, '$1 للنقليات')
+          .replace(/\s+/g, ' ')
+          .trim();
+        return s;
       }
 
       function tafqeetSar(amount) {
@@ -3566,7 +3878,31 @@
         return {
           schemaVersion: SCHEMA_VERSION,
           id: 'tenant_zimam_01',
+          companyCode: 'ZMM-1001',
           name: 'شركة زِمَام للنقليات والخدمات اللوجستية',
+          headquarters: {
+            name: 'المقر الرئيسي — شركة زِمَام',
+            city: '',
+            address: '',
+            lat: '',
+            lng: '',
+            radiusMeters: 250
+          },
+          workSystem: {
+            activityType: 'نقل أسمنت سائب وبضائع ثقيلة',
+            shiftStart: '06:00',
+            shiftEnd: '18:00',
+            dieselPrice: DEFAULT_DIESEL_PRICE_2026,
+            driverCommissionPct: 10,
+            invoicePrefix: 'INV-ZMM',
+            maxScaleTons: 45,
+            notes: ''
+          },
+          accessControl: {
+            managerName: 'مدير الشركة',
+            managerPin: '1001',
+            staffCodes: []
+          },
           profile: {
             name: 'شركة زِمَام للنقليات والخدمات اللوجستية',
             branch: 'الإدارة العامة — المركز الرئيسي',
@@ -3639,7 +3975,7 @@
           cameraLogs: [],
           appointments: [],
           messages: [],
-          syncConfig: { googleSheetWebAppUrl: '', customServerUrl: '', gpsFeedUrl: '', autoSync: true },
+          syncConfig: { googleSheetWebAppUrl: '', customServerUrl: '', customServerToken: '', gpsFeedUrl: '', sheetTitle: '', autoSync: true },
           auditLogs: []
         };
       }
@@ -3647,7 +3983,10 @@
       function createSecondaryBranchSeed() {
         const base = getCleanSeed();
         base.id = 'tenant_zimam_02';
+        base.companyCode = 'ZMM-1002';
         base.name = 'شركة زِمَام للنقليات والخدمات اللوجستية — فرع القصيم والشمال';
+        base.headquarters = { name: 'مقر فرع القصيم والشمال', city: 'القصيم', address: '', lat: '', lng: '', radiusMeters: 250 };
+        base.accessControl = { managerName: 'مدير فرع القصيم', managerPin: '1002', staffCodes: [] };
         base.profile = {
           name: 'شركة زِمَام للنقليات والخدمات اللوجستية',
           branch: 'فرع القصيم والشمال اللوجستي',
@@ -3663,13 +4002,42 @@
         return base;
       }
 
-      function createNewBlankTenant(id, name, branch, vatNo) {
+      function createNewBlankTenant(id, name, branch, vatNo, opts = {}) {
         const seed = getCleanSeed();
         const cleanName = name || 'شركة نقليات جديدة';
+        const compCode = String(opts.companyCode || `ZMM-${Math.floor(1003 + Math.random() * 8900)}`).trim().toUpperCase();
+        const mgrPin = String(opts.managerPin || Math.floor(2000 + Math.random() * 7900)).trim();
         return {
           ...seed,
           id,
+          companyCode: compCode,
           name: cleanName,
+          headquarters: {
+            name: opts.hqName || branch || `المقر الرئيسي — ${cleanName}`,
+            city: '',
+            address: '',
+            lat: '',
+            lng: '',
+            radiusMeters: 250
+          },
+          workSystem: {
+            ...seed.workSystem,
+            activityType: opts.activityType || seed.workSystem.activityType,
+            invoicePrefix: `INV-${compCode.replace(/[^A-Z0-9]/g, '').slice(0, 6)}`
+          },
+          accessControl: {
+            managerName: `مدير ${cleanName}`,
+            managerPin: mgrPin,
+            staffCodes: []
+          },
+          syncConfig: {
+            googleSheetWebAppUrl: String(opts.googleSheetWebAppUrl || '').trim(),
+            customServerUrl: '',
+            customServerToken: '',
+            gpsFeedUrl: '',
+            sheetTitle: '',
+            autoSync: true
+          },
           profile: {
             name: cleanName,
             branch: branch || 'الفرع الرئيسي',
@@ -3682,13 +4050,18 @@
             logoUrl: '',
             nationalAddress: { street: '', district: '', city: '', buildingNo: '', secondaryNo: '', postalCode: '' }
           },
-          auditLogs: [{ timestamp: `${nowDate()} 09:00`, actor: 'منظومة SaaS متعددة الشركات', action: 'تأسيس ملف منشأة نظيف', details: `تم تفعيل ملف ${cleanName} (${branch || 'الفرع الرئيسي'}) ببيانات مصفّرة بالكامل.` }]
+          auditLogs: [{ timestamp: `${nowDate()} 09:00`, actor: 'المالك العام — نظام الأساس', action: 'تأسيس شركة مستقلة معزولة', details: `تم تأسيس ${cleanName} بكود شركة [${compCode}] ورمز مدير مستقل وملفات شيت منفصلة 100%.` }]
         };
       }
 
       function normalizeDB(data) {
         const seed = getCleanSeed();
         if (!data || typeof data !== 'object') return seed;
+        data.companyCode = String(data.companyCode || (data.id === 'tenant_zimam_01' ? 'ZMM-1001' : data.id === 'tenant_zimam_02' ? 'ZMM-1002' : `ZMM-${String(data.id || '1009').slice(-4).toUpperCase()}`)).trim().toUpperCase();
+        data.headquarters = { ...seed.headquarters, ...(data.headquarters || {}) };
+        data.workSystem = { ...seed.workSystem, ...(data.workSystem || {}) };
+        data.accessControl = { ...seed.accessControl, ...(data.accessControl || {}) };
+        if (!Array.isArray(data.accessControl.staffCodes)) data.accessControl.staffCodes = [];
         if (!data.profile) data.profile = JSON.parse(JSON.stringify(seed.profile));
         if (!data.profile.nationalAddress) data.profile.nationalAddress = JSON.parse(JSON.stringify(seed.profile.nationalAddress));
         if (!data.routeCatalog) data.routeCatalog = seed.routeCatalog;
@@ -3722,7 +4095,7 @@
         if (!Array.isArray(data.cameraLogs)) data.cameraLogs = [];
         if (!Array.isArray(data.appointments)) data.appointments = [];
         if (!Array.isArray(data.messages)) data.messages = [];
-        if (!data.syncConfig || typeof data.syncConfig !== 'object') data.syncConfig = { googleSheetWebAppUrl: '', customServerUrl: '', gpsFeedUrl: '', autoSync: true };
+        data.syncConfig = { googleSheetWebAppUrl: '', customServerUrl: '', customServerToken: '', gpsFeedUrl: '', sheetTitle: '', autoSync: true, ...(data.syncConfig || {}) };
         if (!Array.isArray(data.auditLogs)) data.auditLogs = [];
         if (typeof data.bankStatementBalance !== 'number') data.bankStatementBalance = 0;
         if (typeof data.bookBankBalance !== 'number') data.bookBankBalance = 0;
@@ -3737,6 +4110,7 @@
         });
 
         data.trips.forEach((tr) => {
+          if (tr.client) tr.client = cleanClient(tr.client) || tr.client;
           tr.tareWt = Number(tr.tareWt || 0);
           tr.grossWt = Number(tr.grossWt || 0);
           tr.netQty = Number(tr.netQty || (tr.grossWt > tr.tareWt ? (tr.grossWt - tr.tareWt).toFixed(3) : 0));
@@ -3754,7 +4128,7 @@
           tr.unitPrice = Number(tr.unitPrice || 0);
           tr.suggestedRate = Number(tr.suggestedRate || tr.unitPrice || 0);
           const curDPr = Number(tr.dieselPricePerLiter || 0);
-          tr.dieselPricePerLiter = (curDPr <= 0 || (curDPr === 1.15 && Number(tr.dieselLiters || 0) === 0)) ? DEFAULT_DIESEL_PRICE_2026 : curDPr;
+          tr.dieselPricePerLiter = (curDPr <= 0 || (curDPr === 1.15 && Number(tr.dieselLiters || 0) === 0)) ? Number(data.workSystem?.dieselPrice || DEFAULT_DIESEL_PRICE_2026) : curDPr;
           tr.dieselLiters = Number(tr.dieselLiters || 0);
           tr.dieselTripCost = Number(tr.dieselTripCost || Number((tr.dieselPricePerLiter * tr.dieselLiters).toFixed(2)));
           if (typeof tr.notes !== 'string') tr.notes = '';
@@ -3767,10 +4141,11 @@
         return data;
       }
 
-      // ================= DUAL-VAULT PERMANENT STORAGE (IndexedDB + localStorage + Cloud Sync) =================
+      // ================= DUAL-VAULT PERMANENT STORAGE (IndexedDB + localStorage + Isolated Per-Company Cloud Sync) =================
       const IDB_NAME = 'ZimamPermanentVault_v7';
       const IDB_STORE = 'kv';
       const CLOUD_SYNC_URL_KEY = 'zimam_cloud_sync_webhook_url';
+      const AUTH_SESSION_STORAGE_KEY = 'zimam_auth_session_v85';
       let cloudSyncTimer = null;
 
       function openZimamIdb() {
@@ -3814,15 +4189,21 @@
         });
       }
 
+      function stripHeavyImagesFromTenant(tn) {
+        const clone = JSON.parse(JSON.stringify(tn));
+        (clone.trips || []).forEach((t, idx) => {
+          if (idx >= 8 && t.docUrl && t.docUrl.length > 1500) t.docUrl = '';
+        });
+        (clone.cameraLogs || []).forEach((c, idx) => {
+          if (idx >= 6 && c.imageThumb && c.imageThumb.length > 1500) c.imageThumb = '';
+        });
+        return clone;
+      }
+
       function stripHeavyImagesForLocalStorageCopy(storeObj) {
         const clone = JSON.parse(JSON.stringify(storeObj));
-        Object.values(clone.tenants || {}).forEach((tn) => {
-          (tn.trips || []).forEach((t, idx) => {
-            if (idx >= 8 && t.docUrl && t.docUrl.length > 1500) t.docUrl = '';
-          });
-          (tn.cameraLogs || []).forEach((c, idx) => {
-            if (idx >= 6 && c.imageThumb && c.imageThumb.length > 1500) c.imageThumb = '';
-          });
+        Object.keys(clone.tenants || {}).forEach((k) => {
+          clone.tenants[k] = stripHeavyImagesFromTenant(clone.tenants[k]);
         });
         return clone;
       }
@@ -3855,6 +4236,7 @@
               const freshStore = {
                 schemaVersion: SCHEMA_VERSION,
                 activeTenantId: 'tenant_zimam_01',
+                masterSecurity: { ownerName: 'المالك العام للمنظومة', ownerPin: '0000' },
                 tenants: {
                   tenant_zimam_01: cleanT1,
                   tenant_zimam_02: createSecondaryBranchSeed()
@@ -3872,8 +4254,17 @@
           if (rawSaas) {
             const parsed = JSON.parse(rawSaas);
             if (parsed && parsed.tenants && Object.keys(parsed.tenants).length) {
+              parsed.masterSecurity = parsed.masterSecurity || { ownerName: 'المالك العام للمنظومة', ownerPin: '0000' };
               Object.keys(parsed.tenants).forEach((k) => { parsed.tenants[k] = normalizeDB(parsed.tenants[k]); });
               if (!parsed.tenants[parsed.activeTenantId]) parsed.activeTenantId = Object.keys(parsed.tenants)[0];
+              // Migrate legacy global Google Sheet URL ONCE onto primary tenant ONLY so companies never mix!
+              try {
+                const legacyGs = (localStorage.getItem(CLOUD_SYNC_URL_KEY) || '').trim();
+                const t1 = parsed.tenants.tenant_zimam_01 || Object.values(parsed.tenants)[0];
+                if (legacyGs && t1 && !t1.syncConfig.googleSheetWebAppUrl) {
+                  t1.syncConfig.googleSheetWebAppUrl = legacyGs;
+                }
+              } catch (_) {}
               return parsed;
             }
           }
@@ -3881,6 +4272,7 @@
         const fallbackStore = {
           schemaVersion: SCHEMA_VERSION,
           activeTenantId: 'tenant_zimam_01',
+          masterSecurity: { ownerName: 'المالك العام للمنظومة', ownerPin: '0000' },
           tenants: { tenant_zimam_01: getCleanSeed(), tenant_zimam_02: createSecondaryBranchSeed() }
         };
         try {
@@ -3893,17 +4285,63 @@
       let saasStore = loadSaasStore();
       let db = saasStore.tenants[saasStore.activeTenantId];
 
+      function getDefaultOwnerSession() {
+        return {
+          role: 'super_admin',
+          tenantId: null,
+          companyCode: 'ALL',
+          companyName: 'جميع الشركات (صلاحية الأساس)',
+          userName: saasStore.masterSecurity?.ownerName || 'المالك العام للمنظومة',
+          title: 'المالك العام — صلاحية كاملة',
+          allowedStations: ['board', 'scan', 'field', 'invoicing', 'fleet', 'hrgov', 'settings'],
+          canSwitchCompany: true,
+          canManageCompanies: true,
+          canManageAccessCodes: true,
+          truckPlate: ''
+        };
+      }
+
+      function loadAuthSession() {
+        try {
+          const raw = localStorage.getItem(AUTH_SESSION_STORAGE_KEY);
+          if (raw) {
+            const s = JSON.parse(raw);
+            if (s && s.role) {
+              if (s.tenantId && saasStore.tenants[s.tenantId]) {
+                saasStore.activeTenantId = s.tenantId;
+                db = saasStore.tenants[s.tenantId];
+              }
+              return s;
+            }
+          }
+        } catch (_) {}
+        return getDefaultOwnerSession();
+      }
+
+      let authSession = loadAuthSession();
+      function saveAuthSession() {
+        try { localStorage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify(authSession)); } catch (_) {}
+      }
+
       function triggerBackgroundCloudSync() {
-        let syncUrl = '';
-        try { syncUrl = (localStorage.getItem(CLOUD_SYNC_URL_KEY) || '').trim(); } catch (_) {}
+        // STRICT PER-COMPANY ISOLATION: Sync ONLY to THIS active company's own dedicated Google Sheet URL!
+        const syncUrl = String(db?.syncConfig?.googleSheetWebAppUrl || '').trim();
         if (!syncUrl) return;
         clearTimeout(cloudSyncTimer);
         cloudSyncTimer = setTimeout(() => {
-          const lightCopy = stripHeavyImagesForLocalStorageCopy(saasStore);
+          const isolatedTenant = stripHeavyImagesFromTenant(db);
           fetch(syncUrl, {
             method: 'POST',
+            mode: 'no-cors',
             headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ action: 'sync_zimam_vault', updatedAt: new Date().toISOString(), saasStore: lightCopy })
+            body: JSON.stringify({
+              action: 'sync_zimam_company',
+              companyCode: db.companyCode || 'ZMM-1001',
+              tenantId: db.id,
+              companyName: db.profile?.name || db.name,
+              updatedAt: new Date().toISOString(),
+              tenantData: isolatedTenant
+            })
           }).catch(() => {});
         }, 1800);
       }
@@ -4638,38 +5076,50 @@
         }
       }
 
-      // Render Header, Tenant Switcher & Persistent SaaS Settings
+      // Render Header, Tenant Switcher & Persistent SaaS Settings (Strict Per-Company Isolation)
       function renderHeaderAndSettingsView(skipFormFill) {
         const prof = db.profile || {};
         const adr = prof.nationalAddress || {};
+        const hq = db.headquarters || {};
+        const ws = db.workSystem || {};
+        const sc = db.syncConfig || {};
+        const ac = db.accessControl || {};
+        const compCode = db.companyCode || 'ZMM-1001';
+        const compName = prof.name || db.name;
+
         const hdrName = document.getElementById('hdr-comp-name');
         const hdrBr = document.getElementById('hdr-comp-branch');
         const hdrAdr = document.getElementById('hdr-comp-adr');
         const hdrTga = document.getElementById('hdr-comp-tga');
         const hdrImg = document.querySelector('header img');
-        if (hdrName) hdrName.textContent = prof.name || db.name;
-        if (hdrBr) hdrBr.textContent = prof.branch || 'نُمسك زمام الأمور';
-        if (hdrAdr) hdrAdr.textContent = `${adr.city || 'المملكة العربية السعودية'}${adr.district ? ' — ' + adr.district : ''} | ضريبي: ${prof.vatNo || 'غير محدد'}`;
-        if (hdrTga) hdrTga.textContent = `ترخيص النقل: ${prof.tgaLicense || 'غير محدد'}`;
+        if (hdrName) hdrName.textContent = compName;
+        if (hdrBr) hdrBr.textContent = prof.branch || hq.name || 'نُمسك زمام الأمور';
+        if (hdrAdr) hdrAdr.textContent = `${hq.name || adr.city || 'المملكة العربية السعودية'} | كود الشركة: ${compCode}${prof.vatNo ? ' | ضريبي: ' + prof.vatNo : ''}`;
+        if (hdrTga) hdrTga.textContent = `كود: ${compCode}`;
         if (hdrImg) hdrImg.src = prof.logoUrl || DEFAULT_LOGO_SRC;
 
+        const syncBadge = document.getElementById('sync-active-company-badge');
+        if (syncBadge) {
+          syncBadge.textContent = `🔒 شيت وملفات مستقلة لـ: ${compName} [${compCode}]${sc.googleSheetWebAppUrl ? ' — مربوط ✓' : ' — جاهز للربط'}`;
+        }
+
         const dlyHdr = document.getElementById('dly-comp-hdr');
-        if (dlyHdr) dlyHdr.textContent = `تقرير يومي وحركة ديزل الأسطول — ${prof.name || db.name}${prof.branch ? ' (' + prof.branch + ')' : ''}`;
+        if (dlyHdr) dlyHdr.textContent = `تقرير يومي وحركة ديزل الأسطول — ${compName}${prof.branch ? ' (' + prof.branch + ')' : ''}`;
         const unlHdr = document.getElementById('unl-sheet-title');
-        if (unlHdr) unlHdr.textContent = `كشف التفريغ والفواتير التفصيلي (شامل العميل والصنف والطلبية) — ${prof.name || db.name}`;
+        if (unlHdr) unlHdr.textContent = `كشف التفريغ والفواتير التفصيلي (شامل العميل والصنف والطلبية) — ${compName}`;
 
         const sw = document.getElementById('tenant-switcher-sel');
         if (sw) {
           sw.innerHTML = Object.values(saasStore.tenants).map((tn) => {
             const p = tn.profile || {};
-            const lbl = `${p.name || tn.name}${p.branch ? ' — ' + p.branch : ''}`;
+            const lbl = `[${tn.companyCode || 'ZMM'}] ${p.name || tn.name}${p.branch ? ' — ' + p.branch : ''}`;
             return `<option value="${esc(tn.id)}" ${tn.id === saasStore.activeTenantId ? 'selected' : ''}>🏢 ${esc(lbl)}</option>`;
           }).join('');
         }
 
         if (!skipFormFill) {
           const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v ?? ''; };
-          setVal('pf-name', prof.name || db.name);
+          setVal('pf-name', compName);
           setVal('pf-branch', prof.branch || '');
           setVal('pf-vat', prof.vatNo || '');
           setVal('pf-cr', prof.crNo || '');
@@ -4683,6 +5133,36 @@
           setVal('pf-zip', adr.postalCode || '');
           setVal('pf-iban', prof.iban || '');
           setVal('pf-sales', prof.salesPerson || '');
+
+          // Per-Company Headquarters & Work System
+          setVal('pf-company-code', compCode);
+          setVal('pf-hq-name', hq.name || '');
+          setVal('pf-hq-address', hq.address || '');
+          setVal('pf-hq-lat', hq.lat ?? '');
+          setVal('pf-hq-lng', hq.lng ?? '');
+          setVal('pf-hq-radius', hq.radiusMeters || 250);
+          setVal('pf-activity-type', ws.activityType || '');
+          setVal('pf-shift-start', ws.shiftStart || '06:00');
+          setVal('pf-shift-end', ws.shiftEnd || '18:00');
+          setVal('pf-diesel-price', ws.dieselPrice || DEFAULT_DIESEL_PRICE_2026);
+          setVal('pf-drv-comm', ws.driverCommissionPct ?? 10);
+          setVal('pf-inv-prefix', ws.invoicePrefix || 'INV-ZMM');
+          setVal('pf-max-tons', ws.maxScaleTons || 45);
+          setVal('pf-work-notes', ws.notes || '');
+
+          // Strict Per-Company Isolated Sync URLs (Switch automatically when switching companies!)
+          setVal('gsheet-sync-url-in', sc.googleSheetWebAppUrl || '');
+          setVal('cloud-sync-webhook-in', sc.googleSheetWebAppUrl || '');
+          setVal('custom-server-url-in', sc.customServerUrl || '');
+          setVal('custom-server-token-in', sc.customServerToken || '');
+          setVal('gps-feed-url-in', sc.gpsFeedUrl || '');
+
+          // Access Control fields
+          setVal('comp-code-readonly', compCode);
+          setVal('comp-mgr-name', ac.managerName || 'مدير الشركة');
+          setVal('comp-mgr-pin', ac.managerPin || '1001');
+          setVal('owner-pin-in', saasStore.masterSecurity?.ownerPin || '0000');
+
           setVal('ai-relay-url', getConfiguredRelayUrl());
           try { setVal('ai-local-key', runtimeGeminiKeyCache || localStorage.getItem(LOCAL_GEMINI_KEY_STORAGE) || ''); } catch (_) {}
         }
@@ -4692,17 +5172,32 @@
           cards.innerHTML = Object.values(saasStore.tenants).map((tn) => {
             const p = tn.profile || {};
             const isAct = tn.id === saasStore.activeTenantId;
+            const hasSheet = Boolean(tn.syncConfig?.googleSheetWebAppUrl);
+            const staffCnt = (tn.accessControl?.staffCodes || []).length;
             return `
-              <div class="p-2.5 rounded-lg border ${isAct ? 'border-amber-500 bg-amber-500/10' : 'border-[var(--border)] bg-[var(--background)]'} flex items-center justify-between gap-2">
-                <div>
-                  <div class="font-extrabold">${esc(p.name || tn.name)}</div>
-                  <div class="text-[11px] text-[var(--muted-foreground)]">${esc(p.branch || 'الفرع الرئيسي')} | الردود: <span class="num">${(tn.trips || []).length}</span></div>
+              <div class="p-2.5 rounded-xl border ${isAct ? 'border-amber-500 bg-amber-500/10' : 'border-[var(--border)] bg-[var(--background)]'} space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div class="min-w-0">
+                    <div class="font-extrabold truncate">${esc(p.name || tn.name)}</div>
+                    <div class="text-[11px] text-[var(--muted-foreground)]">
+                      🆔 <strong class="font-mono num">${esc(tn.companyCode || 'ZMM')}</strong>
+                      | 🔑 مدير: <strong class="font-mono num">${esc(tn.accessControl?.managerPin || '1001')}</strong>
+                    </div>
+                  </div>
+                  ${isAct ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold shrink-0" style="background:#059669;color:#fff;">نشطة ✓</span>' : `<button type="button" data-activate-tenant="${esc(tn.id)}" class="px-2.5 py-1 rounded text-[11px] font-extrabold shrink-0" style="background:#08121B;color:#E5C158;">فتح</button>`}
                 </div>
-                ${isAct ? '<span class="px-2 py-0.5 rounded text-[10px] font-extrabold" style="background:#059669;color:#fff;">نشطة الآن ✓</span>' : `<button type="button" data-activate-tenant="${esc(tn.id)}" class="px-2.5 py-1 rounded text-[11px] font-extrabold" style="background:#08121B;color:#E5C158;">تفعيل</button>`}
+                <div class="text-[11px] text-[var(--muted-foreground)] flex flex-wrap gap-2">
+                  <span>🏛️ ${esc(tn.headquarters?.name || p.branch || 'المقر الرئيسي')}</span>
+                  <span>👥 ${staffCnt} رمز</span>
+                  <span>${hasSheet ? '🟢 شيت خاص مربوط' : '⚪ شيت غير مربوط'}</span>
+                </div>
               </div>
             `;
           }).join('');
         }
+
+        if (typeof renderCompanyAccessCodesList === 'function') renderCompanyAccessCodesList();
+        if (typeof applyAuthRoleUi === 'function') applyAuthRoleUi();
       }
 
       function getFilteredReviewTrips() {
@@ -5317,7 +5812,20 @@
           <div class="mt-4 pt-3 border-t-2 border-dashed border-slate-400">
             <div class="text-xs font-extrabold text-slate-900 mb-1.5">📎 كشف السندات التفصيلي المرفق بالفاتورة الضريبية (${chosen.length} سند — إجمالي الصافي: <span class="font-mono num">${totalQty.toFixed(3)}</span> طن):</div>
             <div class="overflow-x-auto">
-              <table class="w-full text-[10px] border-collapse" style="min-width:680px;">
+              <table class="w-full text-[10px] border-collapse">
+                <colgroup>
+                  <col style="width:4%">
+                  <col style="width:11%">
+                  <col style="width:8%">
+                  <col style="width:9%">
+                  <col style="width:10%">
+                  <col style="width:11%">
+                  <col style="width:10%">
+                  <col style="width:9%">
+                  <col style="width:9%">
+                  <col style="width:8%">
+                  <col style="width:11%">
+                </colgroup>
                 <thead>
                   <tr class="bg-slate-100 text-slate-800">
                     <th class="p-1 border border-slate-300 text-center">م</th>
@@ -5337,7 +5845,7 @@
                   ${chosen.map((tr, idx) => {
                     const q = Number(tr.netQty || 0), r = Number(tr.unitPrice || 0);
                     return `
-                      <tr>
+                      <tr class="avoid-break">
                         <td class="p-1 border border-slate-300 text-center font-mono num">${idx + 1}</td>
                         <td class="p-1 border border-slate-300 text-center font-mono font-bold num">${esc(tr.docNo)}</td>
                         <td class="p-1 border border-slate-300 text-center font-mono num">${esc(tr.salesOrderNo || '-')}</td>
@@ -5364,12 +5872,12 @@
             const gVat = Number((g.sub * 0.15).toFixed(2));
             const gTot = Number((g.sub + gVat).toFixed(2));
             return `
-              <tr class="border-b border-slate-300">
+              <tr class="border-b border-slate-300 avoid-break">
                 <td class="p-2 border border-slate-400 text-center font-mono font-bold num">${String(gi + 1).padStart(3, '0')}</td>
                 <td class="p-2 border border-slate-400 font-bold text-slate-900">أجرة نقل (${esc(g.cementType)}) — فاتورة (${esc(invMonth)}) (${esc(g.routeLabel)}) <span class="text-[10px] text-slate-500">[${g.count} رد]</span></td>
                 <td class="p-2 border border-slate-400 text-center">${esc(g.unit)}</td>
                 <td class="p-2 border border-slate-400 text-center font-mono font-bold num">${g.qty.toFixed(3)}</td>
-                <td class="p-2 border border-slate-400 text-center font-mono font-bold num">${g.rate.toFixed(4)}</td>
+                <td class="p-2 border border-slate-400 text-center font-mono font-bold num">${g.rate.toFixed(2)}</td>
                 <td class="p-2 border border-slate-400 text-center font-mono font-bold num">${money(g.sub)}</td>
                 <td class="p-2 border border-slate-400 text-center font-mono text-amber-900 num">${money(gVat)}</td>
                 <td class="p-2 border border-slate-400 text-center font-mono font-extrabold text-slate-900 num">${money(gTot)}</td>
@@ -5379,20 +5887,20 @@
 
           paper.style.borderColor = '#08121B';
           paper.innerHTML = `
-            <!-- Official 3-Column ZATCA Header -->
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 pb-3 mb-3 items-center" style="border-bottom:3px double #08121B;">
+            <!-- Official 3-Column ZATCA Header (Print-Safe A4 Grid) -->
+            <div class="inv-print-header-grid avoid-break grid grid-cols-1 md:grid-cols-12 gap-3 pb-3 mb-3 items-center" style="border-bottom:3px double #08121B;">
               <div class="md:col-span-5 space-y-0.5 text-xs">
                 <div class="text-base sm:text-lg font-extrabold text-slate-900">${esc(sellerName)}</div>
                 <div class="font-bold text-slate-700">${esc(prof.branch || 'الإدارة العامة')}</div>
                 <div class="text-[11px] text-slate-700">العنوان الوطني: ${esc(sAdr.street || '-')} — ${esc(sAdr.district || '-')} — ${esc(sAdr.city || '-')}</div>
-                <div class="text-[11px] text-slate-700 font-mono num">مبنى: ${esc(sAdr.buildingNo || '-')} | فرعي: ${esc(sAdr.secondaryNo || '-')} | بريدي: ${esc(sAdr.postalCode || '-')} | هاتف: ${esc(prof.phone || '-')}</div>
-                <div class="text-xs font-extrabold text-slate-900 font-mono num">الرقم الضريبي للمورد (VAT No): ${esc(sellerVat)}</div>
+                <div class="text-[11px] text-slate-700 font-mono">مبنى: ${esc(sAdr.buildingNo || '-')} | فرعي: ${esc(sAdr.secondaryNo || '-')} | بريدي: ${esc(sAdr.postalCode || '-')} | هاتف: ${esc(prof.phone || '-')}</div>
+                <div class="text-xs font-extrabold text-slate-900 font-mono">الرقم الضريبي للمورد (VAT No): <span class="num">${esc(sellerVat)}</span></div>
               </div>
               <div class="md:col-span-3 flex flex-col items-center justify-center text-center gap-1">
                 ${logoSrc ? `<img src="${logoSrc}" alt="شعار المنشأة" class="w-14 h-14 rounded-lg object-cover border border-amber-500">` : ''}
                 <div class="px-3 py-1 rounded font-extrabold text-xs" style="background:#08121B;color:#E5C158;">فاتورة ضريبية  |  Tax Invoice</div>
               </div>
-              <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-3 text-xs">
+              <div class="md:col-span-4 flex items-center justify-between md:justify-end gap-2 text-xs">
                 <div class="space-y-1 text-left" dir="ltr">
                   <div class="font-extrabold font-mono text-sm text-slate-900">No: ${esc(invNo)}</div>
                   <div class="font-mono text-slate-700">Date: ${nowDate()}</div>
@@ -5404,12 +5912,12 @@
             </div>
 
             <!-- Full ZATCA Customer National Address Box -->
-            <div class="p-3 rounded-xl mb-3 text-xs" style="background:#F8FAFC;border:1.5px solid #64748B;">
-              <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
+            <div class="avoid-break p-3 rounded-xl mb-3 text-xs" style="background:#F8FAFC;border:1.5px solid #64748B;">
+              <div class="inv-print-customer-grid grid grid-cols-1 md:grid-cols-12 gap-2 items-center">
                 <div class="md:col-span-6 space-y-0.5">
                   <div class="text-[11px] text-slate-500 font-bold">العميل / Customer Name:</div>
                   <div class="text-sm font-extrabold text-slate-900">${esc(displayClient)}</div>
-                  <div class="font-mono num text-slate-800">الرقم الضريبي للعميل (Customer VAT No): <strong>${esc(cliVat)}</strong></div>
+                  <div class="font-mono text-slate-800">الرقم الضريبي للعميل (VAT No): <strong class="num">${esc(cliVat)}</strong></div>
                 </div>
                 <div class="md:col-span-6 grid grid-cols-3 gap-1.5 text-[11px] bg-white p-2 rounded border border-slate-300">
                   <div><span class="text-slate-500">الشارع Street:</span><br><strong>${esc(cSt)}</strong></div>
@@ -5422,19 +5930,29 @@
               </div>
             </div>
 
-            <!-- Grouped ZATCA Items Table (Aggregated by Route + Cement Type + Price) -->
+            <!-- Grouped ZATCA Items Table (100% A4 Proportional Colgroup — Zero Clipping!) -->
             <div class="overflow-x-auto mb-3">
-              <table class="w-full text-xs border-collapse" style="min-width:760px;">
+              <table class="w-full text-xs border-collapse">
+                <colgroup>
+                  <col style="width:6%">
+                  <col style="width:28%">
+                  <col style="width:7%">
+                  <col style="width:10%">
+                  <col style="width:10%">
+                  <col style="width:13%">
+                  <col style="width:12%">
+                  <col style="width:14%">
+                </colgroup>
                 <thead>
                   <tr style="background:#08121B;color:#E5C158;">
-                    <th class="p-2 border border-slate-600 text-center">الرمز<br><span class="text-[10px] font-normal">Item Code</span></th>
+                    <th class="p-2 border border-slate-600 text-center">الرمز<br><span class="text-[10px] font-normal">Code</span></th>
                     <th class="p-2 border border-slate-600 text-right">البيان (مجمّع حسب الصنف والمسار)<br><span class="text-[10px] font-normal">Description</span></th>
                     <th class="p-2 border border-slate-600 text-center">الوحدة<br><span class="text-[10px] font-normal">Unit</span></th>
                     <th class="p-2 border border-slate-600 text-center">الكمية<br><span class="text-[10px] font-normal">Qty</span></th>
-                    <th class="p-2 border border-slate-600 text-center">السعر الفردي<br><span class="text-[10px] font-normal">Unit Price</span></th>
-                    <th class="p-2 border border-slate-600 text-center">الإجمالي غير شامل الضريبة<br><span class="text-[10px] font-normal">Total Excl. VAT</span></th>
-                    <th class="p-2 border border-slate-600 text-center">قيمة الضريبة 15%<br><span class="text-[10px] font-normal">VAT 15%</span></th>
-                    <th class="p-2 border border-slate-600 text-center">الإجمالي شامل الضريبة<br><span class="text-[10px] font-normal">Total Incl. VAT</span></th>
+                    <th class="p-2 border border-slate-600 text-center">السعر<br><span class="text-[10px] font-normal">Price</span></th>
+                    <th class="p-2 border border-slate-600 text-center">قبل الضريبة<br><span class="text-[10px] font-normal">Excl. VAT</span></th>
+                    <th class="p-2 border border-slate-600 text-center">الضريبة 15%<br><span class="text-[10px] font-normal">VAT 15%</span></th>
+                    <th class="p-2 border border-slate-600 text-center">الإجمالي<br><span class="text-[10px] font-normal">Incl. VAT</span></th>
                   </tr>
                 </thead>
                 <tbody>${gRowsHtml}</tbody>
@@ -5442,7 +5960,7 @@
             </div>
 
             <!-- Dual Arabic/English Tafqeet + Totals + Signatures -->
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch text-xs">
+            <div class="inv-print-totals-grid avoid-break grid grid-cols-1 md:grid-cols-12 gap-3 items-stretch text-xs">
               <div class="md:col-span-7 p-3 rounded-xl flex flex-col justify-between" style="background:#FCF7E6;border:1.5px solid #D4AF37;">
                 <div class="space-y-1.5">
                   <div>
@@ -5460,11 +5978,11 @@
                 </div>
               </div>
               <div class="md:col-span-5 rounded-xl overflow-hidden border-2 border-slate-900">
-                <div class="p-2 flex justify-between border-b border-slate-200 bg-slate-50"><span>الإجمالي (غير شامل الضريبة) Total Excl. VAT:</span><strong class="font-mono num">${money(rawSub)} ر.س</strong></div>
+                <div class="p-2 flex justify-between border-b border-slate-200 bg-slate-50"><span>الإجمالي (غير شامل الضريبة):</span><strong class="font-mono num">${money(rawSub)} ر.س</strong></div>
                 <div class="p-2 flex justify-between border-b border-slate-200 bg-white"><span>الخصم Discount:</span><strong class="font-mono num">${money(discountVal)} ر.س</strong></div>
-                <div class="p-2 flex justify-between border-b border-slate-200 bg-slate-50"><span>الصافي الخاضع للضريبة Taxable Amount:</span><strong class="font-mono num">${money(netTaxable)} ر.س</strong></div>
-                <div class="p-2 flex justify-between border-b border-slate-200 bg-amber-50"><span class="font-bold text-amber-900">ضريبة القيمة المضافة 15% VAT:</span><strong class="font-mono num text-amber-900">${money(invVat)} ر.س</strong></div>
-                <div class="p-2.5 flex justify-between items-center text-sm" style="background:#08121B;color:#E5C158;"><span class="font-extrabold">الصافي شامل الضريبة Net Total:</span><strong class="font-mono text-base num">${money(invTot)} ر.س</strong></div>
+                <div class="p-2 flex justify-between border-b border-slate-200 bg-slate-50"><span>الصافي الخاضع للضريبة:</span><strong class="font-mono num">${money(netTaxable)} ر.س</strong></div>
+                <div class="p-2 flex justify-between border-b border-slate-200 bg-amber-50"><span class="font-bold text-amber-900">ضريبة القيمة المضافة 15%:</span><strong class="font-mono num text-amber-900">${money(invVat)} ر.س</strong></div>
+                <div class="p-2.5 flex justify-between items-center text-sm" style="background:#08121B;color:#E5C158;"><span class="font-extrabold">الصافي شامل الضريبة:</span><strong class="font-mono text-base num">${money(invTot)} ر.س</strong></div>
               </div>
             </div>
             ${attachedManifestHtml}
@@ -5485,7 +6003,7 @@
             const g = Number((sub + v).toFixed(2));
             const destShow = (!tr.dest || tr.dest === 'متجه للتنزيل') ? 'غير محدد' : tr.dest;
             return `
-              <tr class="border-b border-slate-200">
+              <tr class="border-b border-slate-200 avoid-break">
                 <td class="p-2 border border-slate-300 text-center font-mono num">${i + 1}</td>
                 <td class="p-2 border border-slate-300 text-center font-mono num">${esc(tr.loadingDate || tr.date)}<div class="text-[10px] text-slate-500">سند ${esc(tr.docNo)}${tr.salesOrderNo ? ` | طلبية ${esc(tr.salesOrderNo)}` : ''}</div></td>
                 <td class="p-2 border border-slate-300 text-center font-bold">${esc(tr.plateNo || tr.plate)}<div class="text-[10px] font-normal text-slate-600">${esc(tr.driver)}</div></td>
@@ -5503,22 +6021,22 @@
 
           paper.style.borderColor = hdrBg;
           paper.innerHTML = `
-            <div class="flex flex-wrap justify-between items-start gap-4 pb-4 mb-4" style="border-bottom:3px solid ${accBorder};">
+            <div class="avoid-break flex flex-wrap justify-between items-start gap-4 pb-4 mb-4" style="border-bottom:3px solid ${accBorder};">
               <div class="space-y-1">
                 <div class="inline-block px-2.5 py-0.5 rounded text-[11px] font-extrabold" style="background:${hdrBg};color:${hdrTx};">${isDetailed ? 'فاتورة نقل تفصيلية بالأوزان — TAX INVOICE' : 'فاتورة ضريبية تنفيذية — TAX INVOICE'}</div>
                 <h3 class="text-lg sm:text-xl font-extrabold m-0 text-slate-900">${esc(sellerName)}</h3>
-                <div class="text-xs text-slate-700 font-mono num">الرقم الضريبي: <strong>${esc(sellerVat)}</strong> | س.ت: <strong>${esc(prof.crNo || '-')}</strong></div>
+                <div class="text-xs text-slate-700 font-mono">الرقم الضريبي: <strong class="num">${esc(sellerVat)}</strong> | س.ت: <strong class="num">${esc(prof.crNo || '-')}</strong></div>
               </div>
               <div class="flex items-center gap-3">
                 <div class="text-left text-xs space-y-1">
                   <div class="font-extrabold text-sm font-mono num px-2.5 py-1 rounded" style="background:${hdrBg};color:${hdrTx};">${esc(invNo)}</div>
-                  <div class="text-slate-600 font-mono num">التاريخ: ${nowDate()} | التعميد: ${esc(ordNo)}</div>
+                  <div class="text-slate-600 font-mono">التاريخ: <span class="num">${nowDate()}</span> | التعميد: ${esc(ordNo)}</div>
                 </div>
                 ${qrSvg}
               </div>
             </div>
             <div class="overflow-x-auto mb-4">
-              <table class="w-full text-xs border-collapse" style="min-width:${isDetailed ? '900px' : '780px'};">
+              <table class="w-full text-xs border-collapse">
                 <thead>
                   <tr style="background:${hdrBg};color:${hdrTx};">
                     <th class="p-2 border border-slate-700 text-center">م</th>
@@ -5537,7 +6055,7 @@
                 <tbody>${rowsHtml}</tbody>
               </table>
             </div>
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 text-xs">
+            <div class="inv-print-totals-grid avoid-break grid grid-cols-1 md:grid-cols-12 gap-4 text-xs">
               <div class="md:col-span-7 p-3 rounded-xl" style="background:#FCF7E6;border:1px solid ${accBorder};">
                 <div class="font-extrabold text-slate-900">${esc(tafqeetSar(invTot))}</div>
                 <div dir="ltr" class="text-left font-bold text-slate-700 mt-1">${esc(tafqeetSarEn(invTot))}</div>
@@ -6375,9 +6893,14 @@
       }
       document.getElementById('jrn-filter').addEventListener('input', renderLedgerList);
 
-      // Multi-Tenant SaaS Switcher & Persistent Profile Handlers
+      // Multi-Tenant SaaS Switcher & Persistent Profile Handlers (Strict Role Isolation)
       function activateTenantById(tid) {
         if (!saasStore.tenants[tid]) return;
+        if (authSession && !authSession.canSwitchCompany && authSession.tenantId && tid !== authSession.tenantId) {
+          toast('🔒 صلاحية حسابك مقيدة بشركتك فقط — للتبديل بين الشركات سجّل الدخول بحساب المالك العام.');
+          renderHeaderAndSettingsView(true);
+          return;
+        }
         saasStore.activeTenantId = tid;
         db = saasStore.tenants[tid];
         activeDriverIdx = 0;
@@ -6385,7 +6908,7 @@
         excludedInvoiceTripIds.clear();
         saveDB();
         renderAll();
-        toast(`تم التبديل إلى ملف: ${db.profile?.name || db.name} (${db.profile?.branch || ''}) ✓`);
+        toast(`🏢 تم التبديل إلى ملف: ${db.profile?.name || db.name} [${db.companyCode || 'ZMM'}] ✓`);
       }
 
       document.getElementById('tenant-switcher-sel')?.addEventListener('change', (e) => activateTenantById(e.target.value));
@@ -6409,7 +6932,7 @@
         db.profile.name = gv('pf-name') || db.name;
         db.name = db.profile.name;
         db.profile.branch = gv('pf-branch');
-        db.profile.vatNo = gv('pf-vat') || '310459821700003';
+        db.profile.vatNo = gv('pf-vat');
         db.profile.crNo = gv('pf-cr');
         db.profile.tgaLicense = gv('pf-tga');
         db.profile.phone = gv('pf-phone');
@@ -6423,26 +6946,47 @@
           secondaryNo: gv('pf-sec'),
           postalCode: gv('pf-zip')
         };
-        logAuditEntry('إعدادات المنشأة — SaaS', 'تحديث بيانات وعنوان المنشأة الثابتة', `${db.profile.name} (${db.profile.branch}) | ضريبي: ${db.profile.vatNo}`);
+        logAuditEntry('إعدادات المنشأة — SaaS', 'تحديث بيانات وعنوان المنشأة الثابتة', `${db.profile.name} (${db.profile.branch}) | ضريبي: ${db.profile.vatNo || '-'}`);
         saveDB();
         renderAll();
         toast('تم تثبيت وحفظ بيانات المنشأة والعنوان الوطني في كافة الفواتير وملفات الإكسل ✓');
       });
 
       document.getElementById('btn-create-tenant')?.addEventListener('click', () => {
-        const nm = (document.getElementById('new-ten-name')?.value || '').trim();
+        if (authSession && !authSession.canManageCompanies) {
+          toast('🔒 إنشاء الشركات المستقلة متاح للمالك العام (صلاحية الأساس) فقط.');
+          return;
+        }
+        const gv = (id) => (document.getElementById(id)?.value || '').trim();
+        const nm = gv('new-ten-name');
         if (!nm) { toast('اكتب اسم الشركة الجديدة أولاً'); return; }
-        const br = (document.getElementById('new-ten-branch')?.value || '').trim() || 'الفرع الرئيسي';
-        const vt = (document.getElementById('new-ten-vat')?.value || '').trim() || '310998877600003';
+        const br = gv('new-ten-branch') || 'المقر الرئيسي';
+        const vt = gv('new-ten-vat');
+        const code = gv('new-ten-code').toUpperCase();
+        const mgrPin = gv('new-ten-mgr-pin');
+        const actType = gv('new-ten-activity');
+        const sheetUrl = gv('new-ten-sheet-url');
+        if (code && Object.values(saasStore.tenants).some((t) => String(t.companyCode || '').toUpperCase() === code)) {
+          toast(`⚠️ رقم الشركة (${code}) مستخدم مسبقاً — اختر رقماً مختلفاً.`);
+          return;
+        }
         const tid = 'tenant_' + Date.now();
-        saasStore.tenants[tid] = createNewBlankTenant(tid, nm, br, vt);
+        saasStore.tenants[tid] = createNewBlankTenant(tid, nm, br, vt, {
+          companyCode: code,
+          managerPin: mgrPin,
+          hqName: br,
+          activityType: actType,
+          googleSheetWebAppUrl: sheetUrl
+        });
         saasStore.activeTenantId = tid;
         db = saasStore.tenants[tid];
-        document.getElementById('new-ten-name').value = '';
-        document.getElementById('new-ten-branch').value = '';
+        ['new-ten-name', 'new-ten-code', 'new-ten-mgr-pin', 'new-ten-branch', 'new-ten-activity', 'new-ten-vat', 'new-ten-sheet-url'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
         saveDB();
         renderAll();
-        toast(`تم إنشاء وتفعيل ملف شركة مستقلة: ${nm} (${br}) ✓`);
+        toast(`✅ تم تأسيس شركة مستقلة: ${nm} | كود: ${db.companyCode} | رمز المدير: ${db.accessControl.managerPin} ✓`);
       });
 
       // Unloading Sheet Filter
@@ -6469,34 +7013,65 @@
         });
       });
 
+      function emojiRank(n) {
+        const badges = ['1️⃣', '2️⃣', '3️⃣', '4️⃣', '5️⃣', '6️⃣', '7️⃣', '8️⃣', '9️⃣', '🔟'];
+        return badges[n - 1] || `🔹 (${n})`;
+      }
+
       document.getElementById('btn-wa-cinv')?.addEventListener('click', () => {
         const chosen = db.trips.filter((t) => cleanClient(t.client || t.receiver) === activeInvoiceClient && !excludedInvoiceTripIds.has(t.id));
-        const displayClient = document.getElementById('cinv-cli-txt')?.value.trim() || activeInvoiceClient;
-        const invNo = document.getElementById('cinv-no')?.value || 'INV-22026-15';
+        const displayClient = document.getElementById('cinv-cli-txt')?.value.trim() || activeInvoiceClient || 'غير محدد';
+        const invPrefix = db.workSystem?.invoicePrefix || 'INV-ZMM';
+        const invNo = document.getElementById('cinv-no')?.value || `${invPrefix}-${db.nextInvoiceNo || 1}`;
         const disc = Math.max(0, toNum(document.getElementById('cinv-disc')?.value || 0));
         const compTitle = db.profile?.name || db.name;
+        const iban = (db.profile?.iban || '').trim();
         let sub = 0;
-        const lines = chosen.map((t, i) => {
+        const blocks = chosen.map((t, i) => {
           const isL = String(t.unit || '').includes('لتر') || String(t.pricingBasis || '').includes('رد');
           const rate = Number(t.unitPrice || t.suggestedRate || 0);
           const s = isL ? rate : Number((Number(t.netQty || 0) * rate).toFixed(2));
           sub += s;
-          return `${i + 1}) سند ${t.docNo}: ${t.source} ⬅️ ${t.dest || t.receiver} | ${qtyFmt(t.netQty)} ${t.unit} × ${money(rate)} = ${money(s)} ر.س`;
+          const destLbl = (t.dest && t.dest !== 'متجه للتنزيل') ? t.dest : (t.receiver || 'غير محدد');
+          return [
+            `${emojiRank(i + 1)} *سند رقم:* ${t.docNo || '-'}`,
+            `📍 *المسار:* ${t.source || '-'} ⬅️ ${destLbl}`,
+            `⚖️ *الكمية:* ${qtyFmt(t.netQty)} ${t.unit || 'طن'} × ${money(rate)} ر.س`,
+            `💵 *القيمة:* *${money(s)} ر.س*`
+          ].join('\n');
         });
         const taxable = Math.max(0, sub - disc);
         const vat = Number((taxable * 0.15).toFixed(2)), tot = Number((taxable + vat).toFixed(2));
-        const text = [
-          `*${compTitle}*`,
-          `فاتورة ضريبية رقم: *${invNo}*`,
-          `العميل: *${displayClient}*`,
-          `──────────────────`,
-          ...lines,
-          `──────────────────`,
-          `الصافي الخاضع للضريبة: *${money(taxable)} ر.س*`,
-          `ضريبة القيمة المضافة 15%: *${money(vat)} ر.س*`,
-          `*الإجمالي المستحق شامل الضريبة: ${money(tot)} ر.س*`
-        ].join('\n');
-        window.open('https://wa.me/?text=' + encodeURIComponent(text), '_blank', 'noopener');
+        const parts = [
+          `🏢 *${compTitle}*`,
+          `✨ _فاتورة ضريبية معتمدة — ZATCA_`,
+          `━━━━━━━━━━`,
+          ``,
+          `🧾 *رقم الفاتورة:* ${invNo}`,
+          `📅 *التاريخ:* ${nowDate()}`,
+          `👤 *العميل:* ${displayClient}`,
+          `📦 *عدد السندات:* ${chosen.length} سند`,
+          ``,
+          `━━━━━━━━━━`,
+          `🚛 *تفاصيل الشحنات والردود:*`,
+          ``,
+          blocks.length ? blocks.join('\n\n') : '▫️ لا توجد سندات مدرجة بعد.',
+          ``,
+          `━━━━━━━━━━`,
+          `💰 *ملخص الفاتورة الضريبية:*`,
+          ``,
+          `▪️ الصافي قبل الضريبة: *${money(taxable)} ر.س*`,
+          ...(disc > 0 ? [`▪️ الخصم: *${money(disc)} ر.س*`] : []),
+          `▪️ ضريبة القيمة المضافة (15%): *${money(vat)} ر.س*`,
+          ``,
+          `✅ *الإجمالي المستحق شامل الضريبة:*`,
+          `💎 *${money(tot)} ر.س*`
+        ];
+        if (iban) {
+          parts.push('', `🏦 *آيبان السداد (IBAN):*`, `${iban}`);
+        }
+        parts.push('', `🙏 *نشكر لكم تعاملكم وثقتكم بنا*`);
+        window.open('https://wa.me/?text=' + encodeURIComponent(parts.join('\n')), '_blank', 'noopener');
       });
 
       // Post Grouped Client Invoice Journal & Output VAT (#btn-post-cinv)
@@ -6507,8 +7082,10 @@
           toast('جميع الشحنات المحددة مفوترة وممرحلة مسبقاً في قيود اليومية ✓');
           return;
         }
-        const invCode = document.getElementById('cinv-no')?.value || ('INV-ZMM-' + db.nextInvoiceNo++);
+        const invPrefix = db.workSystem?.invoicePrefix || 'INV-ZMM';
+        const invCode = document.getElementById('cinv-no')?.value || (`${invPrefix}-${db.nextInvoiceNo++}`);
         const disc = Math.max(0, toNum(document.getElementById('cinv-disc')?.value || 0));
+        const commPct = Number(db.workSystem?.driverCommissionPct ?? 10) / 100;
         const entryNo = db.nextEntryNo++;
         let sumTons = 0, rawNet = 0;
         const destParts = [];
@@ -6518,7 +7095,7 @@
           const net = isL ? rate : Number((tr.netQty * rate).toFixed(2));
           const vat = Number((net * 0.15).toFixed(2));
           const gr = Number((net + vat).toFixed(2));
-          const cm = Number((net * 0.10).toFixed(2));
+          const cm = Number((net * commPct).toFixed(2));
           tr.unitPrice = rate; tr.netRevenue = net; tr.vatAmount = vat; tr.grossAmount = gr; tr.driverCommission = cm;
           tr.billingStatus = `مفوترة وممرحلة (${invCode})`;
           const drv = db.drivers.find((d) => tr.driver.includes(d.name.split(' ')[0]));
@@ -6531,7 +7108,7 @@
         const sumVat = Number((sumNet * 0.15).toFixed(2));
         const sumGross = Number((sumNet + sumVat).toFixed(2));
         const displayClient = document.getElementById('cinv-cli-txt')?.value.trim() || activeInvoiceClient;
-        const cliVat = document.getElementById('cinv-cli-vat')?.value || '301073591700003';
+        const cliVat = (document.getElementById('cinv-cli-vat')?.value || '').trim();
         db.clientInvoices = db.clientInvoices || [];
         db.clientInvoices.unshift({
           invoiceNo: invCode, entryNo, date: nowDate(), clientName: displayClient, clientVat: cliVat,
@@ -6574,21 +7151,40 @@
       });
 
       function buildClientStmtMessage() {
-        const displayClient = document.getElementById('cinv-cli-txt')?.value.trim() || activeInvoiceClient;
+        const displayClient = document.getElementById('cinv-cli-txt')?.value.trim() || activeInvoiceClient || 'غير محدد';
         const compTitle = db.profile?.name || db.name;
+        const iban = (db.profile?.iban || '').trim();
         const st = computeClientStmt(db, displayClient);
-        return [
-          `*كشف حساب عميل إلكتروني — ${compTitle}*`,
-          `العميل: *${displayClient}*`,
-          `التاريخ: ${nowDate()}`,
-          `──────────────────`,
-          ...st.ledger.map((r) => `• ${r.date} | ${r.ref}: ${r.debit > 0 ? 'مدين +' + money(r.debit) : 'دفعة -' + money(r.credit)} ر.س`),
-          `──────────────────`,
-          `إجمالي الفواتير (كم عليكم): *${money(st.totalDebit)} ر.س*`,
-          `إجمالي المسدد (كم دفعتم): *${money(st.totalCredit)} ر.س*`,
-          `*الرصيد الآجل المتبقي المستحق: ${money(st.netBalance)} ر.س*`,
-          `آيبان السداد: ${db.profile?.iban || 'SA64 8000 0412 6080 1099 4512'}`
-        ].join('\n');
+        const rows = st.ledger.map((r) =>
+          `${r.debit > 0 ? '🧾' : '💚'} *${r.date}* | ${r.ref}\n${r.debit > 0 ? `   ▫️ فاتورة: *+${money(r.debit)} ر.س*` : `   ▫️ دفعة مسددة: *-${money(r.credit)} ر.س*`}`
+        );
+        const out = [
+          `📊 *كشف حساب عميل إلكتروني*`,
+          `🏢 *${compTitle}*`,
+          `━━━━━━━━━━`,
+          ``,
+          `👤 *العميل:* ${displayClient}`,
+          `📅 *تاريخ الكشف:* ${nowDate()}`,
+          ``,
+          `━━━━━━━━━━`,
+          `📋 *تفاصيل الحركات المالية:*`,
+          ``,
+          rows.length ? rows.join('\n\n') : '▫️ لا توجد حركات مالية مسجلة بعد.',
+          ``,
+          `━━━━━━━━━━`,
+          `💰 *ملخص الرصيد:*`,
+          ``,
+          `📌 إجمالي الفواتير: *${money(st.totalDebit)} ر.س*`,
+          `✅ إجمالي المسدد: *${money(st.totalCredit)} ر.س*`,
+          ``,
+          `💳 *الرصيد الآجل المتبقي المستحق:*`,
+          `💎 *${money(st.netBalance)} ر.س*`
+        ];
+        if (iban) {
+          out.push('', `🏦 *آيبان السداد (IBAN):*`, `${iban}`);
+        }
+        out.push('', `🙏 *شكراً لتعاونكم وثقتكم بنا*`);
+        return out.join('\n');
       }
 
       document.getElementById('btn-wa-stmt')?.addEventListener('click', () => {
@@ -8926,7 +9522,7 @@
           `;
         }
         const syncIn = document.getElementById('cloud-sync-webhook-in');
-        try { if (syncIn) syncIn.value = localStorage.getItem(CLOUD_SYNC_URL_KEY) || ''; } catch (_) {}
+        if (syncIn) syncIn.value = db.syncConfig?.googleSheetWebAppUrl || '';
       }
 
       // Modal & Header Listeners
@@ -9044,12 +9640,13 @@
 
       document.getElementById('btn-save-cloud-sync')?.addEventListener('click', () => {
         const u = (document.getElementById('cloud-sync-webhook-in')?.value || '').trim();
-        try {
-          if (u) localStorage.setItem(CLOUD_SYNC_URL_KEY, u);
-          else localStorage.removeItem(CLOUD_SYNC_URL_KEY);
-        } catch (_) {}
-        triggerBackgroundCloudSync();
-        toast(u ? 'تم تفعيل المزامنة السحابية التلقائية ✓' : 'تم إيقاف رابط المزامنة الخارجي والإبقاء على الخزنة الدائمة في الجهاز ✓');
+        db.syncConfig = db.syncConfig || {};
+        db.syncConfig.googleSheetWebAppUrl = u;
+        const gsIn = document.getElementById('gsheet-sync-url-in');
+        if (gsIn) gsIn.value = u;
+        saveDB();
+        renderHeaderAndSettingsView(true);
+        toast(u ? `تم تفعيل المزامنة السحابية المعزولة للشركة [${db.companyCode}] ✓` : 'تم إيقاف رابط المزامنة لهذه الشركة والإبقاء على الخزنة الدائمة في الجهاز ✓');
       });
 
       // Delegated Click Handlers for Proactive Strip, AI Presets, AI Actions, Search Jumps & Granular Deletes
@@ -10177,12 +10774,14 @@
         toast('💬 تم إرسال الرسالة لبوابة السائقين والموظفين فوراً ✓');
       });
 
-      // 8. 8-Option Multi-Destination Save Hub & Unified 16-Sheet Google Sheets Generator
+      // 8. 8-Option Multi-Destination Save Hub & Isolated Per-Company 16-Sheet Google Sheets Generator (v8.5.0)
       function buildMasterGoogleSheetGsCode() {
-        return `// شركة زِمَام للنقليات والخدمات اللوجستية — ملف Google Sheets الموحد (16 ورقة مصفّرة + مزامنة + Gemini)
-// 1) افتح Google Sheets جديد -> Extensions -> Apps Script -> الصق الكود واحفظه.
+        const compTitle = (db?.profile?.name || db?.name || 'شركة زِمَام للنقليات والخدمات اللوجستية').replace(/'/g, '');
+        const compCode = (db?.companyCode || 'ZMM-1001').replace(/'/g, '');
+        return `// ${compTitle} [${compCode}] — ملف Google Sheets المستقل والمعزول (16 ورقة مصفّرة + مزامنة + Gemini)
+// 1) افتح Google Sheets جديد خاص بهذه الشركة فقط -> Extensions -> Apps Script -> الصق الكود واحفظه.
 // 2) شغّل دالة setupZimamMasterWorkbook() لبناء 16 ورقة عربية RTL بمعادلات حية ومصفّرة 100%.
-// 3) اضغط Deploy -> New deployment -> Web app (Execute as: Me | Who has access: Anyone) والصق الرابط في منظومة زِمَام.
+// 3) اضغط Deploy -> New deployment -> Web app (Execute as: Me | Who has access: Anyone) والصق الرابط في إعدادات هذه الشركة فقط.
 var ZIMAM_SHEETS = [
   { name: '١- لوحة المالك والربحية', h: ['المؤشر', 'القيمة الحية', 'ملاحظة'], sum: true },
   { name: '٢- شيت التفريغ والفواتير', h: ['م','رقم السند','رقم الطلبية','العميل ورقمه','نوع الأسمنت','تاريخ التحميل','تاريخ التفريغ','رقم السيارة','السائق','فارغ','ممتلئ','الحمولة','مؤشر 45 طن','السعر','ق ض','ض 15%','الإجمالي','التفريغ','ملاحظات'], defCol: 13 },
@@ -10202,11 +10801,11 @@ var ZIMAM_SHEETS = [
   { name: '١٦- المواعيد والرسائل الداخلية', h: ['النوع','الوقت','العنوان','المستلم/السيارة','الموقع/النص','الحالة'] }
 ];
 function setupZimamMasterWorkbook(){
-  var ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.create('شركة زِمَام — السجل السحابي الموحد (16 ورقة)');
+  var ss = SpreadsheetApp.getActiveSpreadsheet() || SpreadsheetApp.create('${compTitle} [${compCode}] — 16 ورقة');
   ZIMAM_SHEETS.forEach(function(def){
     var sh = ss.getSheetByName(def.name) || ss.insertSheet(def.name);
     sh.setRightToLeft(true); sh.clear(); sh.clearConditionalFormatRules();
-    sh.getRange(1,1,1,def.h.length).merge().setValue('شركة زِمَام للنقليات والخدمات اللوجستية — '+def.name).setBackground('#08121B').setFontColor('#E5C158').setFontWeight('bold').setHorizontalAlignment('center');
+    sh.getRange(1,1,1,def.h.length).merge().setValue('${compTitle} [${compCode}] — '+def.name).setBackground('#08121B').setFontColor('#E5C158').setFontWeight('bold').setHorizontalAlignment('center');
     sh.getRange(2,1,1,def.h.length).setValues([def.h]).setBackground('#16222A').setFontColor('#FFFFFF').setFontWeight('bold').setHorizontalAlignment('center');
     sh.setFrozenRows(2);
     if(def.sum){
@@ -10232,32 +10831,47 @@ function setupZimamMasterWorkbook(){
   return ss.getUrl();
 }
 function doGet(e){
-  if(e && e.parameter && e.parameter.action==='pull_vault'){
+  var act = (e && e.parameter && e.parameter.action) ? e.parameter.action : 'health';
+  if(act==='pull_company' || act==='pull_vault'){
     var ss = SpreadsheetApp.getActiveSpreadsheet(); var raw = ss ? ss.getSheetByName('_ZIMAM_VAULT_JSON') : null;
     if(!raw) return ContentService.createTextOutput(JSON.stringify({ok:false,msg:'لا توجد نسخة بعد'})).setMimeType(ContentService.MimeType.JSON);
-    var txt = raw.getRange('A1:A50').getValues().map(function(r){return String(r[0]||'');}).join('');
-    return ContentService.createTextOutput(JSON.stringify({ok:true,saasStore:JSON.parse(txt||'{}'),sheetUrl:ss.getUrl()})).setMimeType(ContentService.MimeType.JSON);
+    var txt = raw.getRange('A1:A60').getValues().map(function(r){return String(r[0]||'');}).join('');
+    var parsed = JSON.parse(txt||'{}');
+    if(parsed.mode==='single_company' && parsed.tenantData){
+      return ContentService.createTextOutput(JSON.stringify({ok:true,mode:'single_company',companyCode:parsed.companyCode||'',tenantId:parsed.tenantId||'',tenantData:parsed.tenantData,sheetUrl:ss.getUrl()})).setMimeType(ContentService.MimeType.JSON);
+    }
+    return ContentService.createTextOutput(JSON.stringify({ok:true,mode:'full_vault',saasStore:parsed,sheetUrl:ss.getUrl()})).setMimeType(ContentService.MimeType.JSON);
   }
-  return ContentService.createTextOutput(JSON.stringify({ok:true,relay:'ZIMAM_MASTER_GSHEETS_V8',sheets:16})).setMimeType(ContentService.MimeType.JSON);
+  return ContentService.createTextOutput(JSON.stringify({ok:true,relay:'ZIMAM_MASTER_GSHEETS_V8_5_ISOLATED',companyCode:'${compCode}',sheets:16})).setMimeType(ContentService.MimeType.JSON);
 }
 function doPost(e){
   var b = JSON.parse((e && e.postData && e.postData.contents)||'{}');
+  var writeT = function(ss, t){
+    var put = function(nm,rows){ var sh=ss.getSheetByName(nm); if(!sh) return; if(sh.getLastRow()>2) sh.getRange(3,1,sh.getLastRow()-2,sh.getLastColumn()).clearContent(); if(rows.length) sh.getRange(3,1,rows.length,rows[0].length).setValues(rows); };
+    put('٢- شيت التفريغ والفواتير',(t.trips||[]).map(function(tr,i){var g=+tr.grossWt||0,n=+tr.netQty||0,r=+tr.unitPrice||0,v=+(n*r).toFixed(2);return[i+1,tr.docNo||'-',tr.salesOrderNo||'-',tr.client||'',tr.cementType||'',tr.loadingDate||'',tr.unloadingDate||'',tr.plateNo||tr.plate||'',tr.driver||'',+tr.tareWt||0,g,n,g>0?+(g-45).toFixed(3):0,r,v,+(v*0.15).toFixed(2),+(v*1.15).toFixed(2),tr.dest||'',tr.notes||''];}));
+    put('١٣- الـ GPS وكشف سرقة الديزل',(t.gpsFuelLogs||[]).map(function(g){return[g.timestamp||'',g.plate||'',g.driver||'',+g.distanceKm||0,+g.compressorHrs||0,+g.idleHrs||0,+g.expectedLiters||0,+g.actualLiters||0,+g.excessLiters||0,+g.stationaryDropLiters||0,+g.lossSar||0,g.coords||'-',g.verdictAr||''];}));
+    put('١٤- التحضير الذكي بالـ GPS',(t.attendanceLogs||[]).map(function(a){return[a.timestamp||'',a.personName||'',a.role||'',a.type||'',a.siteName||'',+a.distanceMeters||0,a.coords||'',a.verified?'موثق ✓':'مرفوض'];}));
+    put('١٥- رقابة الكاميرات الذكية',(t.cameraLogs||[]).map(function(c){return[c.timestamp||'',c.cameraName||'',c.plateDetected||'-',c.cargoStatus||'-',c.fuelCapStatus||'-',c.alertLevel||'',c.summary||''];}));
+    var cm=[]; (t.appointments||[]).forEach(function(ap){cm.push(['📅 موعد',(ap.date||'')+' '+(ap.time||''),ap.title||'',ap.plate||'',ap.location||'',ap.status||'']);}); (t.messages||[]).forEach(function(m){cm.push(['💬 رسالة',m.timestamp||'',m.priority||'',m.to||'',m.body||'',m.readAck?'مستلم ✓':'مرسل']);});
+    put('١٦- المواعيد والرسائل الداخلية',cm);
+  };
+  if(b.action==='sync_zimam_company' && b.tenantData){
+    var ssC = SpreadsheetApp.getActiveSpreadsheet(); if(!ssC.getSheetByName('١٦- المواعيد والرسائل الداخلية')) setupZimamMasterWorkbook();
+    var rawC = ssC.getSheetByName('_ZIMAM_VAULT_JSON') || ssC.insertSheet('_ZIMAM_VAULT_JSON'); rawC.hideSheet(); rawC.clear();
+    var jC = JSON.stringify({mode:'single_company',companyCode:b.companyCode||'',tenantId:b.tenantId||'',tenantData:b.tenantData}), arrC = [];
+    for(var pc=0;pc<jC.length;pc+=45000) arrC.push([jC.slice(pc,pc+45000)]);
+    if(arrC.length) rawC.getRange(1,1,arrC.length,1).setValues(arrC);
+    writeT(ssC, b.tenantData);
+    return ContentService.createTextOutput(JSON.stringify({ok:true,mode:'single_company',companyCode:b.companyCode||'',syncedAt:new Date().toISOString(),sheetUrl:ssC.getUrl()})).setMimeType(ContentService.MimeType.JSON);
+  }
   if(b.action==='sync_zimam_vault' && b.saasStore){
     var ss = SpreadsheetApp.getActiveSpreadsheet(); if(!ss.getSheetByName('١٦- المواعيد والرسائل الداخلية')) setupZimamMasterWorkbook();
     var raw = ss.getSheetByName('_ZIMAM_VAULT_JSON') || ss.insertSheet('_ZIMAM_VAULT_JSON'); raw.hideSheet(); raw.clear();
     var j = JSON.stringify(b.saasStore), arr = []; for(var p=0;p<j.length;p+=45000) arr.push([j.slice(p,p+45000)]);
     if(arr.length) raw.getRange(1,1,arr.length,1).setValues(arr);
     var t = (b.saasStore.tenants||{})[b.saasStore.activeTenantId];
-    if(t){
-      var put = function(nm,rows){ var sh=ss.getSheetByName(nm); if(!sh) return; if(sh.getLastRow()>2) sh.getRange(3,1,sh.getLastRow()-2,sh.getLastColumn()).clearContent(); if(rows.length) sh.getRange(3,1,rows.length,rows[0].length).setValues(rows); };
-      put('٢- شيت التفريغ والفواتير',(t.trips||[]).map(function(tr,i){var g=+tr.grossWt||0,n=+tr.netQty||0,r=+tr.unitPrice||0,v=+(n*r).toFixed(2);return[i+1,tr.docNo||'-',tr.salesOrderNo||'-',tr.client||'',tr.cementType||'',tr.loadingDate||'',tr.unloadingDate||'',tr.plateNo||tr.plate||'',tr.driver||'',+tr.tareWt||0,g,n,g>0?+(g-45).toFixed(3):0,r,v,+(v*0.15).toFixed(2),+(v*1.15).toFixed(2),tr.dest||'',tr.notes||''];}));
-      put('١٣- الـ GPS وكشف سرقة الديزل',(t.gpsFuelLogs||[]).map(function(g){return[g.timestamp||'',g.plate||'',g.driver||'',+g.distanceKm||0,+g.compressorHrs||0,+g.idleHrs||0,+g.expectedLiters||0,+g.actualLiters||0,+g.excessLiters||0,+g.stationaryDropLiters||0,+g.lossSar||0,g.coords||'-',g.verdictAr||''];}));
-      put('١٤- التحضير الذكي بالـ GPS',(t.attendanceLogs||[]).map(function(a){return[a.timestamp||'',a.personName||'',a.role||'',a.type||'',a.siteName||'',+a.distanceMeters||0,a.coords||'',a.verified?'موثق ✓':'مرفوض'];}));
-      put('١٥- رقابة الكاميرات الذكية',(t.cameraLogs||[]).map(function(c){return[c.timestamp||'',c.cameraName||'',c.plateDetected||'-',c.cargoStatus||'-',c.fuelCapStatus||'-',c.alertLevel||'',c.summary||''];}));
-      var cm=[]; (t.appointments||[]).forEach(function(ap){cm.push(['📅 موعد',(ap.date||'')+' '+(ap.time||''),ap.title||'',ap.plate||'',ap.location||'',ap.status||'']);}); (t.messages||[]).forEach(function(m){cm.push(['💬 رسالة',m.timestamp||'',m.priority||'',m.to||'',m.body||'',m.readAck?'مستلم ✓':'مرسل']);});
-      put('١٦- المواعيد والرسائل الداخلية',cm);
-    }
-    return ContentService.createTextOutput(JSON.stringify({ok:true,syncedAt:new Date().toISOString(),sheetUrl:ss.getUrl()})).setMimeType(ContentService.MimeType.JSON);
+    if(t) writeT(ss, t);
+    return ContentService.createTextOutput(JSON.stringify({ok:true,mode:'full_vault',syncedAt:new Date().toISOString(),sheetUrl:ss.getUrl()})).setMimeType(ContentService.MimeType.JSON);
   }
   return ContentService.createTextOutput(JSON.stringify({ok:true})).setMimeType(ContentService.MimeType.JSON);
 }`;
@@ -10266,7 +10880,7 @@ function doPost(e){
       document.getElementById('btn-copy-master-gs')?.addEventListener('click', async () => {
         try {
           await navigator.clipboard.writeText(buildMasterGoogleSheetGsCode());
-          toast('📋 تم نسخ كود جوجل شيت الموحد (16 ورقة) — الصقه في Google Sheets -> Extensions -> Apps Script ✓');
+          toast(`📋 تم نسخ كود جوجل شيت المستقل لـ ${db.profile?.name || db.name} [${db.companyCode}] (16 ورقة) ✓`);
         } catch (_) { toast('اضغط «تنزيل كود الشيت (.gs)» لحفظ الملف مباشرة'); }
       });
 
@@ -10274,62 +10888,89 @@ function doPost(e){
         const blob = new Blob([buildMasterGoogleSheetGsCode()], { type: 'text/plain;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = 'Zimam_Master_GoogleSheets_v8.gs';
+        a.download = `Zimam_Sheet_${(db.companyCode || 'ZMM').replace(/[^A-Z0-9_-]/gi, '')}_v85.gs`;
         a.click();
-        toast('📥 تم تنزيل ملف جوجل شيت الموحد (16 ورقة .gs) ✓');
+        toast(`📥 تم تنزيل كود جوجل شيت المعزول للشركة [${db.companyCode}] ✓`);
       });
 
       document.getElementById('btn-gsheet-push-now')?.addEventListener('click', async () => {
         const u = (document.getElementById('gsheet-sync-url-in')?.value || '').trim();
-        if (!u) { toast('الصق رابط Web App الخاص بملف جوجل شيت أولاً'); return; }
-        try { localStorage.setItem(CLOUD_SYNC_URL_KEY, u); } catch (_) {}
+        if (!u) { toast('الصق رابط Web App الخاص بملف جوجل شيت هذه الشركة أولاً'); return; }
+        db.syncConfig = db.syncConfig || {};
+        db.syncConfig.googleSheetWebAppUrl = u;
         const wIn = document.getElementById('cloud-sync-webhook-in');
         if (wIn) wIn.value = u;
-        toast('☁️ جاري حفظ ومزامنة الـ 16 ورقة إلى ملف جوجل شيت الموحد...');
+        saveDB();
+        toast(`☁️ جاري حفظ ومزامنة الـ 16 ورقة الخاصة بـ ${db.profile?.name || db.name} [${db.companyCode}] فقط...`);
         try {
-          const light = stripHeavyImagesForLocalStorageCopy(saasStore);
-          await fetch(u, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'sync_zimam_vault', updatedAt: new Date().toISOString(), saasStore: light }) });
-          toast('✅ تم إرسال ومزامنة كافة البيانات إلى ملف جوجل شيت الموحد ✓');
+          const isolatedTenant = stripHeavyImagesFromTenant(db);
+          await fetch(u, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({
+              action: 'sync_zimam_company',
+              companyCode: db.companyCode || 'ZMM-1001',
+              tenantId: db.id,
+              companyName: db.profile?.name || db.name,
+              updatedAt: new Date().toISOString(),
+              tenantData: isolatedTenant
+            })
+          });
+          renderHeaderAndSettingsView(true);
+          toast(`✅ تم حفظ ومزامنة ملف الشركة [${db.companyCode}] في جوجل شيت المستقل الخاص بها ✓`);
         } catch (err) { toast(`⚠️ تعذرت المزامنة: ${err.message}`); }
       });
 
       document.getElementById('btn-gsheet-pull-now')?.addEventListener('click', async () => {
-        const u = (document.getElementById('gsheet-sync-url-in')?.value || localStorage.getItem(CLOUD_SYNC_URL_KEY) || '').trim();
-        if (!u) { toast('الصق رابط Web App الخاص بملف جوجل شيت أولاً'); return; }
-        toast('⬇️ جاري استرجاع بياناتك من ملف جوجل شيت الموحد...');
+        const u = (document.getElementById('gsheet-sync-url-in')?.value || db.syncConfig?.googleSheetWebAppUrl || '').trim();
+        if (!u) { toast('الصق رابط Web App الخاص بملف جوجل شيت هذه الشركة أولاً'); return; }
+        toast(`⬇️ جاري استرجاع ملف الشركة [${db.companyCode}] من جوجل شيت الخاص بها...`);
         try {
           const sep = u.includes('?') ? '&' : '?';
-          const res = await fetch(`${u}${sep}action=pull_vault`);
+          const res = await fetch(`${u}${sep}action=pull_company`);
           const j = await res.json();
+          if (j.ok && j.mode === 'single_company' && j.tenantData) {
+            const restored = normalizeDB({ ...j.tenantData, id: db.id });
+            restored.syncConfig.googleSheetWebAppUrl = u;
+            saasStore.tenants[db.id] = restored;
+            db = restored;
+            saveDB(); renderAll();
+            toast(`✅ تم استرجاع ملف الشركة [${db.companyCode}] المعزول بنجاح ✓`);
+            return;
+          }
           if (!j.ok || !j.saasStore || !j.saasStore.tenants) throw new Error(j.msg || 'لا توجد بيانات محفوظة بعد');
           Object.keys(j.saasStore.tenants).forEach((k) => { j.saasStore.tenants[k] = normalizeDB(j.saasStore.tenants[k]); });
           saasStore = j.saasStore;
           db = saasStore.tenants[saasStore.activeTenantId] || Object.values(saasStore.tenants)[0];
           saveDB(); renderAll();
-          toast('✅ تم استرجاع كامل قاعدة بياناتك من جوجل شيت بنجاح ✓');
+          toast('✅ تم استرجاع البيانات من جوجل شيت بنجاح ✓');
         } catch (err) { toast(`⚠️ ${err.message}`); }
       });
 
       document.getElementById('btn-server-push-now')?.addEventListener('click', async () => {
         const srv = (document.getElementById('custom-server-url-in')?.value || '').trim().replace(/\/+$/, '');
         const tok = (document.getElementById('custom-server-token-in')?.value || '').trim();
-        if (!srv) { toast('أدخل رابط سيرفرك الخاص أولاً'); return; }
-        try { localStorage.setItem(CUSTOM_SERVER_URL_KEY, srv); if (tok) localStorage.setItem(CUSTOM_SERVER_TOKEN_KEY, tok); } catch (_) {}
-        toast('⬆️ جاري رفع وحفظ قاعدة البيانات على سيرفرك...');
+        if (!srv) { toast('أدخل رابط سيرفر هذه الشركة أولاً'); return; }
+        db.syncConfig = db.syncConfig || {};
+        db.syncConfig.customServerUrl = srv;
+        db.syncConfig.customServerToken = tok;
+        saveDB();
+        toast('⬆️ جاري رفع وحفظ بيانات الشركة على السيرفر الخاص...');
         try {
           const headers = { 'Content-Type': 'application/json' };
           if (tok) headers['Authorization'] = `Bearer ${tok}`;
           const res = await fetch(`${srv}/api/sync/push`, { method: 'POST', headers, body: JSON.stringify({ saasStore }) });
           const j = await res.json();
           if (!res.ok || !j.ok) throw new Error(j.msg || `HTTP ${res.status}`);
-          toast('✅ تم حفظ كامل بياناتك على السيرفر الخاص بنجاح ✓');
+          toast('✅ تم حفظ البيانات على السيرفر الخاص بنجاح ✓');
         } catch (err) { toast(`⚠️ تعذر الاتصال بالسيرفر: ${err.message}`); }
       });
 
       document.getElementById('btn-server-pull-now')?.addEventListener('click', async () => {
-        const srv = (document.getElementById('custom-server-url-in')?.value || localStorage.getItem(CUSTOM_SERVER_URL_KEY) || '').trim().replace(/\/+$/, '');
-        const tok = (document.getElementById('custom-server-token-in')?.value || localStorage.getItem(CUSTOM_SERVER_TOKEN_KEY) || '').trim();
-        if (!srv) { toast('أدخل رابط سيرفرك الخاص أولاً'); return; }
+        const srv = (document.getElementById('custom-server-url-in')?.value || db.syncConfig?.customServerUrl || '').trim().replace(/\/+$/, '');
+        const tok = (document.getElementById('custom-server-token-in')?.value || db.syncConfig?.customServerToken || '').trim();
+        if (!srv) { toast('أدخل رابط سيرفر هذه الشركة أولاً'); return; }
         toast('⬇️ جاري سحب قاعدة البيانات من السيرفر...');
         try {
           const headers = tok ? { 'Authorization': `Bearer ${tok}` } : {};
@@ -10340,7 +10981,7 @@ function doPost(e){
           saasStore = j.saasStore;
           db = saasStore.tenants[saasStore.activeTenantId] || Object.values(saasStore.tenants)[0];
           saveDB(); renderAll();
-          toast('✅ تم استيراد بياناتك من السيرفر بنجاح ✓');
+          toast('✅ تم استيراد البيانات من السيرفر بنجاح ✓');
         } catch (err) { toast(`⚠️ تعذر السحب من السيرفر: ${err.message}`); }
       });
 
@@ -10358,7 +10999,7 @@ function doPost(e){
         const blob = new Blob([JSON.stringify(light, null, 2)], { type: 'application/json;charset=utf-8' });
         const a = document.createElement('a');
         a.href = URL.createObjectURL(blob);
-        a.download = `نسخة_خفيفة_شركة_زمام_${nowDate().replace(/\//g, '-')}.json`;
+        a.download = `نسخة_خفيفة_${(db.companyCode || 'ZMM')}_${nowDate().replace(/\//g, '-')}.json`;
         a.click();
         toast('🪶 تم تنزيل النسخة الخفيفة (سريعة النقل بين الأجهزة) ✓');
       });
@@ -10379,12 +11020,12 @@ function doPost(e){
       });
 
       document.getElementById('btn-share-backup-ios')?.addEventListener('click', async () => {
-        const fname = `نسخة_بيانات_شركة_زمام_${nowDate().replace(/\//g, '-')}.json`;
+        const fname = `نسخة_بيانات_${(db.companyCode || 'ZMM')}_${nowDate().replace(/\//g, '-')}.json`;
         const jsonTxt = JSON.stringify(stripHeavyImagesForLocalStorageCopy(saasStore), null, 2);
         const file = new File([jsonTxt], fname, { type: 'application/json' });
         if (navigator.canShare && navigator.canShare({ files: [file] })) {
           try {
-            await navigator.share({ title: 'نسخة احتياطية — شركة زِمَام', text: 'احفظها في ملفات الآيفون (iCloud Drive) أو أرسلها للواتساب', files: [file] });
+            await navigator.share({ title: `نسخة احتياطية — ${db.profile?.name || db.name}`, text: 'احفظها في ملفات الآيفون (iCloud Drive) أو أرسلها للواتساب', files: [file] });
             return;
           } catch (_) {}
         }
@@ -10401,23 +11042,397 @@ function doPost(e){
         const csv = '\uFEFF' + [hdr, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
-        a.download = `شركة_زمام_سجل_الرحلات_${nowDate().replace(/\//g, '-')}.csv`;
+        a.download = `سجل_الرحلات_${(db.companyCode || 'ZMM')}_${nowDate().replace(/\//g, '-')}.csv`;
         a.click();
         toast('📄 تم تصدير ملف CSV متوافق مع جميع البرامج المحاسبية ✓');
       });
 
+      // 8b. 1-Tap Arabic Client Spelling Deduplicator (#btn-dedupe-clients)
+      document.getElementById('btn-dedupe-clients')?.addEventListener('click', () => {
+        let fixedCount = 0;
+        (db.trips || []).forEach((tr) => {
+          const before = String(tr.client || '');
+          const after = cleanClient(before);
+          if (after && after !== before) {
+            tr.client = after;
+            fixedCount++;
+          }
+        });
+        saveDB();
+        renderAll();
+        toast(fixedCount > 0 ? `✨ تم توحيد ودمج أسماء العملاء في (${fixedCount}) سند تلقائياً ✓` : '✅ جميع أسماء العملاء موحّدة ونظيفة مسبقاً ✓');
+      });
+
+      // 8c. v8.5.0 Per-Company Headquarters, Work System & Hierarchical Access Control Engine
+      document.getElementById('btn-hq-use-gps')?.addEventListener('click', () => {
+        if (!navigator.geolocation) { toast('المتصفح لا يدعم GPS'); return; }
+        toast('🛰️ جاري التقاط إحداثيات مقر الشركة...');
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const latEl = document.getElementById('pf-hq-lat');
+            const lngEl = document.getElementById('pf-hq-lng');
+            if (latEl) latEl.value = pos.coords.latitude.toFixed(6);
+            if (lngEl) lngEl.value = pos.coords.longitude.toFixed(6);
+            toast('📍 تم التقاط إحداثيات المقر الرئيسي بنجاح — اضغط «حفظ المقر ونظام العمل» ✓');
+          },
+          () => toast('⚠️ تعذر الوصول لموقع GPS — اسمح بالوصول من إعدادات سفاري/المتصفح'),
+          { enableHighAccuracy: true, timeout: 10000 }
+        );
+      });
+
+      document.getElementById('btn-save-work-system')?.addEventListener('click', () => {
+        const gv = (id) => (document.getElementById(id)?.value || '').trim();
+        const newCode = gv('pf-company-code').toUpperCase();
+        if (newCode && Object.values(saasStore.tenants).some((t) => t.id !== db.id && String(t.companyCode || '').toUpperCase() === newCode)) {
+          toast(`⚠️ رقم الشركة (${newCode}) مستخدم لشركة أخرى — اختر رقماً مختلفاً.`);
+          return;
+        }
+        if (newCode) db.companyCode = newCode;
+        db.headquarters = {
+          name: gv('pf-hq-name') || 'المقر الرئيسي',
+          city: gv('pf-city') || db.headquarters?.city || '',
+          address: gv('pf-hq-address'),
+          lat: gv('pf-hq-lat'),
+          lng: gv('pf-hq-lng'),
+          radiusMeters: Math.max(30, Number(gv('pf-hq-radius') || 250))
+        };
+        db.workSystem = {
+          activityType: gv('pf-activity-type') || 'نقل أسمنت سائب وبضائع ثقيلة',
+          shiftStart: gv('pf-shift-start') || '06:00',
+          shiftEnd: gv('pf-shift-end') || '18:00',
+          dieselPrice: Math.max(0.5, Number(gv('pf-diesel-price') || DEFAULT_DIESEL_PRICE_2026)),
+          driverCommissionPct: Math.max(0, Number(gv('pf-drv-comm') || 10)),
+          invoicePrefix: gv('pf-inv-prefix') || 'INV-ZMM',
+          maxScaleTons: Math.max(20, Number(gv('pf-max-tons') || 45)),
+          notes: gv('pf-work-notes')
+        };
+        // Auto-register Company Headquarters into GPS Attendance Geofence if lat/lng provided!
+        const hqLat = parseFloat(db.headquarters.lat);
+        const hqLng = parseFloat(db.headquarters.lng);
+        if (!Number.isNaN(hqLat) && !Number.isNaN(hqLng)) {
+          db.gpsSites = db.gpsSites || [];
+          const exIdx = db.gpsSites.findIndex((s) => s.id === 'HQ_PRIMARY');
+          const hqSite = { id: 'HQ_PRIMARY', name: `🏛️ ${db.headquarters.name}`, lat: Number(hqLat.toFixed(6)), lng: Number(hqLng.toFixed(6)), radiusMeters: db.headquarters.radiusMeters };
+          if (exIdx >= 0) db.gpsSites[exIdx] = hqSite;
+          else db.gpsSites.unshift(hqSite);
+        }
+        logAuditEntry('نظام العمل المستقل', `تحديث مقر ونظام عمل الشركة [${db.companyCode}]`, `المقر: ${db.headquarters.name} | النشاط: ${db.workSystem.activityType}`);
+        saveDB();
+        renderAll();
+        toast(`✅ تم حفظ مقر ونظام عمل الشركة [${db.companyCode}] واعتماده للتحضير ✓`);
+      });
+
+      document.getElementById('btn-save-owner-pin')?.addEventListener('click', () => {
+        if (!authSession.canManageCompanies) { toast('🔒 متاح للمالك العام فقط'); return; }
+        const pin = (document.getElementById('owner-pin-in')?.value || '').trim();
+        if (pin.length < 4) { toast('يجب أن يتكون رمز المالك العام من 4 أرقام أو رموز على الأقل'); return; }
+        saasStore.masterSecurity = { ...(saasStore.masterSecurity || {}), ownerPin: pin };
+        saveDB();
+        toast('👑 تم تحديث وحفظ رمز المالك العام (الأساس) بنجاح ✓');
+      });
+
+      document.getElementById('btn-save-comp-mgr-pin')?.addEventListener('click', () => {
+        if (!authSession.canManageAccessCodes) { toast('🔒 متاح للمالك العام أو مدير الشركة فقط'); return; }
+        const mgrName = (document.getElementById('comp-mgr-name')?.value || '').trim() || 'مدير الشركة';
+        const mgrPin = (document.getElementById('comp-mgr-pin')?.value || '').trim();
+        if (mgrPin.length < 3) { toast('يجب أن يتكون رقم دخول المدير من 3 أرقام على الأقل'); return; }
+        db.accessControl = db.accessControl || { managerName: mgrName, managerPin: mgrPin, staffCodes: [] };
+        db.accessControl.managerName = mgrName;
+        db.accessControl.managerPin = mgrPin;
+        saveDB();
+        renderAll();
+        toast(`✅ تم تثبيت رقم دخول مدير الشركة [${db.companyCode}] ✓`);
+      });
+
+      function buildAccessCardWhatsAppText({ roleLabel, personName, companyName, companyCode, hqName, activityType, accessCode, plate }) {
+        const baseLink = `${location.origin}${location.pathname}?company=${encodeURIComponent(companyCode)}&code=${encodeURIComponent(accessCode)}`;
+        const lines = [
+          `🔐 *بطاقة الدخول الرسمية*`,
+          `🏢 *${companyName}*`,
+          `━━━━━━━━━━`,
+          ``,
+          `👤 *الاسم:* ${personName}`,
+          `🎖️ *الصفة:* ${roleLabel}`,
+          ...(plate ? [`🚛 *الشاحنة:* ${plate}`] : []),
+          ...(hqName ? [`🏛️ *المقر:* ${hqName}`] : []),
+          ...(activityType ? [`⚙️ *نظام العمل:* ${activityType}`] : []),
+          ``,
+          `━━━━━━━━━━`,
+          `🔑 *بيانات تسجيل الدخول:*`,
+          ``,
+          `🆔 *رقم الشركة:* *${companyCode}*`,
+          `🔢 *رقم الدخول الشخصي:* *${accessCode}*`,
+          ``,
+          `🔗 *رابط الدخول السريع بضغطة زر:*`,
+          `${baseLink}`,
+          ``,
+          `🛡️ _يُرجى الاحتفاظ برقم الدخول الخاص بك وعدم مشاركته مع الغير_`
+        ];
+        return lines.join('\n');
+      }
+
+      document.getElementById('btn-wa-comp-mgr-card')?.addEventListener('click', () => {
+        const msg = buildAccessCardWhatsAppText({
+          roleLabel: '🏢 مدير الشركة (صلاحية إدارة ملف الشركة وموظفيها فقط)',
+          personName: db.accessControl?.managerName || 'مدير الشركة',
+          companyName: db.profile?.name || db.name,
+          companyCode: db.companyCode || 'ZMM-1001',
+          hqName: db.headquarters?.name || db.profile?.branch || '',
+          activityType: db.workSystem?.activityType || '',
+          accessCode: db.accessControl?.managerPin || '1001',
+          plate: ''
+        });
+        window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+      });
+
+      document.getElementById('acc-user-role')?.addEventListener('change', (e) => {
+        const wrap = document.getElementById('acc-staff-perms-wrap');
+        if (wrap) wrap.classList.toggle('hidden', e.target.value === 'driver');
+      });
+
+      document.getElementById('btn-add-access-code')?.addEventListener('click', () => {
+        if (!authSession.canManageAccessCodes) { toast('🔒 إصدار أرقام الدخول متاح لمدير الشركة أو المالك العام فقط'); return; }
+        const gv = (id) => (document.getElementById(id)?.value || '').trim();
+        const name = gv('acc-user-name');
+        if (!name) { toast('اكتب اسم الموظف أو السائق أولاً'); return; }
+        const role = document.getElementById('acc-user-role')?.value === 'driver' ? 'driver' : 'staff';
+        const title = gv('acc-user-title') || (role === 'driver' ? 'سائق ميداني' : 'موظف عمليات');
+        const accessCode = gv('acc-user-pin') || String(Math.floor(1000 + Math.random() * 8999));
+        const plate = gv('acc-user-plate');
+        db.accessControl = db.accessControl || { managerName: 'مدير الشركة', managerPin: '1001', staffCodes: [] };
+        if (accessCode === String(db.accessControl.managerPin || '')) {
+          toast('⚠️ هذا الرقم مستخدم لمدير الشركة — اختر رقماً آخر.');
+          return;
+        }
+        if ((db.accessControl.staffCodes || []).some((x) => x.accessCode === accessCode)) {
+          toast(`⚠️ رقم الدخول (${accessCode}) مستخدم بالفعل داخل الشركة — اختر رقماً آخر.`);
+          return;
+        }
+        const perms = role === 'driver'
+          ? ['driver_portal']
+          : [...document.querySelectorAll('.acc-perm-chk:checked')].map((el) => el.value);
+        db.accessControl.staffCodes.unshift({
+          id: `ACC-${Date.now().toString(36)}`,
+          name,
+          role,
+          title,
+          accessCode,
+          plate,
+          allowedStations: perms.length ? perms : ['board', 'scan', 'field'],
+          active: true,
+          createdAt: nowDate()
+        });
+        ['acc-user-name', 'acc-user-title', 'acc-user-pin', 'acc-user-plate'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.value = '';
+        });
+        saveDB();
+        renderAll();
+        toast(`✅ تم إصدار رقم دخول (${accessCode}) لـ ${name} داخل شركة [${db.companyCode}] ✓`);
+      });
+
+      function renderCompanyAccessCodesList() {
+        const listEl = document.getElementById('company-access-codes-list');
+        if (!listEl) return;
+        const codes = db.accessControl?.staffCodes || [];
+        const subEl = document.getElementById('acc-comp-subtitle');
+        if (subEl) {
+          subEl.textContent = `🏢 الشركة النشطة: ${db.profile?.name || db.name} | كود الدخول: [${db.companyCode}] | المقر: ${db.headquarters?.name || 'المقر الرئيسي'}`;
+        }
+        if (!codes.length) {
+          listEl.innerHTML = `<div class="md:col-span-2 text-center py-6 text-[var(--muted-foreground)] font-bold">دليل أرقام دخول الموظفين والسائقين فارغ حالياً — أضف أول موظف أو سائق بالأعلى ليحصل على رقم دخول ورابط خاص به.</div>`;
+          return;
+        }
+        listEl.innerHTML = codes.map((c, idx) => `
+          <div class="p-3 rounded-xl border ${c.active !== false ? 'border-[var(--border)] bg-[var(--background)]' : 'border-red-400/50 bg-red-50/40 opacity-75'} space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="font-extrabold truncate">${c.role === 'driver' ? '🚛' : '👤'} ${esc(c.name)} <span class="text-[var(--muted-foreground)] font-normal">(${esc(c.title || '')})</span></div>
+                <div class="text-[11px] text-[var(--muted-foreground)] mt-0.5">
+                  🆔 الشركة: <strong class="font-mono num">${esc(db.companyCode)}</strong> | 🔑 الرقم: <strong class="font-mono num text-sky-700">${esc(c.accessCode)}</strong>${c.plate ? ` | 🚛 ${esc(c.plate)}` : ''}
+                </div>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold shrink-0 ${c.active !== false ? 'bg-emerald-600 text-white' : 'bg-red-600 text-white'}">${c.active !== false ? 'نشط ✓' : 'موقوف'}</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" data-wa-acc="${idx}" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold">📲 إرسال بطاقة الدخول واتساب</button>
+              <button type="button" data-toggle-acc="${idx}" class="px-2.5 py-1 rounded-lg bg-[var(--secondary)] border border-[var(--border)] font-bold">${c.active !== false ? '⏸️ إيقاف' : '▶️ تفعيل'}</button>
+              <button type="button" data-del-acc="${idx}" class="px-2 py-1 rounded-lg bg-red-100 text-red-700 font-bold">🗑️</button>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      // Unified Hierarchical Access Gate Modal Logic
+      function openAuthModal() {
+        const modal = document.getElementById('zimam-auth-modal');
+        if (!modal) return;
+        const curUser = document.getElementById('auth-cur-user-lbl');
+        const curScope = document.getElementById('auth-cur-scope-lbl');
+        const errEl = document.getElementById('auth-error-msg');
+        if (errEl) errEl.classList.add('hidden');
+        if (curUser) {
+          const ico = authSession.role === 'super_admin' ? '👑' : authSession.role === 'company_admin' ? '🏢' : authSession.role === 'driver' ? '🚛' : '👤';
+          curUser.textContent = `${ico} ${authSession.userName || 'المالك العام'}`;
+        }
+        if (curScope) curScope.textContent = `${authSession.title || ''} — ${authSession.companyName || ''}`;
+        const codeIn = document.getElementById('auth-company-code-in');
+        if (codeIn && !codeIn.value) codeIn.value = db.companyCode || 'ZMM-1001';
+        modal.classList.remove('hidden');
+      }
+
+      function applyAuthRoleUi() {
+        const badge = document.getElementById('hdr-auth-badge');
+        if (badge) {
+          if (authSession.role === 'super_admin') badge.textContent = 'المالك العام';
+          else if (authSession.role === 'company_admin') badge.textContent = `مدير [${authSession.companyCode}]`;
+          else if (authSession.role === 'driver') badge.textContent = `سائق: ${authSession.userName}`;
+          else badge.textContent = `موظف: ${authSession.userName}`;
+        }
+        const swWrap = document.getElementById('tenant-switcher-wrap');
+        if (swWrap) swWrap.classList.toggle('hidden', !authSession.canSwitchCompany);
+        const superCard = document.getElementById('super-admin-companies-card');
+        if (superCard) superCard.classList.toggle('hidden', !authSession.canManageCompanies);
+        const accCard = document.getElementById('company-access-control-card');
+        if (accCard) accCard.classList.toggle('hidden', !authSession.canManageAccessCodes);
+
+        const allowed = new Set(authSession.allowedStations || ['board']);
+        document.querySelectorAll('[data-station-go]').forEach((btn) => {
+          const st = btn.getAttribute('data-station-go');
+          if (!st) return;
+          const isAllowed = authSession.role === 'super_admin' || authSession.role === 'company_admin' || allowed.has(st);
+          btn.classList.toggle('hidden', !isAllowed && authSession.role !== 'driver');
+        });
+      }
+
+      function performAccessLogin({ mode, companyCode, accessCode }) {
+        const code = String(companyCode || '').trim().toUpperCase();
+        const pin = String(accessCode || '').trim();
+        if (!pin) return { ok: false, msg: 'أدخل رقم الدخول أولاً.' };
+
+        const ownerPin = String(saasStore.masterSecurity?.ownerPin || '0000').trim();
+        if (mode === 'owner') {
+          if (pin !== ownerPin) return { ok: false, msg: 'رمز دخول المالك العام غير صحيح.' };
+          authSession = getDefaultOwnerSession();
+          saveAuthSession();
+          applyAuthRoleUi();
+          switchRole('board');
+          renderAll();
+          return { ok: true, msg: '👑 مرحباً بك بصلاحية المالك العام (الأساس) الكاملة ✓' };
+        }
+
+        const target = Object.values(saasStore.tenants).find((t) => String(t.companyCode || '').trim().toUpperCase() === code);
+        if (!target) return { ok: false, msg: `رقم الشركة (${code || 'غير محدد'}) غير مسجل في المنظومة.` };
+
+        const ac = target.accessControl || { managerName: 'مدير الشركة', managerPin: '1001', staffCodes: [] };
+        if (pin === String(ac.managerPin || '').trim()) {
+          saasStore.activeTenantId = target.id;
+          db = target;
+          authSession = {
+            role: 'company_admin',
+            tenantId: target.id,
+            companyCode: target.companyCode,
+            companyName: target.profile?.name || target.name,
+            userName: ac.managerName || 'مدير الشركة',
+            title: 'مدير الشركة — ملف مستقل ومعزول',
+            allowedStations: ['board', 'scan', 'field', 'invoicing', 'fleet', 'hrgov', 'settings'],
+            canSwitchCompany: false,
+            canManageCompanies: false,
+            canManageAccessCodes: true,
+            truckPlate: ''
+          };
+          saveAuthSession(); saveDB(); applyAuthRoleUi(); switchRole('board'); renderAll();
+          return { ok: true, msg: `🏢 تم الدخول إلى ملف شركة: ${authSession.companyName} [${target.companyCode}] ✓` };
+        }
+
+        const member = (ac.staffCodes || []).find((x) => String(x.accessCode || '').trim() === pin);
+        if (!member) return { ok: false, msg: 'رقم الدخول الشخصي غير صحيح لهذه الشركة.' };
+        if (member.active === false) return { ok: false, msg: `تم إيقاف صلاحية الدخول لحساب «${member.name}» من قِبل الإدارة.` };
+
+        saasStore.activeTenantId = target.id;
+        db = target;
+        authSession = {
+          role: member.role === 'driver' ? 'driver' : 'staff',
+          tenantId: target.id,
+          companyCode: target.companyCode,
+          companyName: target.profile?.name || target.name,
+          userName: member.name,
+          title: member.title || (member.role === 'driver' ? 'سائق ميداني' : 'موظف عمليات'),
+          allowedStations: member.role === 'driver' ? ['driver_portal'] : (member.allowedStations || ['board', 'scan', 'field']),
+          canSwitchCompany: false,
+          canManageCompanies: false,
+          canManageAccessCodes: false,
+          truckPlate: member.plate || ''
+        };
+        saveAuthSession(); saveDB(); applyAuthRoleUi();
+        if (authSession.role === 'driver') {
+          switchRole('driver');
+        } else {
+          switchStation(authSession.allowedStations[0] || 'board');
+        }
+        renderAll();
+        return { ok: true, msg: `✅ أهلاً ${member.name} — تم الدخول إلى ملف ${authSession.companyName} ✓` };
+      }
+
+      document.getElementById('btn-open-auth-gate')?.addEventListener('click', openAuthModal);
+      document.getElementById('btn-close-auth-modal')?.addEventListener('click', () => document.getElementById('zimam-auth-modal')?.classList.add('hidden'));
+      document.querySelectorAll('[data-auth-tab]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const t = btn.getAttribute('data-auth-tab');
+          document.getElementById('auth-pane-company')?.classList.toggle('hidden', t !== 'company');
+          document.getElementById('auth-pane-owner')?.classList.toggle('hidden', t !== 'owner');
+          document.querySelectorAll('[data-auth-tab]').forEach((b) => {
+            const act = b.getAttribute('data-auth-tab') === t;
+            b.style.background = act ? '#08121B' : 'transparent';
+            b.style.color = act ? '#E5C158' : '';
+          });
+        });
+      });
+
+      document.getElementById('btn-auth-company-submit')?.addEventListener('click', () => {
+        const res = performAccessLogin({
+          mode: 'company',
+          companyCode: document.getElementById('auth-company-code-in')?.value,
+          accessCode: document.getElementById('auth-personal-pin-in')?.value
+        });
+        const errEl = document.getElementById('auth-error-msg');
+        if (!res.ok) {
+          if (errEl) { errEl.textContent = `⚠️ ${res.msg}`; errEl.classList.remove('hidden'); }
+          return;
+        }
+        document.getElementById('auth-personal-pin-in').value = '';
+        document.getElementById('zimam-auth-modal')?.classList.add('hidden');
+        toast(res.msg);
+      });
+
+      document.getElementById('btn-auth-owner-submit')?.addEventListener('click', () => {
+        const res = performAccessLogin({
+          mode: 'owner',
+          accessCode: document.getElementById('auth-owner-pin-in')?.value
+        });
+        const errEl = document.getElementById('auth-error-msg');
+        if (!res.ok) {
+          if (errEl) { errEl.textContent = `⚠️ ${res.msg}`; errEl.classList.remove('hidden'); }
+          return;
+        }
+        document.getElementById('auth-owner-pin-in').value = '';
+        document.getElementById('zimam-auth-modal')?.classList.add('hidden');
+        toast(res.msg);
+      });
+
       // 9. Field Command & Home Quick-Icon Badges Renderer
       function renderFieldCommandStation() {
-        // Hydrate Save Hub Inputs once
+        // Hydrate strictly from ACTIVE COMPANY's isolated syncConfig (Zero cross-company leakage!)
         try {
-          const gsUrl = localStorage.getItem(CLOUD_SYNC_URL_KEY) || '';
+          const sc = db.syncConfig || {};
           const gsIn = document.getElementById('gsheet-sync-url-in');
-          if (gsIn && gsUrl && !gsIn.value) gsIn.value = gsUrl;
-          const srvUrl = localStorage.getItem(CUSTOM_SERVER_URL_KEY) || '';
+          if (gsIn && document.activeElement !== gsIn) gsIn.value = sc.googleSheetWebAppUrl || '';
           const srvIn = document.getElementById('custom-server-url-in');
-          if (srvIn && srvUrl && !srvIn.value) srvIn.value = srvUrl;
+          if (srvIn && document.activeElement !== srvIn) srvIn.value = sc.customServerUrl || '';
+          const tokIn = document.getElementById('custom-server-token-in');
+          if (tokIn && document.activeElement !== tokIn) tokIn.value = sc.customServerToken || '';
           const gpsFeedIn = document.getElementById('gps-feed-url-in');
-          if (gpsFeedIn && db.syncConfig?.gpsFeedUrl && !gpsFeedIn.value) gpsFeedIn.value = db.syncConfig.gpsFeedUrl;
+          if (gpsFeedIn && document.activeElement !== gpsFeedIn) gpsFeedIn.value = sc.gpsFeedUrl || '';
         } catch (_) {}
 
         // Update Home 8-Icon Tile Counts & Sidebar Field Counter
@@ -10572,12 +11587,64 @@ function doPost(e){
         if (dpMList) dpMList.innerHTML = msgHtml(msgs.slice(0, 5), true);
       }
 
-      // Delegated Field Command Action Clicks
+      // Delegated Field Command & Access-Code Directory Action Clicks (With Rich WhatsApp Emojis & Spacing!)
       document.addEventListener('click', (e) => {
+        const waAcc = e.target.closest('[data-wa-acc]');
+        if (waAcc) {
+          const c = (db.accessControl?.staffCodes || [])[Number(waAcc.dataset.waAcc)];
+          if (c) {
+            const msg = buildAccessCardWhatsAppText({
+              roleLabel: c.role === 'driver' ? '🚛 سائق ميداني (بوابة السائق)' : `👤 ${c.title || 'موظف عمليات'}`,
+              personName: c.name,
+              companyName: db.profile?.name || db.name,
+              companyCode: db.companyCode || 'ZMM-1001',
+              hqName: db.headquarters?.name || db.profile?.branch || '',
+              activityType: db.workSystem?.activityType || '',
+              accessCode: c.accessCode,
+              plate: c.plate || ''
+            });
+            window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+          }
+          return;
+        }
+        const togAcc = e.target.closest('[data-toggle-acc]');
+        if (togAcc) {
+          const c = (db.accessControl?.staffCodes || [])[Number(togAcc.dataset.toggleAcc)];
+          if (c) { c.active = c.active === false; saveDB(); renderAll(); toast(c.active ? 'تم تفعيل رقم الدخول ✓' : 'تم إيقاف رقم الدخول مؤقتاً ✓'); }
+          return;
+        }
+        const delAcc = e.target.closest('[data-del-acc]');
+        if (delAcc) {
+          db.accessControl.staffCodes.splice(Number(delAcc.dataset.delAcc), 1);
+          saveDB(); renderAll(); toast('تم حذف رقم الدخول ✓');
+          return;
+        }
         const waFuel = e.target.closest('[data-wa-fuel]');
         if (waFuel) {
           const g = (db.gpsFuelLogs || [])[Number(waFuel.dataset.waFuel)];
-          if (g) window.open('https://wa.me/?text=' + encodeURIComponent(`🚨 تنبيه رادار الديزل GPS — شركة زِمَام:\nالشاحنة: ${g.plate}\nالسائق: ${g.driver}\n${g.verdictAr}\nالموقع: https://maps.google.com/?q=${g.coords}`), '_blank', 'noopener');
+          if (g) {
+            const compName = db.profile?.name || db.name;
+            const msg = [
+              `🚨 *تنبيه رادار مراقبة الديزل والـ GPS*`,
+              `🏢 *${compName}*`,
+              `━━━━━━━━━━`,
+              ``,
+              `🚛 *الشاحنة:* ${g.plate}`,
+              `👨‍✈️ *السائق:* ${g.driver}`,
+              `🕒 *الوقت:* ${g.timestamp || nowDate()}`,
+              ``,
+              `⛽ *التحليل:*`,
+              `${g.verdictAr}`,
+              ``,
+              `📊 *الأرقام:*`,
+              `▪️ المسافة: *${g.distanceKm} كم*`,
+              `▪️ المتوقع: *${g.expectedLiters} لتر*`,
+              `▪️ المسحوب فعلياً: *${g.actualLiters} لتر*`,
+              `💰 *الخسارة المرصودة:* *${money(g.lossSar)} ر.س*`,
+              ...(g.coords && g.coords !== '-' ? ['', `📍 *موقع الرصد على الخريطة:*`, `https://maps.google.com/?q=${g.coords}`] : [])
+            ].join('\n');
+            window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+          }
           return;
         }
         const delFuel = e.target.closest('[data-del-fuel]');
@@ -10597,7 +11664,23 @@ function doPost(e){
         const waApt = e.target.closest('[data-wa-apt]');
         if (waApt) {
           const ap = (db.appointments || [])[Number(waApt.dataset.waApt)];
-          if (ap) window.open('https://wa.me/?text=' + encodeURIComponent(`📅 موعد تشغيل — شركة زِمَام:\n${ap.title}\nالتاريخ: ${ap.date} الساعة ${ap.time}\nالشاحنة: ${ap.plate}\nالموقع: ${ap.location}`), '_blank', 'noopener');
+          if (ap) {
+            const compName = db.profile?.name || db.name;
+            const msg = [
+              `📅 *إشعار موعد تشغيل وتحميل*`,
+              `🏢 *${compName}*`,
+              `━━━━━━━━━━`,
+              ``,
+              `📌 *المهمة:* ${ap.title}`,
+              `🗓️ *التاريخ:* ${ap.date}`,
+              `⏰ *الوقت:* ${ap.time}`,
+              `🚛 *الشاحنة:* ${ap.plate || '-'}`,
+              `📍 *الموقع:* ${ap.location || '-'}`,
+              `🏷️ *الحالة:* ${ap.status || 'قادم'}`,
+              ...(ap.notes ? ['', `📝 *ملاحظات:* ${ap.notes}`] : [])
+            ].join('\n');
+            window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+          }
           return;
         }
         const delApt = e.target.closest('[data-del-apt]');
@@ -10611,7 +11694,24 @@ function doPost(e){
         const waMsg = e.target.closest('[data-wa-msg]');
         if (waMsg) {
           const m = (db.messages || [])[Number(waMsg.dataset.waMsg)];
-          if (m) window.open('https://wa.me/?text=' + encodeURIComponent(`💬 توجيه من إدارة شركة زِمَام (${m.priority}):\nإلى: ${m.to}\n${m.body}`), '_blank', 'noopener');
+          if (m) {
+            const compName = db.profile?.name || db.name;
+            const pIco = m.priority === 'عاجل' ? '🔴' : m.priority === 'هام' ? '🟡' : '💬';
+            const msg = [
+              `${pIco} *توجيه داخلي من إدارة التشغيل*`,
+              `🏢 *${compName}*`,
+              `━━━━━━━━━━`,
+              ``,
+              `🔔 *الأولوية:* ${m.priority}`,
+              `👤 *إلى:* ${m.to}`,
+              ``,
+              `📝 *نص التوجيه:*`,
+              `${m.body}`,
+              ``,
+              `✅ _يرجى تأكيد الاستلام والتنفيذ_`
+            ].join('\n');
+            window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+          }
           return;
         }
         const delMsg = e.target.closest('[data-del-msg]');
@@ -10619,16 +11719,24 @@ function doPost(e){
       });
 
       renderAll();
+      applyAuthRoleUi();
       updateDbLiveRecordsBadge();
       try {
         const qp = new URLSearchParams(location.search);
-        const r = qp.get('role'), s = qp.get('sub');
-        if (r && ['board', 'cfo', 'driver', 'share'].includes(r)) switchRole(r);
-        if (s && ['scan', 'unloading', 'daily', 'field', 'cinv', 'expenses', 'hrgov', 'trips', 'ledger', 'bank', 'shield', 'settings'].includes(s)) switchCfoSub(s);
-        if (qp.get('ai') === '1') openAiBrainModal();
+        const qComp = qp.get('company'), qCode = qp.get('code');
+        if (qComp && qCode) {
+          const autoRes = performAccessLogin({ mode: 'company', companyCode: qComp, accessCode: qCode });
+          if (autoRes.ok) toast(autoRes.msg);
+          else { openAuthModal(); toast(`⚠️ ${autoRes.msg}`); }
+        } else {
+          const r = qp.get('role'), s = qp.get('sub');
+          if (r && ['board', 'cfo', 'driver', 'share'].includes(r)) switchRole(r);
+          if (s && ['scan', 'unloading', 'daily', 'field', 'cinv', 'expenses', 'hrgov', 'trips', 'ledger', 'bank', 'shield', 'settings'].includes(s)) switchCfoSub(s);
+          if (qp.get('ai') === '1') openAiBrainModal();
+        }
       } catch (_) {}
     })();
   </script>
 </body>
 </html>
-
+<!-- ZIMAM OS v8.5.0 Verified Build (803KB) -->
