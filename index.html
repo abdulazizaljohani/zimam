@@ -2952,8 +2952,19 @@
         } catch (_) { return null; }
       }
 
+      function sanitizeGeminiApiKey(rawKey) {
+        let s = String(rawKey || '')
+          .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
+          .replace(/^[A-Z0-9_]*KEY\s*=\s*/i, '')
+          .replace(/^["'`]+|["'`]+$/g, '')
+          .trim();
+        const tokenMatch = s.match(/(AIza[0-9A-Za-z_-]{20,}|AQ\.[0-9A-Za-z._-]{20,})/);
+        if (tokenMatch) return tokenMatch[1];
+        return s.replace(/\s+/g, '');
+      }
+
       async function saveGeminiKeyToAesVault(plainKey) {
-        const clean = String(plainKey || '').trim();
+        const clean = sanitizeGeminiApiKey(plainKey);
         runtimeGeminiKeyCache = clean;
         try {
           if (!clean) {
@@ -2992,13 +3003,13 @@
           if (encRaw) {
             const parsed = JSON.parse(encRaw);
             if (parsed.plain) {
-              runtimeGeminiKeyCache = String(parsed.plain).trim();
+              runtimeGeminiKeyCache = sanitizeGeminiApiKey(parsed.plain);
             } else if (parsed.iv && parsed.ct && window.crypto && crypto.subtle) {
               const iv = Uint8Array.from(atob(parsed.iv), (c) => c.charCodeAt(0));
               const ct = Uint8Array.from(atob(parsed.ct), (c) => c.charCodeAt(0));
               const key = await deriveDeviceAesKey();
               const ptBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
-              const dec = new TextDecoder().decode(ptBuf).trim();
+              const dec = sanitizeGeminiApiKey(new TextDecoder().decode(ptBuf));
               if (dec) runtimeGeminiKeyCache = dec;
             }
           } else if (runtimeGeminiKeyCache) {
@@ -3026,7 +3037,7 @@
           if ('caches' in window) {
             caches.keys().then((keys) => {
               keys.forEach((k) => {
-                if (k !== 'zimam-os-v9-0-clean') caches.delete(k);
+                if (k !== 'zimam-os-v10-1-1-clean') caches.delete(k);
               });
             }).catch(() => {});
           }
@@ -9467,14 +9478,72 @@
 - gross_weight: الوزن الإجمالي بالطن بـ 3 خانات عشرية (مثل 42.550) أو 0 إذا كانت ورقة استلام مستقلة.
 - net_weight: الوزن الصافي بالطن بـ 3 خانات عشرية (مثل 28.100) أو 0 إذا كانت ورقة استلام مستقلة.`;
 
-      const GEMINI_VISION_MODELS = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-2.0-flash'];
+      const GEMINI_VISION_MODELS = [
+        'gemini-3.5-flash-lite',
+        'gemini-3.5-flash',
+        'gemini-flash-lite-latest',
+        'gemini-flash-latest',
+        'gemini-3.1-flash-lite',
+        'gemini-2.5-flash',
+        'gemini-2.5-flash-lite'
+      ];
       const SMART_BACKOFF_LADDER_SEC = [12, 22, 35, 55, 65];
-      const MAX_GEMINI_IMAGE_ATTEMPTS = 6;
+      const MAX_GEMINI_IMAGE_ATTEMPTS = 8;
       let activeGeminiModelIdx = 0;
       const exhaustedDailyGeminiModels = new Set();
       let batchSafeSequentialMode = false;
       let lastGeminiCallDoneTs = 0;
       let geminiThrottleChain = Promise.resolve();
+      let liveModelDiscoveryPromise = null;
+
+      function extractGeminiTextFromResponse(j) {
+        const parts = j?.candidates?.[0]?.content?.parts || [];
+        for (let p = parts.length - 1; p >= 0; p--) {
+          if (parts[p] && !parts[p].thought && typeof parts[p].text === 'string' && parts[p].text.trim()) {
+            return parts[p].text.trim();
+          }
+        }
+        return (parts.length ? String(parts[parts.length - 1]?.text || '') : '').trim();
+      }
+
+      async function discoverLiveGeminiVisionModel(apiKey) {
+        const cleanKey = sanitizeGeminiApiKey(apiKey);
+        if (!cleanKey) return null;
+        if (liveModelDiscoveryPromise) return liveModelDiscoveryPromise;
+        liveModelDiscoveryPromise = (async () => {
+          try {
+            const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models', {
+              headers: { 'x-goog-api-key': cleanKey }
+            });
+            if (!res.ok) return null;
+            const data = await res.json();
+            const list = Array.isArray(data?.models) ? data.models : [];
+            const usable = list
+              .filter((m) => Array.isArray(m.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+              .map((m) => String(m.name || '').replace(/^models\//, ''))
+              .filter((n) => /^gemini-/i.test(n) && !/(tts|transcribe|lyria|robotics|computer-use|deep-research|banana|-image|customtools)/i.test(n));
+            usable.sort((a, b) => {
+              const score = (s) => (s.includes('3.5-flash-lite') ? 0 : s.includes('flash-lite') ? 1 : s.includes('flash') ? 2 : 3);
+              return score(a) - score(b);
+            });
+            let firstAdded = null;
+            for (const mName of usable.slice(0, 4)) {
+              exhaustedDailyGeminiModels.delete(mName);
+              if (!GEMINI_VISION_MODELS.includes(mName)) {
+                GEMINI_VISION_MODELS.unshift(mName);
+              }
+              if (!firstAdded) firstAdded = mName;
+            }
+            if (firstAdded) activeGeminiModelIdx = Math.max(0, GEMINI_VISION_MODELS.indexOf(firstAdded));
+            return firstAdded;
+          } catch (_) {
+            return null;
+          } finally {
+            setTimeout(() => { liveModelDiscoveryPromise = null; }, 15000);
+          }
+        })();
+        return liveModelDiscoveryPromise;
+      }
 
       function getActiveVisionModelName() {
         for (let offset = 0; offset < GEMINI_VISION_MODELS.length; offset++) {
@@ -9544,7 +9613,7 @@
         try {
           const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': localKey },
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': sanitizeGeminiApiKey(localKey) },
             body: JSON.stringify({
               systemInstruction: { parts: [{ text: DIRECT_BROWSER_OCR_PROMPT }] },
               contents: [{ role: 'user', parts: [{ inlineData: { mimeType, data: base64 } }, { text: 'استخرج حقول المستند بدقة JSON فقط:' }] }],
@@ -9556,8 +9625,8 @@
           const rawText = await res.text().catch(() => '');
           if (res.ok) {
             const j = JSON.parse(rawText || '{}');
-            const txt = j?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-            return { ok: true, model: mdl, data: JSON.parse(txt.replace(/^```json\s*/i, '').replace(/```$/i, '').trim()) };
+            const txt = extractGeminiTextFromResponse(j) || '{}';
+            return { ok: true, model: mdl, data: JSON.parse(txt.replace(/^```(json)?\s*/i, '').replace(/\s*```$/i, '').trim()) };
           }
           return { ok: false, status: res.status, model: mdl, rawText, retryAfter: res.headers?.get?.('retry-after') || '' };
         } finally {
@@ -9565,7 +9634,7 @@
         }
       }
 
-      // 1 Image = 1 Isolated API Call (Resilient 6-Attempt Backoff + Auto Sequential Throttle + Auto Model Fallback)
+      // 1 Image = 1 Isolated API Call (Resilient 8-Attempt Backoff + Auto Sequential Throttle + Self-Healing Model Discovery)
       async function analyzeSingleImageLive(fileOrObj, opts = {}) {
         const enh = await enhanceImageForOcr(fileOrObj);
         if (enh.syntheticOcrPayload) {
@@ -9606,7 +9675,8 @@
                 throw fatalErr;
               }
               if (st === 404) {
-                advanceVisionModelFallback(mdl);
+                const nextMdl = advanceVisionModelFallback(mdl);
+                if (!nextMdl) await discoverLiveGeminiVisionModel(activeKey);
                 continue;
               }
               if (st === 429 || st === 503) {
@@ -10228,12 +10298,14 @@
 
       document.getElementById('btn-save-ai-cfg')?.addEventListener('click', async () => {
         const u = (document.getElementById('ai-relay-url')?.value || '').trim().replace(/\/+$/, '');
-        const k = (document.getElementById('ai-local-key')?.value || '').trim();
+        const k = sanitizeGeminiApiKey(document.getElementById('ai-local-key')?.value || '');
         try {
           if (u && !u.includes('trycloudflare.com')) localStorage.setItem(CLOUD_RELAY_STORAGE_KEY, u);
           else localStorage.removeItem(CLOUD_RELAY_STORAGE_KEY);
         } catch (_) {}
         await saveGeminiKeyToAesVault(k);
+        const locIn = document.getElementById('ai-local-key');
+        if (locIn && k) locIn.value = k;
         const mIn = document.getElementById('ai-modal-key-in');
         if (mIn) mIn.value = k;
         updateAiAndVaultBadges();
@@ -10245,100 +10317,146 @@
         toast('تم تشفير وحفظ مفتاح Gemini بـ AES-GCM + IndexedDB بنجاح ✓');
       });
 
+      async function probeSingleGeminiModelPing(cleanKey, mdl) {
+        const t0 = performance.now();
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 11000);
+        try {
+          const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': cleanKey },
+            body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'قل كلمة واحدة فقط: جاهز' }] }], generationConfig: { maxOutputTokens: 32, temperature: 0 } }),
+            signal: ctrl.signal
+          });
+          const ms = Math.max(1, Math.round(performance.now() - t0));
+          const raw = await res.text().catch(() => '');
+          return { ok: res.ok, status: res.status, ms, raw, retryAfter: res.headers?.get?.('retry-after') || '' };
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
       async function runGeminiSubscriptionDiagnostics(inputId, targetCardId) {
-        const key = (document.getElementById(inputId)?.value || '').trim() || getActiveGeminiKey();
+        const key = sanitizeGeminiApiKey(document.getElementById(inputId)?.value || '') || getActiveGeminiKey();
         const card = document.getElementById(targetCardId);
+        const pill = document.getElementById('ai-test-result-pill');
         if (!card) return;
         card.classList.remove('hidden');
         if (!key) {
           card.className = 'p-3.5 rounded-xl border-2 border-red-400 bg-red-50 text-red-950 text-xs space-y-1';
-          card.innerHTML = '<strong>❌ لم يتم إدخال مفتاح Gemini API:</strong><div>الصق المفتاح الذي يبدأ بـ <code class="font-mono">AIza...</code> في الحقل أعلاه ثم اضغط فحص الاشتراك.</div>';
+          card.innerHTML = '<strong>❌ لم يتم إدخال مفتاح Gemini API:</strong><div>الصق المفتاح من <code class="font-mono">aistudio.google.com/apikey</code> (يبدأ بـ <code class="font-mono">AIza...</code> أو <code class="font-mono">AQ....</code>) في الحقل أعلاه ثم اضغط فحص الاشتراك.</div>';
+          if (pill) {
+            pill.className = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-red-100 text-red-900 border border-red-400';
+            pill.textContent = '❌ الصق مفتاح Gemini API أولاً';
+          }
           return;
         }
         card.className = 'p-3.5 rounded-xl border-2 border-amber-400 bg-amber-50 text-amber-950 text-xs space-y-1';
-        card.innerHTML = '<strong>⏳ جاري إرسال نبضة فحص خفيفة (1 توكن) وقياس سرعة الاستجابة وحالة الحصة...</strong>';
+        card.innerHTML = '<strong>⏳ جاري فحص الاتصال الحي مع خوادم Gemini (نماذج 3.5 الأحدث) وقياس السرعة...</strong>';
+        if (pill) {
+          pill.className = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-400';
+          pill.textContent = '⏳ جاري اختبار الاتصال الحي مع Gemini...';
+        }
+
         let firstDiagHtml = '';
-        for (const mdl of GEMINI_VISION_MODELS) {
-          const t0 = performance.now();
+        let sawOnly404 = true;
+        const modelsToTry = [...GEMINI_VISION_MODELS];
+
+        for (let idx = 0; idx < modelsToTry.length; idx++) {
+          const mdl = modelsToTry[idx];
           try {
-            const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-              body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: '1' }] }], generationConfig: { maxOutputTokens: 2, temperature: 0 } })
-            });
-            const ms = Math.max(1, Math.round(performance.now() - t0));
-            const raw = await res.text().catch(() => '');
-            if (res.ok) {
+            const probe = await probeSingleGeminiModelPing(key, mdl);
+            if (probe.ok) {
+              activeGeminiModelIdx = Math.max(0, GEMINI_VISION_MODELS.indexOf(mdl));
               await saveGeminiKeyToAesVault(key);
               updateAiAndVaultBadges();
               showQueueApiPauseBanner('');
               card.className = 'p-3.5 rounded-xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 text-xs space-y-1';
-              card.innerHTML = `<div class="font-extrabold text-sm">✅ المفتاح صالح وشغّال 100%!</div><div>🤖 <strong>النموذج المستجيب:</strong> <code class="font-mono font-bold">${esc(mdl)}</code></div><div>⚡ <strong>زمن الاستجابة الفعلي:</strong> <strong class="font-mono num">${ms} ms</strong></div><div>🛡️ <strong>جاهزية الدفعات الكبيرة:</strong> مفعّل مع ضغط 1600px وتبديل تلقائي للنماذج (${GEMINI_VISION_MODELS.join(' ⬅️ ')}).</div>`;
-              toast(`🩺 المفتاح شغّال (${mdl} — ${ms}ms) ✓`);
+              card.innerHTML = `<div class="font-extrabold text-sm">✅ المفتاح صالح وشغّال 100%!</div><div>🤖 <strong>النموذج المستجيب:</strong> <code class="font-mono font-bold">${esc(mdl)}</code></div><div>⚡ <strong>زمن الاستجابة الفعلي:</strong> <strong class="font-mono num">${probe.ms} ms</strong></div><div>🛡️ <strong>جاهزية الدفعات الكبيرة:</strong> مفعّل مع ضغط 1600px وتبديل تلقائي ذكي للنماذج (${GEMINI_VISION_MODELS.slice(0, 4).join(' ⬅️ ')}).</div>`;
+              if (pill) {
+                pill.className = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-500';
+                pill.textContent = `✅ المفتاح شغّال 100% ومشفّر! (${mdl} — ${probe.ms}ms)`;
+              }
+              toast(`🩺 المفتاح شغّال 100% (${mdl} — ${probe.ms}ms) ✓`);
               return;
             }
-            const st = res.status;
+            const st = probe.status;
+            const raw = probe.raw;
+            if (st !== 404) sawOnly404 = false;
             if (st === 402) {
               card.className = 'p-3.5 rounded-xl border-2 border-red-500 bg-red-50 text-red-950 text-xs space-y-1';
-              card.innerHTML = `<div class="font-extrabold text-sm">💳 خطأ 402 — نفاد رصيد الدفع المسبق (Prepay Balance Exhausted)</div><div>المفتاح صحيح، لكن رصيد الفوترة المسبق في Google AI Studio انتهى (${ms} ms). اشحن الرصيد أو استخدم مفتاح مشروع آخر.</div>`;
+              card.innerHTML = `<div class="font-extrabold text-sm">💳 خطأ 402 — نفاد رصيد الدفع المسبق (Prepay Balance Exhausted)</div><div>المفتاح صحيح، لكن رصيد الفوترة المسبق في Google AI Studio انتهى (${probe.ms} ms). اشحن الرصيد أو أنشئ مفتاحاً مجانياً جديداً.</div>`;
+              if (pill) {
+                pill.className = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-red-100 text-red-900 border border-red-400';
+                pill.textContent = '💳 نفد رصيد الدفع المسبق (HTTP 402)';
+              }
               return;
             }
             if (st === 403 || (st === 400 && /API_KEY|key not valid|permission/i.test(raw))) {
               card.className = 'p-3.5 rounded-xl border-2 border-red-500 bg-red-50 text-red-950 text-xs space-y-1';
-              card.innerHTML = `<div class="font-extrabold text-sm">🔑 خطأ ${st} — مفتاح غير صالح أو موقوف</div><div>تأكد من نسخ مفتاح Gemini API كاملاً دون مسافات من Google AI Studio وأن خدمة Generative Language API مفعّلة.</div>`;
+              card.innerHTML = `<div class="font-extrabold text-sm">🔑 خطأ ${st} — مفتاح غير صالح أو موقوف</div><div>تأكد من نسخ مفتاح Gemini API كاملاً دون نقص من <code class="font-mono">aistudio.google.com/apikey</code> وأن خدمة Generative Language API مفعّلة.</div>`;
+              if (pill) {
+                pill.className = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-red-100 text-red-900 border border-red-400';
+                pill.textContent = `🔑 مفتاح غير صالح أو موقوف (HTTP ${st})`;
+              }
               return;
             }
             if (st === 429) {
               const isDaily = /PerDay|RPD|GenerateRequestsPerDay|per_day|quota.*day/i.test(raw);
-              const waitS = parseGeminiRetrySeconds(raw, res.headers?.get?.('retry-after'), 0);
+              const waitS = parseGeminiRetrySeconds(raw, probe.retryAfter, 0);
               if (!isDaily) {
+                await saveGeminiKeyToAesVault(key);
+                updateAiAndVaultBadges();
                 card.className = 'p-3.5 rounded-xl border-2 border-amber-500 bg-amber-50 text-amber-950 text-xs space-y-1';
-                card.innerHTML = `<div class="font-extrabold text-sm">⏳ تنبيه 429 — سقف الدقيقة المؤقت (RPM Rate Limit) على ${esc(mdl)}</div><div>المفتاح صالح وشغّال (${ms} ms)، لكن وصل للحد الأقصى في هذه الدقيقة. يُستأنف خلال ~${waitS} ثانية (الطابور يتعامل معه تلقائياً دون توقف).</div>`;
+                card.innerHTML = `<div class="font-extrabold text-sm">⏳ تنبيه 429 — سقف الدقيقة المؤقت (RPM Rate Limit) على ${esc(mdl)}</div><div>المفتاح صالح وشغّال (${probe.ms} ms)، لكن وصل للحد الأقصى في هذه الدقيقة. يُستأنف خلال ~${waitS} ثانية تلقائياً.</div>`;
+                if (pill) {
+                  pill.className = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-400';
+                  pill.textContent = `⏳ المفتاح صالح — تهدئة مؤقتة (~${waitS}ث)`;
+                }
                 return;
               }
-              firstDiagHtml = `<div>⚠️ النموذج <code class="font-mono">${esc(mdl)}</code> استنفد حصته اليومية (RPD) — جاري فحص النموذج البديل...</div>`;
+              firstDiagHtml = `<div>⚠️ النموذج <code class="font-mono">${esc(mdl)}</code> استنفد حصته اليومية — جاري تجربة النموذج البديل...</div>`;
+            } else if (st === 503) {
+              firstDiagHtml = `<div>⏳ ضغط مؤقت على خادم جوجل (${esc(mdl)} — HTTP 503) — تمت تجربة البديل تلقائياً.</div>`;
+            } else if (st === 404) {
+              firstDiagHtml = `<div>🔄 تحديث تلقائي لجيل النموذج (${esc(mdl)} ⬅️ الجيل الأحدث)...</div>`;
             }
           } catch (netErr) {
-            firstDiagHtml = `<div>🌐 تعذر الاتصال بالشبكة: ${esc(netErr.message || 'تحقق من الإنترنت')}</div>`;
+            sawOnly404 = false;
+            firstDiagHtml = `<div>🌐 مهلة أو تعذر اتصال بالشبكة: ${esc(netErr && netErr.name === 'AbortError' ? 'ضغط مؤقت على الخادم، أعد المحاولة بعد ثوانٍ' : (netErr.message || 'تحقق من الإنترنت'))}</div>`;
+          }
+
+          // Self-healing auto-discovery if every static model returned 404
+          if (idx === modelsToTry.length - 1 && sawOnly404) {
+            const discovered = await discoverLiveGeminiVisionModel(key);
+            if (discovered && !modelsToTry.includes(discovered)) {
+              modelsToTry.push(discovered);
+            }
           }
         }
+
         card.className = 'p-3.5 rounded-xl border-2 border-red-500 bg-red-50 text-red-950 text-xs space-y-1';
-        card.innerHTML = `<div class="font-extrabold text-sm">⚠️ تعذرت الاستجابة من جميع نماذج الرؤية الثلاثة</div>${firstDiagHtml || '<div>تحقق من اتصال الإنترنت أو الحصة اليومية لمشروع Google AI Studio.</div>'}`;
+        card.innerHTML = `<div class="font-extrabold text-sm">⚠️ تعذرت الاستجابة المؤقتة من خوادم الرؤية</div>${firstDiagHtml || '<div>تحقق من اتصال الإنترنت أو أعد المحاولة بعد ثوانٍ.</div>'}`;
+        if (pill) {
+          pill.className = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-red-100 text-red-900 border border-red-400';
+          pill.textContent = '⚠️ ضغط مؤقت أو انتهاء الحصة اليومية — راجع صندوق التشخيص أدناه';
+        }
       }
 
       document.getElementById('btn-diag-ai-sub')?.addEventListener('click', () => runGeminiSubscriptionDiagnostics('ai-local-key', 'ai-sub-diag-card'));
       document.getElementById('btn-diag-ai-sub-modal')?.addEventListener('click', () => runGeminiSubscriptionDiagnostics('ai-modal-key-in', 'ai-modal-diag-card'));
 
       document.getElementById('btn-test-ai-relay')?.addEventListener('click', async () => {
-        const key = (document.getElementById('ai-local-key')?.value || '').trim() || getActiveGeminiKey();
+        const key = sanitizeGeminiApiKey(document.getElementById('ai-local-key')?.value || '') || getActiveGeminiKey();
         const relay = (document.getElementById('ai-relay-url')?.value || '').trim() || getConfiguredRelayUrl();
+        if (key) {
+          await runGeminiSubscriptionDiagnostics('ai-local-key', 'ai-sub-diag-card');
+          return;
+        }
         const pill = document.getElementById('ai-test-result-pill');
         if (pill) {
           pill.className = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-400';
-          pill.textContent = '⏳ جاري اختبار الاتصال الحي مع Gemini...';
-        }
-        toast('جاري اختبار الاتصال مع Gemini...');
-        if (key) {
-          const testModels = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'];
-          for (let i = 0; i < testModels.length; i++) {
-            try {
-              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${testModels[i]}:generateContent`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-                body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'قل كلمة واحدة: جاهز' }] }] })
-              });
-              if (res.ok) {
-                await saveGeminiKeyToAesVault(key);
-                updateAiAndVaultBadges();
-                if (pill) {
-                  pill.className = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-500';
-                  pill.textContent = `✅ المفتاح شغّال 100% ومشفّر! (${testModels[i]})`;
-                }
-                toast(`🟢 مفتاح Gemini متصل وشغّال 100% (${testModels[i]}) ✓`);
-                return;
-              }
-            } catch (_) {}
-          }
+          pill.textContent = '⏳ جاري اختبار الجسر السحابي...';
         }
         if (relay) {
           try {
@@ -10355,7 +10473,7 @@
         }
         if (pill) {
           pill.className = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-red-100 text-red-900 border border-red-400';
-          pill.textContent = '⚠️ تأكد من لصق مفتاح Gemini API الصحيح ثم اضغط حفظ وتشفير';
+          pill.textContent = '⚠️ الصق مفتاح Gemini API أولاً ثم اضغط حفظ أو فحص';
         }
         toast('⚠️ الصق مفتاح Gemini API الصحيح ثم اضغط حفظ');
       });
@@ -11227,8 +11345,8 @@
 
       // ================= ZIMAM v7.0 AUTONOMOUS BRAIN, AES-GCM VAULT, GLOBAL SEARCH & SELF-UPDATE =================
       function getActiveGeminiKey() {
-        if (runtimeGeminiKeyCache) return runtimeGeminiKeyCache;
-        try { return (localStorage.getItem(LOCAL_GEMINI_KEY_STORAGE) || '').trim(); } catch (_) { return ''; }
+        if (runtimeGeminiKeyCache) return sanitizeGeminiApiKey(runtimeGeminiKeyCache);
+        try { return sanitizeGeminiApiKey(localStorage.getItem(LOCAL_GEMINI_KEY_STORAGE) || ''); } catch (_) { return ''; }
       }
 
       function updateAiAndVaultBadges() {
@@ -12849,10 +12967,9 @@
         if (key) {
           const b64 = dataUrl.replace(/^data:[^;]+;base64,/, '');
           const camPrompt = 'أنت نظام مراقبة كاميرات أسطول شاحنات نقل ثقيل سعودي. حلل الصورة وأعد JSON حصراً بالحقول: {"plateDetected":"رقم اللوحة إن ظهرت","cargoStatus":"حالة الحمولة والغطاء","fuelCapStatus":"حالة غطاء تانكي الديزل أو وجود أشخاص حوله","alertLevel":"عادي أو تحذير أو خطر","summary":"ملخص أمني عربي موجز"}';
-          const models = ['gemini-2.5-flash', 'gemini-flash-latest', 'gemini-2.0-flash'];
-          for (let i = 0; i < models.length; i++) {
+          for (let i = 0; i < GEMINI_VISION_MODELS.length; i++) {
             try {
-              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${models[i]}:generateContent`, {
+              const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_VISION_MODELS[i]}:generateContent`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
                 body: JSON.stringify({
@@ -12862,7 +12979,7 @@
               });
               if (res.ok) {
                 const j = await res.json();
-                const txt = (j?.candidates?.[0]?.content?.parts?.[0]?.text || '{}').replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
+                const txt = (extractGeminiTextFromResponse(j) || '{}').replace(/^```(json)?\s*/i, '').replace(/\s*```$/i, '').trim();
                 parsed = { ...parsed, ...JSON.parse(txt) };
                 break;
               }
@@ -15379,19 +15496,27 @@ function doPost(e){
         const dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.readAsDataURL(files[0]); });
         const b64 = dataUrl.replace(/^data:[^;]+;base64,/, '');
         try {
-          const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
-            method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-            body: JSON.stringify({
-              contents: [{ parts: [{ text: 'اقرأ لقطة شاشة تطبيق تتبع المركبات السعودي وأعد JSON حصراً: {"plate":"رقم اللوحة أو المركبة","distanceKm":0,"odometerKm":0,"idleHrs":0,"billedFuelLiters":0}' }, { inlineData: { mimeType: files[0].type || 'image/jpeg', data: b64 } }] }],
-              generationConfig: { temperature: 0, responseMimeType: 'application/json' }
-            })
-          });
-          if (r.ok) {
-            const j = await r.json();
-            const parsed = JSON.parse((j?.candidates?.[0]?.content?.parts?.[0]?.text || '{}').replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
+          let parsed = null;
+          for (let i = 0; i < GEMINI_VISION_MODELS.length; i++) {
+            const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_VISION_MODELS[i]}:generateContent`, {
+              method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: 'اقرأ لقطة شاشة تطبيق تتبع المركبات السعودي وأعد JSON حصراً: {"plate":"رقم اللوحة أو المركبة","distanceKm":0,"odometerKm":0,"idleHrs":0,"billedFuelLiters":0}' }, { inlineData: { mimeType: files[0].type || 'image/jpeg', data: b64 } }] }],
+                generationConfig: { temperature: 0, responseMimeType: 'application/json' }
+              })
+            });
+            if (r.ok) {
+              const j = await r.json();
+              parsed = JSON.parse((extractGeminiTextFromResponse(j) || '{}').replace(/^```(json)?\s*/i, '').replace(/\s*```$/i, '').trim());
+              break;
+            }
+          }
+          if (parsed) {
             runAutonomousTelematicsAuditLocal({ ...parsed, provider: 'لقطة شاشة تطبيق التتبع (AI)' });
             saveDB(); renderAll(); renderSingleTruckQuickDigest();
             toast('📸 تمت قراءة لقطة شاشة التتبع وتطبيق الرقابة التلقائية ✓');
+          } else {
+            toast('تعذر قراءة الصورة حالياً — تحقق من مفتاح Gemini أو ارفع ملف CSV');
           }
         } catch (_) { toast('تعذر قراءة الصورة — جرب صورة أوضح أو ملف CSV'); }
       });
@@ -15437,6 +15562,9 @@ function doPost(e){
         processRealImageFilesBatch,
         resumeIncompleteQueueItems,
         resetBatchQueueUI,
+        sanitizeGeminiApiKey,
+        discoverLiveGeminiVisionModel,
+        runGeminiSubscriptionDiagnostics,
         getQueueStats: () => ({
           total: batchQueue.length,
           done: batchQueue.filter((x) => x.state === 'done').length,
