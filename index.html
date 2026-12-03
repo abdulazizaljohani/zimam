@@ -2,14 +2,14 @@
 <html dir="rtl" lang="ar">
 <head>
   <meta charset="UTF-8">
-  <meta name="version" content="10.0.0">
+  <meta name="version" content="10.1.0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شركة زِمَام">
   <meta name="theme-color" content="#08121B">
   <meta property="og:title" content="شركة زِمَام للنقليات والخدمات اللوجستية | نُمسك زمام الأمور">
-  <meta property="og:description" content="الإصدار v10.0 الشامل: واجهة الجوال الهادئة، 5 بوابات صلاحيات، 6 مصنفات ذكية، سندات القبض والعهدة واليومية المستقلة، ومزامنة السجل الحية">
+  <meta property="og:description" content="الإصدار v10.1 الشامل: الربط المباشر مع الشركة السعودية لتتبع المركبات (STS)، كشف تلاعب الديزل بالمسافة والحساس، 5 بوابات، و6 مصنفات ذكية">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="zimam-logo.jpg">
   <meta property="og:image" content="https://abdulazizaljohani.github.io/zimam/zimam-logo.jpg">
@@ -376,7 +376,7 @@
         <div class="min-w-0 flex-1 overflow-hidden">
           <div class="flex items-center gap-1.5 min-w-0 overflow-hidden">
             <h1 id="hdr-comp-name" class="text-xs sm:text-base font-extrabold truncate m-0 text-white">شركة زِمَام للنقليات والخدمات اللوجستية</h1>
-            <span id="hdr-ver-badge" class="shrink-0 text-[10px] px-1.5 py-0.5 rounded font-mono font-extrabold" style="background:#059669;color:#FFFFFF;">v10.0</span>
+            <span id="hdr-ver-badge" class="shrink-0 text-[10px] px-1.5 py-0.5 rounded font-mono font-extrabold" style="background:#059669;color:#FFFFFF;">v10.1</span>
           </div>
           <div class="flex items-center gap-1.5 text-[11px] truncate">
             <button type="button" id="btn-instant-record-sync" title="اضغط للمزامنة الفورية على مستوى السجل"
@@ -460,7 +460,7 @@
     <div class="absolute top-0 right-0 bottom-0 w-80 max-w-[88vw] bg-[var(--card)] text-[var(--foreground)] border-l border-[var(--border)] shadow-2xl flex flex-col overflow-y-auto p-4 space-y-4">
       <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
         <div>
-          <strong class="text-base font-extrabold block">منظومة زِمَام الذكية v10.0</strong>
+          <strong class="text-base font-extrabold block">منظومة زِمَام الذكية v10.1</strong>
           <span class="text-xs text-[var(--muted-foreground)]">ستوديو المصنفات الـ 6 والمحطات</span>
         </div>
         <button type="button" id="btn-close-slide-drawer" class="w-9 h-9 rounded-xl bg-[var(--secondary)] font-extrabold">✕</button>
@@ -1904,6 +1904,67 @@
 
         <!-- 7.1: GPS Tracking & Diesel Theft Radar -->
         <div id="fld-sub-gps" class="space-y-4">
+          <!-- ZIMAM v10.1: SAUDI VEHICLE TRACKING CO. (STS: sactracking.com / tracking.sa) 4-CHANNEL BRIDGE -->
+          <div id="sts-telematics-hub-card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3 shadow-sm text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
+              <div>
+                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-700">🛰️ الربط الرسمي مع الشركة السعودية لتتبع المركبات (STS)</span>
+                <h2 class="text-sm sm:text-base font-extrabold m-0 mt-1">مركز الربط الموحد مع (sactracking.com / tracking.sa / إكسبريس / باتركس / وصل)</h2>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" id="btn-sts-single-truck-toggle" class="px-3 py-1.5 rounded-xl font-extrabold border border-[var(--border)] bg-[var(--secondary)]">🚛 وضع المركبة الواحدة (10 ثوانٍ)</button>
+                <button type="button" id="btn-sts-run-isolated-sim" class="px-3 py-1.5 rounded-xl font-extrabold text-white" style="background:#0F172A;">🧪 محاكاة رحلة حية STS (معزول للتجربة)</button>
+              </div>
+            </div>
+
+            <!-- Isolated Sandbox Simulation Box (Zero Mock Data in Real DB!) -->
+            <div id="sts-isolated-sim-box" class="hidden p-3.5 rounded-xl border-2 border-amber-500 bg-amber-500/10 space-y-2"></div>
+
+            <!-- 10-Second Single-Truck Quick Mode Box -->
+            <div id="sts-single-truck-panel" class="hidden p-3.5 rounded-xl border border-emerald-500/50 bg-emerald-500/5 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <strong>🚛 وضع المركبة الواحدة والسائق الواحد السريع (خلاصة صاحب الحلال اليومية):</strong>
+                <input id="sts-single-plate-in" type="text" placeholder="اكتب لوحة سيارتك (مثال: 8247 ر ل أ)" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-extrabold">
+              </div>
+              <div id="sts-single-truck-digest" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1"></div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
+              <!-- Channel 1: Live GPS-Server HTTP API (CORS-Proof via GS / Server Bridge) -->
+              <div class="lg:col-span-7 p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2">
+                <strong class="block">1️⃣ الربط الحي المباشر عبر بروتوكول GPS-server API (متجاوز لحظر المتصفح CORS):</strong>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <select id="sts-provider-sel" class="px-2.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] font-extrabold">
+                    <option value="sactracking">الشركة السعودية لتتبع المركبات (sactracking.com)</option>
+                    <option value="expressit">إكسبريس لتتبع المركبات (track3.expressit.com.sa)</option>
+                    <option value="batrix">منصة باتركس الذكية (Batrix.ai)</option>
+                    <option value="wasl_wialon">منصة وصل (TGA) / Wialon / GPSwox</option>
+                  </select>
+                  <input id="sts-server-url" type="url" value="https://sactracking.com" placeholder="https://sactracking.com" class="px-2.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] font-mono num">
+                  <input id="sts-api-key" type="password" placeholder="مفتاح User API Key من إعدادات حساب التتبع" class="px-2.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] font-mono">
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="btn-sts-sync-live" class="flex-1 py-2 px-3 rounded-xl font-extrabold text-white" style="background:#059669;">🔌 سحب المركبات والمسارات والرقابة التلقائية الآن</button>
+                  <button type="button" id="btn-sts-save-cfg" class="py-2 px-3 rounded-xl font-bold border border-[var(--border)] bg-[var(--card)]">💾 حفظ الإعداد</button>
+                </div>
+                <div id="sts-conn-diag-box" class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">💡 من حسابك في sactracking.com على الكمبيوتر: افتح (الإعدادات ⚙️ ⬅️ API) وانسخ مفتاح User API Key، أو استخدم السحب والإفلات بالجهة اليسرى بدون أي إعدادات!</div>
+              </div>
+
+              <!-- Channel 2 & 3: Zero-Config Export File Dropzone (CSV/XLS/GSR/KML) + Gemini Vision App Screenshot -->
+              <div class="lg:col-span-5 p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2">
+                <strong class="block">2️⃣ استيراد ملف «سجل المركبة» أو لقطة شاشة تطبيق التتبع بالجوال:</strong>
+                <label class="block p-3 rounded-xl border-2 border-dashed border-emerald-500/60 bg-[var(--card)] text-center cursor-pointer hover:bg-emerald-500/5 transition">
+                  <span class="font-extrabold block text-emerald-700">📂 اسحب أو اختر ملف سجل المركبة (CSV / XLS / GSR / KML / JSON)</span>
+                  <span class="text-[11px] text-[var(--muted-foreground)]">مباشرة من زر (استيراد / تصدير) في منصة الشركة السعودية للتتبع</span>
+                  <input id="sts-export-file-in" type="file" accept=".csv,.xls,.xlsx,.tsv,.gsr,.kml,.json,.txt" class="hidden">
+                </label>
+                <label class="block py-2 px-3 rounded-xl border border-[var(--border)] bg-[var(--card)] text-center cursor-pointer font-extrabold">
+                  📸 أو ارفع لقطة شاشة من تطبيق التتبع بالجوال (قراءة Gemini Vision)
+                  <input id="sts-app-screenshot-in" type="file" accept="image/*" class="hidden">
+                </label>
+              </div>
+            </div>
+          </div>
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <div class="lg:col-span-6 bg-[var(--card)] border-2 rounded-2xl p-4 space-y-3" style="border-color:#D4AF37;">
               <div class="flex flex-wrap items-center justify-between gap-2">
@@ -2830,7 +2891,7 @@
 
   <script>
     (function () {
-      const SCHEMA_VERSION = '10.0.0';
+      const SCHEMA_VERSION = '10.1.0';
       const DEFAULT_DIESEL_PRICE_2026 = 1.79;
       const SCHEMA_VERSION_KEY = 'zimam_schema_version';
       const SAAS_STORE_KEY = 'zimam_saas_v61_clean';
@@ -4780,6 +4841,7 @@
         data.partnerDrawings = Array.isArray(data.partnerDrawings) ? data.partnerDrawings : [];
         data.intercompanyLedgers = Array.isArray(data.intercompanyLedgers) ? data.intercompanyLedgers : [];
         data.tireAmortizations = Array.isArray(data.tireAmortizations) ? data.tireAmortizations : [];
+        data.telematicsConfig = { provider: 'sactracking', serverUrl: 'https://sactracking.com', singleTruckPlate: '', ...(data.telematicsConfig || {}) };
         data.softDeletedRecords = Array.isArray(data.softDeletedRecords) ? data.softDeletedRecords : [];
         data.revisionLog = Array.isArray(data.revisionLog) ? data.revisionLog : [];
         data.learnedRules = Array.isArray(data.learnedRules) ? data.learnedRules : [];
@@ -12989,6 +13051,13 @@ function doPost(e){
       return ContentService.createTextOutput(JSON.stringify({ok:true,mode:'record_merge_v10',companyCode:b.companyCode||'',syncedAt:new Date().toISOString(),sheetUrl:ssC.getUrl(),tenantData:mT})).setMimeType(ContentService.MimeType.JSON);
     } finally { try{lk.releaseLock();}catch(_){} }
   }
+  if(b.action==='sts_telematics_proxy' && b.apiKey){
+    var sb=String(b.serverUrl||'https://sactracking.com').replace(/\/+$/,''); var ep=sb.indexOf('api.php')>-1?sb:(sb+'/api/api.php');
+    var u=ep+'?api=user&ver=1.0&key='+encodeURIComponent(String(b.apiKey).trim())+'&cmd='+encodeURIComponent(b.cmd||'USER_GET_OBJECTS');
+    var rs=UrlFetchApp.fetch(u,{method:'get',muteHttpExceptions:true}); var tx=rs.getContentText()||'';
+    if(rs.getResponseCode()!==200||tx.trim().toUpperCase().indexOf('ERROR')===0) return ContentService.createTextOutput(JSON.stringify({ok:false,msg:'تأكد من تفعيل مفتاح API في حساب الشركة السعودية لتتبع المركبات'})).setMimeType(ContentService.MimeType.JSON);
+    return ContentService.createTextOutput(JSON.stringify({ok:true,data:JSON.parse(tx)})).setMimeType(ContentService.MimeType.JSON);
+  }
   if(b.action==='sync_zimam_vault' && b.saasStore){
     var ss = SpreadsheetApp.getActiveSpreadsheet(); if(!ss.getSheetByName('١٦- المواعيد والرسائل الداخلية')) setupZimamMasterWorkbook();
     var raw = ss.getSheetByName('_ZIMAM_VAULT_JSON') || ss.insertSheet('_ZIMAM_VAULT_JSON'); raw.hideSheet(); raw.clear();
@@ -13804,6 +13873,7 @@ function doPost(e){
                 <span>المسافة: <strong class="num">${g.distanceKm}</strong> كم | المتوقع: <strong class="num">${g.expectedLiters}</strong> ل | المسحوب: <strong class="num">${g.actualLiters}</strong> ل</span>
                 <div class="flex gap-1.5">
                   ${g.coords && g.coords !== '-' ? `<a href="https://maps.google.com/?q=${encodeURIComponent(g.coords)}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-slate-800 text-amber-300 font-bold">🗺️ الخريطة</a>` : ''}
+                  ${Number(g.lossSar || 0) > 0 && !g.chargedToDriverVoucher ? `<button type="button" data-sts-charge="${esc(g.id)}" class="px-2 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold">⚡ خصم العجز على السائق (11040001)</button>` : (g.chargedToDriverVoucher ? `<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-extrabold num">✓ حُمّل بسند ${esc(g.chargedToDriverVoucher)}</span>` : '')}
                   <button type="button" data-wa-fuel="${idx}" class="px-2 py-1 rounded-lg bg-emerald-700 text-white font-bold">📲 تنبيه واتساب</button>
                   <button type="button" data-del-fuel="${idx}" class="px-2 py-1 rounded-lg bg-red-100 text-red-700 font-bold">🗑️</button>
                 </div>
@@ -15031,6 +15101,334 @@ function doPost(e){
         restoreSoftDeletedLocal,
         mergeTenantRecordsLocal,
         switchV10Workbook
+      };
+
+
+      // ============================================================================
+      // ZIMAM OS v10.1 — SAUDI VEHICLE TRACKING CO. (STS: sactracking.com / tracking.sa)
+      // 4-CHANNEL CLIENT ENGINE + AUTONOMOUS TELEMATICS-TO-ACCOUNTING AUDIT
+      // ============================================================================
+      const STS_KEY_STORAGE_PREFIX = 'zimam_sts_api_key_';
+      const STS_PROVIDER_DEFAULTS = {
+        sactracking: 'https://sactracking.com',
+        expressit: 'https://track3.expressit.com.sa',
+        batrix: 'https://api.batrix.ai',
+        wasl_wialon: 'https://hst-api.wialon.com'
+      };
+      const STS_STD_ROUTE_KM = { 'ينبع->عنيزة': 540, 'ينبع->القصيم': 560, 'ينبع->المدينة المنورة': 235, 'ينبع->حائل': 610, 'القصيم->الرس': 85, 'القصيم->الرياض': 365 };
+
+      function getStsApiKeyLocal() {
+        try { return localStorage.getItem(STS_KEY_STORAGE_PREFIX + (db?.id || 'default')) || ''; } catch (_) { return ''; }
+      }
+      function setStsApiKeyLocal(val) {
+        try { if (val) localStorage.setItem(STS_KEY_STORAGE_PREFIX + (db?.id || 'default'), val.trim()); } catch (_) {}
+      }
+
+      function parseStsObjectsLocal(raw) {
+        const list = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? Object.values(raw.items || raw.objects || raw.data || raw) : []);
+        const out = [];
+        for (const o of list) {
+          if (!o || typeof o !== 'object') continue;
+          const imei = String(o.imei || o.id || o.device_id || '').trim();
+          const plate = String(o.plate_number || o.name || o.plate || o.vehicle || '').trim();
+          if (!imei && !plate) continue;
+          const prm = o.params || o.sensors || {};
+          out.push({
+            imei: imei || plate,
+            plate: plate || imei,
+            driverName: String(o.driver_name || o.driver || '').trim(),
+            distanceKm: Number(o.route_length || o.distance || 0),
+            odometerKm: Number(o.odometer || o.mileage || prm.odom || 0),
+            idleHrs: Number(o.engine_idle_hrs || 0),
+            compressorHrs: String(prm.pto || '0') === '1' ? 0.5 : 0,
+            coords: (o.lat && (o.lng || o.lon)) ? `${o.lat},${o.lng || o.lon}` : '-'
+          });
+        }
+        return out;
+      }
+
+      function parseExportedStsFileLocal(rawText, fileName = '') {
+        const txt = String(rawText || '').trim();
+        if (!txt) return [];
+        const fn = String(fileName || '').toLowerCase();
+        if (txt.startsWith('{') || txt.startsWith('[') || fn.endsWith('.gsr') || fn.endsWith('.json')) {
+          try { return parseStsObjectsLocal(JSON.parse(txt)); } catch (_) {}
+        }
+        if (txt.includes('<kml') || txt.includes('<coordinates>')) {
+          const nm = (txt.match(/<name>([^<]+)<\/name>/i) || [])[1] || 'مركبة KML';
+          const cm = (txt.match(/<coordinates>([\s\S]*?)<\/coordinates>/i) || [])[1] || '';
+          const pts = cm.trim().split(/\s+/).map((c) => c.split(',').map(Number)).filter((a) => a.length >= 2 && Number.isFinite(a[0]));
+          let km = 0;
+          for (let i = 1; i < pts.length; i++) {
+            const dLat = ((pts[i][1] - pts[i - 1][1]) * Math.PI) / 180;
+            const dLon = ((pts[i][0] - pts[i - 1][0]) * Math.PI) / 180;
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos((pts[i - 1][1] * Math.PI) / 180) * Math.cos((pts[i][1] * Math.PI) / 180) * Math.sin(dLon / 2) ** 2;
+            km += 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+          }
+          return [{ plate: nm.trim(), distanceKm: Number(km.toFixed(2)), idleHrs: 0, compressorHrs: 0 }];
+        }
+        const lines = txt.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        if (lines.length < 2) return [];
+        const delim = lines[0].includes('\t') ? '\t' : (lines[0].includes(';') ? ';' : ',');
+        const hdrs = lines[0].split(delim).map((h) => h.replace(/^["']|["']$/g, '').trim().toLowerCase());
+        const fc = (arr) => hdrs.findIndex((h) => arr.some((p) => h.includes(p)));
+        const iPlt = fc(['plate', 'اللوحة', 'المركبة', 'vehicle', 'object', 'name']);
+        const iDst = fc(['distance', 'mileage', 'المسافة', 'الكيلومترات', 'كم']);
+        const iOdm = fc(['odometer', 'العداد']);
+        const iIdl = fc(['idle', 'التوقف', 'انتظار']);
+        const iFul = fc(['fuel', 'وقود', 'ديزل', 'اللترات']);
+        const iDrp = fc(['drop', 'هبوط', 'سرقة']);
+        const iDrv = fc(['driver', 'السائق']);
+        const pNum = (v) => { const m = String(v || '').replace(/,/g, '').match(/-?\d+(\.\d+)?/); return m ? Number(m[0]) : 0; };
+        return lines.slice(1).map((ln) => {
+          const c = ln.split(delim).map((x) => x.replace(/^["']|["']$/g, '').trim());
+          const plate = (iPlt >= 0 ? c[iPlt] : c[0]) || '';
+          return plate ? { plate, driverName: iDrv >= 0 ? c[iDrv] : '', distanceKm: iDst >= 0 ? pNum(c[iDst]) : 0, odometerKm: iOdm >= 0 ? pNum(c[iOdm]) : 0, idleHrs: iIdl >= 0 ? pNum(c[iIdl]) : 0, billedFuelLiters: iFul >= 0 ? pNum(c[iFul]) : 0, stationaryDropLiters: iDrp >= 0 ? pNum(c[iDrp]) : 0 } : null;
+        }).filter(Boolean);
+      }
+
+      function runAutonomousTelematicsAuditLocal(rec = {}) {
+        const plate = String(rec.plate || '').trim();
+        if (!plate) return { ok: false, msg: 'حدد لوحة المركبة.' };
+        const day = normV10Day(rec.date);
+        const distKm = Number(Number(rec.distanceKm || 0).toFixed(2));
+        const odomKm = Number(Number(rec.odometerKm || 0).toFixed(1));
+        const idleHrs = Number(Number(rec.idleHrs || 0).toFixed(2));
+        const compHrs = Number(Number(rec.compressorHrs || 0).toFixed(2));
+        const dropLiters = Number(Number(rec.stationaryDropLiters || 0).toFixed(1));
+        const billedLiters = Number(Number(rec.billedFuelLiters ?? rec.actualLiters ?? 0).toFixed(1));
+        const dPrice = Number(db.workSystem?.dieselPrice || DEFAULT_DIESEL_PRICE_2026);
+        const dayTrips = (db.trips || []).filter((t) => String(t.plateNo || t.plate || '').trim() === plate && normV10Day(t.loadingDate || t.date) === day);
+        const driverName = String(rec.driverName || dayTrips[0]?.driver || (db.trucks || []).find((x) => (x.plate || x.code) === plate)?.driverName || 'سائق المركبة').trim();
+
+        const expectedLiters = Number(((distKm * (rec.isLoaded === false ? 0.28 : 0.42)) + (compHrs * 14) + (idleHrs * 4)).toFixed(1));
+        const excessDist = billedLiters > 0 ? Number(Math.max(0, billedLiters - expectedLiters).toFixed(1)) : 0;
+        const fraudLiters = Number((excessDist > 15 ? excessDist : 0) + (dropLiters >= 20 ? dropLiters : 0));
+        const lossSar = Number((fraudLiters * dPrice).toFixed(2));
+
+        let offRouteKm = 0, sideAlert = '';
+        if (!dayTrips.length && distKm >= 15) { offRouteKm = distKm; sideAlert = `🚨 تحرك غير مفوتر (${distKm} كم) بدون بوليصة رسمية اليوم!`; }
+        else if (dayTrips.length) {
+          const t0 = dayTrips[0];
+          const rk = `${String(t0.source || '').replace('مصنع أسمنت ', '').trim()}->${String(t0.dest || '').trim()}`;
+          const std = Number(rec.standardRouteKm || STS_STD_ROUTE_KM[rk] || 0);
+          if (std > 0 && distKm - std >= 60) { offRouteKm = Number((distKm - std).toFixed(1)); sideAlert = `⚠️ انحراف مسار (+${offRouteKm} كم زيادة عن مسافة العقد ${std} كم)!`; }
+          if (distKm >= 40 && !t0.unloadingDate) t0.unloadingDate = day.replace(/-/g, '/');
+        }
+
+        let trk = (db.trucks || []).find((x) => (x.plate || x.code) === plate);
+        if (!trk) { trk = { id: `TRK-${Date.now().toString(36)}`, code: plate, plate, plateNo: plate, nickname: plate, driverName, odometerKm: 0, nextPmKm: 0 }; db.trucks.push(trk); }
+        trk.odometerKm = odomKm > Number(trk.odometerKm || 0) ? odomKm : Number((Number(trk.odometerKm || 0) + distKm).toFixed(1));
+        if (!trk.nextPmKm || trk.nextPmKm <= 0) trk.nextPmKm = Math.max(10000, Math.ceil(trk.odometerKm / 10000) * 10000);
+        const kmToOil = Number((trk.nextPmKm - trk.odometerKm).toFixed(0));
+        const oilMsg = kmToOil <= 500 ? `🔧 متبقي ${kmToOil} كم فقط لغيار الزيت!` : '';
+
+        const verdicts = [];
+        if (excessDist > 15) verdicts.push(`🚨 تلاعب وقود بالمسافة: فائض ${excessDist} لتر (${money(excessDist * dPrice)} ر.س)`);
+        if (dropLiters >= 20) verdicts.push(`🚨 شفط تانكي متوقفاً: ${dropLiters} لتر (${money(dropLiters * dPrice)} ر.س)`);
+        if (sideAlert) verdicts.push(sideAlert);
+        if (oilMsg) verdicts.push(oilMsg);
+        if (!verdicts.length) verdicts.push('✅ مسار واستهلاك ديزل مطابق للمعيار الفيزيائي 100%');
+
+        const entry = {
+          id: `STS-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
+          provider: rec.provider || 'الشركة السعودية لتتبع المركبات (STS)',
+          timestamp: `${day} ${new Date().toTimeString().slice(0, 5)}`,
+          date: day, plate, driver: driverName, distanceKm: distKm, odometerKm: trk.odometerKm,
+          compressorHrs: compHrs, idleHrs, expectedLiters, actualLiters: billedLiters,
+          excessLiters: fraudLiters, stationaryDropLiters: dropLiters, offRouteKm, lossSar,
+          riskLevel: (fraudLiters > 0 || offRouteKm >= 60 || (!dayTrips.length && distKm >= 15)) ? 'theft_alert' : 'normal',
+          coords: rec.coords || '-', chargedToDriverVoucher: '', verdictAr: verdicts.join(' | '), updatedAt: new Date().toISOString()
+        };
+        db.gpsFuelLogs = db.gpsFuelLogs || [];
+        db.gpsFuelLogs.unshift(entry);
+        return { ok: true, log: entry };
+      }
+
+
+      function chargeDieselShortageLocal(logId) {
+        const log = (db.gpsFuelLogs || []).find((g) => g.id === logId);
+        if (!log || log.chargedToDriverVoucher) return { ok: false, msg: 'السجل غير موجود أو مُحمّل مسبقاً.' };
+        const amt = Number(Number(log.lossSar || 0).toFixed(2));
+        if (amt <= 0) return { ok: false, msg: 'لا يوجد مبلغ عجز ديزل للخصم.' };
+        const pvNo = nextV10Seq('nextPaymentVoucherNo', 'PV', 4, true);
+        const jRes = postBalancedV10Local({
+          date: log.date, voucherRef: pvNo, category: 'خصم عجز ديزل تتبع STS على السائق', vendor: log.driver, costCenter: log.plate,
+          lines: [
+            { accountCode: '11040001', accountName: `عهدة/سلفة السائق: ${log.driver}`, debit: amt, credit: 0, costCenter: log.plate, truck: log.plate, statement: `تحميل عجز ديزل تتبع STS (${log.excessLiters} لتر) على السائق ${log.driver} — سند ${pvNo}` },
+            { accountCode: '53020008', debit: 0, credit: amt, costCenter: log.plate, truck: log.plate, statement: `استرداد مصروف ديزل الشاحنة (${log.plate}) مقابل العجز المحمّل على السائق` }
+          ]
+        });
+        if (!jRes.ok) return jRes;
+        log.chargedToDriverVoucher = pvNo;
+        db.driverAdvances = db.driverAdvances || [];
+        db.driverAdvances.unshift({ id: pvNo, voucherNo: pvNo, date: log.date, driverName: log.driver, plate: log.plate, amount: amt, notes: `عجز ديزل تتبع STS (${log.excessLiters} لتر)`, entryNo: jRes.entryNo, updatedAt: new Date().toISOString(), revision: 1 });
+        const drv = (db.drivers || []).find((d) => d.name === log.driver);
+        if (drv) drv.advancesSar = Number((Number(drv.advancesSar || 0) + amt).toFixed(2));
+        saveDB(); renderAll();
+        return { ok: true, voucherNo: pvNo, amount: amt };
+      }
+
+      function renderSingleTruckQuickDigest() {
+        const box = document.getElementById('sts-single-truck-digest');
+        if (!box) return;
+        const pIn = (document.getElementById('sts-single-plate-in')?.value || db.telematicsConfig?.singleTruckPlate || db.trucks?.[0]?.plate || '').trim();
+        const logs = (db.gpsFuelLogs || []).filter((g) => !pIn || g.plate.includes(pIn));
+        const km = logs.reduce((s, g) => s + Number(g.distanceKm || 0), 0);
+        const idl = logs.reduce((s, g) => s + Number(g.idleHrs || 0), 0);
+        const expL = logs.reduce((s, g) => s + Number(g.expectedLiters || 0), 0);
+        const actL = logs.reduce((s, g) => s + Number(g.actualLiters || 0), 0);
+        const via = computePerTruckViabilityLocal().find((v) => !pIn || v.plate.includes(pIn));
+        box.innerHTML = `
+          <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">مشى السائق: <strong class="block text-sm font-mono num mt-0.5">${km.toFixed(1)} كم</strong></div>
+          <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">التوقف بالمحرك: <strong class="block text-sm font-mono num mt-0.5">${idl.toFixed(1)} ساعة</strong></div>
+          <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">الديزل (معياري/فاتورة): <strong class="block text-sm font-mono num mt-0.5">${expL.toFixed(0)} / ${actL.toFixed(0)} لتر</strong></div>
+          <div class="p-2.5 rounded-xl bg-[var(--card)] border border-emerald-500/40">صافي ربح السيارة: <strong class="block text-sm font-mono num text-[var(--success)] mt-0.5">${money(via?.net || 0)} ر.س</strong></div>`;
+      }
+
+      document.getElementById('sts-provider-sel')?.addEventListener('change', (e) => {
+        const u = STS_PROVIDER_DEFAULTS[e.target.value];
+        const uEl = document.getElementById('sts-server-url');
+        if (u && uEl) uEl.value = u;
+      });
+      document.getElementById('btn-sts-single-truck-toggle')?.addEventListener('click', () => {
+        document.getElementById('sts-single-truck-panel')?.classList.toggle('hidden');
+        renderSingleTruckQuickDigest();
+      });
+      document.getElementById('sts-single-plate-in')?.addEventListener('input', renderSingleTruckQuickDigest);
+
+      document.getElementById('btn-sts-save-cfg')?.addEventListener('click', () => {
+        db.telematicsConfig = {
+          provider: document.getElementById('sts-provider-sel')?.value || 'sactracking',
+          serverUrl: (document.getElementById('sts-server-url')?.value || 'https://sactracking.com').trim(),
+          singleTruckPlate: (document.getElementById('sts-single-plate-in')?.value || '').trim()
+        };
+        const k = (document.getElementById('sts-api-key')?.value || '').trim();
+        if (k) setStsApiKeyLocal(k);
+        saveDB();
+        toast('💾 تم حفظ إعدادات ربط التتبع بأمان ✓');
+      });
+
+      // Live API Sync (CORS-Proof Cascade: Google Sheets Relay -> Node Server -> Direct with Arabic Diagnostics)
+      document.getElementById('btn-sts-sync-live')?.addEventListener('click', async () => {
+        const diag = document.getElementById('sts-conn-diag-box');
+        const srvUrl = (document.getElementById('sts-server-url')?.value || db.telematicsConfig?.serverUrl || 'https://sactracking.com').trim();
+        const keyIn = (document.getElementById('sts-api-key')?.value || '').trim() || getStsApiKeyLocal();
+        if (!keyIn) {
+          if (diag) diag.innerHTML = '<strong class="text-amber-700">🔑 أدخل مفتاح User API Key من حسابك في sactracking.com (الإعدادات ⚙️ ⬅️ API)، أو اسحب ملف سجل المركبة (CSV / XLS) بالجهة اليسرى ليعمل فوراً بدون مفتاح!</strong>';
+          toast('أدخل مفتاح API أولاً أو ارفع ملف سجل المركبة');
+          return;
+        }
+        setStsApiKeyLocal(keyIn);
+        if (diag) diag.textContent = '⏳ جاري الاتصال الآمن بخادم التتبع وجلب المركبات والمسارات...';
+        try {
+          let vehicles = null;
+          const gsUrl = String(db?.syncConfig?.googleSheetWebAppUrl || '').trim();
+          if (gsUrl) {
+            try {
+              const rGs = await fetch(gsUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'sts_telematics_proxy', serverUrl: srvUrl, apiKey: keyIn, cmd: 'USER_GET_OBJECTS' }) });
+              if (rGs.ok) { const jGs = await rGs.json(); if (jGs.ok && jGs.data) vehicles = parseStsObjectsLocal(jGs.data); }
+            } catch (_) {}
+          }
+          if (!vehicles) {
+            const rSrv = await fetch('/api/telematics/sts-proxy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ serverUrl: srvUrl, apiKey: keyIn, cmd: 'USER_GET_OBJECTS' }) });
+            if (rSrv.ok) { const jSrv = await rSrv.json(); if (jSrv.ok) vehicles = jSrv.vehicles; }
+          }
+          if (!vehicles) {
+            const clean = srvUrl.replace(/\/+$/, '');
+            const u = `${clean.endsWith('api.php') ? clean : clean + '/api/api.php'}?api=user&ver=1.0&key=${encodeURIComponent(keyIn)}&cmd=USER_GET_OBJECTS`;
+            const rDir = await fetch(u);
+            const txt = await rDir.text();
+            if (!rDir.ok || txt.trim().toUpperCase().startsWith('ERROR')) throw new Error(txt.slice(0, 80));
+            vehicles = parseStsObjectsLocal(JSON.parse(txt));
+          }
+          if (vehicles && vehicles.length) {
+            vehicles.forEach((v) => runAutonomousTelematicsAuditLocal(v));
+            saveDB(); renderAll(); renderSingleTruckQuickDigest();
+            if (diag) diag.innerHTML = `<strong class="text-emerald-700">✅ تم سحب ومطابقة ${vehicles.length} مركبة من خادم التتبع وتحديث عدادات الكيلومترات والرقابة بنجاح!</strong>`;
+            toast(`🛰️ تم ربط ومطابقة ${vehicles.length} مركبة بنجاح ✓`);
+          } else {
+            if (diag) diag.innerHTML = '<strong class="text-amber-700">⚠️ تم الاتصال ولكن لم تظهر مركبات نشطة أو المفتاح غير مفعل للـ API — يمكنك رفع ملف (سجل المركبة CSV/XLS) مباشرة.</strong>';
+          }
+        } catch (err) {
+          if (diag) diag.innerHTML = `<strong class="text-red-700">🌐 تعذر الجلب المباشر (${esc(err.message || 'حماية CORS في خادم التتبع')}) — اربط جسر Google Sheets في الإعدادات لتجاوز CORS تلقائياً، أو ارفع ملف (سجل المركبة CSV/XLS/GSR) باليسار فوراً!</strong>`;
+        }
+      });
+
+      // Channel 2: Zero-Config Export File Dropzone (Safari-safe Array.from before value = '')
+      document.getElementById('sts-export-file-in')?.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (!files.length) return;
+        const txt = await files[0].text();
+        const rows = parseExportedStsFileLocal(txt, files[0].name);
+        if (!rows.length) { toast('⚠️ لم يُعثر على صفوف مركبات صالحة في الملف.'); return; }
+        rows.forEach((r) => runAutonomousTelematicsAuditLocal(r));
+        saveDB(); renderAll(); renderSingleTruckQuickDigest();
+        toast(`📂 تم استيراد ومطابقة ${rows.length} سجل مركبة من ملف (${files[0].name}) بنجاح ✓`);
+      });
+
+      // Channel 3: Gemini Vision Mobile Tracking App Screenshot Reader
+      document.getElementById('sts-app-screenshot-in')?.addEventListener('change', async (e) => {
+        const files = Array.from(e.target.files || []);
+        e.target.value = '';
+        if (!files.length) return;
+        const key = getActiveGeminiKey();
+        if (!key) { toast('🔑 أدخل مفتاح Gemini أولاً لقراءة لقطة شاشة تطبيق التتبع'); return; }
+        toast('⏳ جاري قراءة لقطة شاشة تطبيق التتبع بـ Gemini Vision...');
+        const dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.readAsDataURL(files[0]); });
+        const b64 = dataUrl.replace(/^data:[^;]+;base64,/, '');
+        try {
+          const r = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: 'اقرأ لقطة شاشة تطبيق تتبع المركبات السعودي وأعد JSON حصراً: {"plate":"رقم اللوحة أو المركبة","distanceKm":0,"odometerKm":0,"idleHrs":0,"billedFuelLiters":0}' }, { inlineData: { mimeType: files[0].type || 'image/jpeg', data: b64 } }] }],
+              generationConfig: { temperature: 0, responseMimeType: 'application/json' }
+            })
+          });
+          if (r.ok) {
+            const j = await r.json();
+            const parsed = JSON.parse((j?.candidates?.[0]?.content?.parts?.[0]?.text || '{}').replace(/^```json\s*/i, '').replace(/```$/i, '').trim());
+            runAutonomousTelematicsAuditLocal({ ...parsed, provider: 'لقطة شاشة تطبيق التتبع (AI)' });
+            saveDB(); renderAll(); renderSingleTruckQuickDigest();
+            toast('📸 تمت قراءة لقطة شاشة التتبع وتطبيق الرقابة التلقائية ✓');
+          }
+        } catch (_) { toast('تعذر قراءة الصورة — جرب صورة أوضح أو ملف CSV'); }
+      });
+
+      // Channel 4: 100% Isolated Sandbox Simulator (Zero Mutation to Real DB!)
+      document.getElementById('btn-sts-run-isolated-sim')?.addEventListener('click', () => {
+        const box = document.getElementById('sts-isolated-sim-box');
+        if (!box) return;
+        box.classList.remove('hidden');
+        box.innerHTML = `
+          <div class="flex items-center justify-between">
+            <strong class="text-sm">🧪 محاكاة حية معزولة — الشركة السعودية لتتبع المركبات (sactracking.com)</strong>
+            <button type="button" onclick="document.getElementById('sts-isolated-sim-box').classList.add('hidden')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold">إغلاق المحاكاة المعزولة ✕</button>
+          </div>
+          <div class="text-[11px] font-bold text-emerald-800">🛡️ معزولة 100% في الذاكرة المؤقتة للمعاينة — لم يُضف أي رقم وهمي لبيانات شركتك الفعلية.</div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
+            <div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)]">المركبة والمسار:<strong class="block num">ينبع ⬅️ عنيزة (420 كم)</strong></div>
+            <div class="p-2 rounded-lg bg-red-500/10 border border-red-500/40 text-red-900">تلاعب وقود بالمسافة:<strong class="block num">يحتاج 189.4 ل ≠ فاتورة 280 ل (فائض 162.17 ر.س)</strong></div>
+            <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/40">انحراف مسار جانبي:<strong class="block num">+120 كم خارج المسار</strong></div>
+            <div class="p-2 rounded-lg bg-sky-500/10 border border-sky-500/40">تنبيه زيت وعداد:<strong class="block num">متبقي 380 كم لغيار الزيت</strong></div>
+          </div>`;
+      });
+
+      document.addEventListener('click', (e) => {
+        const chBtn = e.target.closest('[data-sts-charge]');
+        if (chBtn) {
+          const res = chargeDieselShortageLocal(chBtn.dataset.stsCharge);
+          toast(res.ok ? `⚡ تم اعتماد خصم عجز الديزل (${money(res.amount)} ر.س) على عهدة السائق بالسند (${res.voucherNo}) ✓` : `⚠️ ${res.msg}`);
+        }
+      });
+
+      window.__ZIMAM_STS_TELEMATICS__ = {
+        parseStsObjectsLocal,
+        parseExportedStsFileLocal,
+        runAutonomousTelematicsAuditLocal,
+        chargeDieselShortageLocal,
+        renderSingleTruckQuickDigest
       };
 
 
