@@ -2,25 +2,25 @@
 <html dir="rtl" lang="ar">
 <head>
   <meta charset="UTF-8">
-  <meta name="version" content="11.1.0">
+  <meta name="version" content="11.2.0">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="شركة زِمَام — ذيبان">
-  <meta name="theme-color" content="#08121B">
-  <meta property="og:title" content="شركة زِمَام للنقليات والخدمات اللوجستية | ذيبان بصوت وتفكير Gemini API v11.1">
-  <meta property="og:description" content="الإصدار v11.1: القيادة الصوتية الحية بشخصية «ذيبان» عبر صوت وتفكير Gemini API الأصيل (Thinking + Native Audio) والمحرك المالي السعودي المتكامل">
+  <meta name="theme-color" content="#F4F7FA">
+  <meta property="og:title" content="شركة زِمَام للنقليات والخدمات اللوجستية | ذيبان التفاعلي v11.2">
+  <meta property="og:description" content="الإصدار v11.2: ذيبان الصوتي التفاعلي الحقيقي عبر Gemini API (حوار طبيعي مختصر، مؤقت صمت 5 ثوانٍ، ربط جوجل شيت المخصص، وسجل الإجراءات)">
   <link rel="manifest" href="manifest.json">
   <link rel="apple-touch-icon" href="zimam-logo.jpg">
   <meta property="og:image" content="https://abdulazizaljohani.github.io/zimam/zimam-logo.jpg">
-  <title>شركة زِمَام للنقليات والخدمات اللوجستية | ذيبان الصوتي — نُمسك زمام الأمور</title>
+  <title>شركة زِمَام للنقليات والخدمات اللوجستية | ذيبان — آمر كيف أخدمك؟</title>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.tailwindcss.com';document.head.appendChild(s);"></script>
   <style>
     @media screen {
       body[data-os-mode="dheeban"] {
-        background: #08121B !important;
-        color: #F8FAFC !important;
+        background: var(--background) !important;
+        color: var(--foreground) !important;
         padding-bottom: 0 !important;
       }
       body[data-os-mode="dheeban"] > header.zimam-solid-topbar,
@@ -33,32 +33,84 @@
         display: none !important;
       }
     }
-    @keyframes dheebanBreathe {
-      0%, 100% { transform: scale(1); opacity: 0.55; }
-      50% { transform: scale(1.08); opacity: 0.92; }
-    }
     @keyframes dheebanWavePulse {
-      0% { transform: scale(0.92); opacity: 0.78; }
-      70% { transform: scale(1.36); opacity: 0.12; }
-      100% { transform: scale(1.48); opacity: 0; }
+      0% { transform: scale(0.94); opacity: 0.72; }
+      75% { transform: scale(1.28); opacity: 0.14; }
+      100% { transform: scale(1.38); opacity: 0; }
     }
     @keyframes dheebanSpinSlow {
       from { transform: rotate(0deg); }
       to { transform: rotate(360deg); }
     }
-    #dheeban-emblem-wrap[data-dheeban-state="idle"] .dheeban-aura {
-      animation: dheebanBreathe 4s ease-in-out infinite;
+    @keyframes dheebanEqBar {
+      0%, 100% { transform: scaleY(0.28); }
+      50% { transform: scaleY(1); }
     }
-    #dheeban-emblem-wrap[data-dheeban-state="listening"] .dheeban-ring-1,
+    #dheeban-live-shell {
+      background: linear-gradient(180deg, #F6F9FC 0%, #EEF4F8 55%, #E8F0F6 100%);
+      color: #0F172A;
+    }
+    html[data-theme="dark"] #dheeban-live-shell {
+      background: linear-gradient(180deg, #0B1520 0%, #0E1B28 60%, #09121B 100%);
+      color: #F1F5F9;
+    }
+    #dheeban-emblem-wrap[data-dheeban-state="idle"] .dheeban-ring-1,
+    #dheeban-emblem-wrap[data-dheeban-state="idle"] .dheeban-ring-2 {
+      opacity: 0 !important;
+      animation: none !important;
+    }
+    #dheeban-emblem-wrap[data-dheeban-state="listening"] .dheeban-ring-1 {
+      border-color: rgba(5, 150, 105, 0.55) !important;
+      animation: dheebanWavePulse 1.7s ease-out infinite;
+    }
+    #dheeban-emblem-wrap[data-dheeban-state="listening"] .dheeban-ring-2 {
+      border-color: rgba(5, 150, 105, 0.35) !important;
+      animation: dheebanWavePulse 1.7s ease-out 0.6s infinite;
+    }
     #dheeban-emblem-wrap[data-dheeban-state="speaking"] .dheeban-ring-1 {
-      animation: dheebanWavePulse 1.8s ease-out infinite;
+      border-color: rgba(180, 138, 44, 0.68) !important;
+      animation: dheebanWavePulse 1.3s ease-out infinite;
     }
-    #dheeban-emblem-wrap[data-dheeban-state="listening"] .dheeban-ring-2,
     #dheeban-emblem-wrap[data-dheeban-state="speaking"] .dheeban-ring-2 {
-      animation: dheebanWavePulse 1.8s ease-out 0.6s infinite;
+      border-color: rgba(5, 150, 105, 0.45) !important;
+      animation: dheebanWavePulse 1.3s ease-out 0.45s infinite;
     }
     #dheeban-emblem-wrap[data-dheeban-state="thinking"] .dheeban-orbit {
-      animation: dheebanSpinSlow 2.4s linear infinite;
+      animation: dheebanSpinSlow 2.2s linear infinite;
+    }
+    .dheeban-eq-bar {
+      width: 6px;
+      height: 30px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #059669 0%, #B48A2C 100%);
+      transform-origin: center bottom;
+      transform: scaleY(0.25);
+      transition: opacity 0.2s ease;
+    }
+    #dheeban-speaking-bars.is-speaking .dheeban-eq-bar {
+      animation: dheebanEqBar 0.65s ease-in-out infinite;
+    }
+    #dheeban-speaking-bars.is-speaking .dheeban-eq-bar:nth-child(2) { animation-delay: 0.1s; }
+    #dheeban-speaking-bars.is-speaking .dheeban-eq-bar:nth-child(3) { animation-delay: 0.2s; }
+    #dheeban-speaking-bars.is-speaking .dheeban-eq-bar:nth-child(4) { animation-delay: 0.05s; }
+    #dheeban-speaking-bars.is-speaking .dheeban-eq-bar:nth-child(5) { animation-delay: 0.25s; }
+    #dheeban-speaking-bars.is-speaking .dheeban-eq-bar:nth-child(6) { animation-delay: 0.15s; }
+    #dheeban-speaking-bars.is-speaking .dheeban-eq-bar:nth-child(7) { animation-delay: 0.3s; }
+    .dheeban-app-icon-btn.is-active {
+      border-color: #059669 !important;
+      background: rgba(5, 150, 105, 0.14) !important;
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(5, 150, 105, 0.18);
+    }
+    .dheeban-word-active {
+      color: #059669;
+      background: rgba(5, 150, 105, 0.12);
+      border-radius: 6px;
+      padding: 0 3px;
+    }
+    html[data-theme="dark"] .dheeban-word-active {
+      color: #6EE7B7;
+      background: rgba(16, 185, 129, 0.2);
     }
     :root {
       --background: #F8FAFC;
@@ -403,186 +455,210 @@
 </head>
 <body data-os-mode="dheeban" class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 pb-20 xl:pb-8 min-h-screen">
 
-  <!-- ================= ZIMAM v11.0 DHEEBAN VOICE-FIRST LIVE OS (DEFAULT CLEAN MODE — ZERO DROPDOWN CLUTTER) ================= -->
-  <section id="dheeban-live-shell" class="no-print min-h-[100dvh] w-full flex flex-col justify-between overflow-x-clip select-none" style="background:radial-gradient(circle at 50% 24%, #102334 0%, #08121B 68%, #050B11 100%);color:#F8FAFC;">
-    <!-- Minimal Royal Top Bar (Only Company Identity + Subtle Detailed Board Toggle) -->
-    <div class="w-full max-w-4xl mx-auto px-4 pt-3.5 pb-2 flex items-center justify-between gap-2">
+  <!-- ================= ZIMAM v11.2 DHEEBAN CALM INTERACTIVE VOICE OS (EYE-FRIENDLY HARMONY + GIANT STATUS ORB + APP ICONS) ================= -->
+  <section id="dheeban-live-shell" class="no-print min-h-[100dvh] w-full flex flex-col justify-between overflow-x-clip select-none">
+    <!-- Calm Minimal Top Bar -->
+    <div class="w-full max-w-4xl mx-auto px-3.5 sm:px-5 pt-3.5 pb-2 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5 min-w-0">
-        <div class="w-9 h-9 rounded-full flex items-center justify-center shrink-0 border" style="background:#0D1C29;border-color:rgba(212,175,55,0.65);color:#D4AF37;">
+        <div class="w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 border shadow-sm bg-[var(--card)] border-[var(--border)]" style="color:#B48A2C;">
           <span class="text-base font-extrabold">ز</span>
         </div>
         <div class="min-w-0">
-          <div id="dheeban-comp-title" class="text-xs sm:text-sm font-extrabold truncate" style="color:#F8FAFC;">شركة زِمَام للنقليات والخدمات اللوجستية</div>
-          <div class="flex items-center gap-1.5 text-[11px]" style="color:#94A3B8;">
-            <span id="dheeban-conn-dot" class="inline-block w-2 h-2 rounded-full bg-emerald-400"></span>
-            <span id="dheeban-conn-label">ذيبان متصل وجاهز</span>
+          <div id="dheeban-comp-title" class="text-xs sm:text-sm font-extrabold truncate text-[var(--foreground)]">شركة زِمَام للنقليات والخدمات اللوجستية</div>
+          <div class="flex items-center gap-1.5 text-[11px] text-[var(--muted-foreground)]">
+            <span id="dheeban-conn-dot" class="inline-block w-2 h-2 rounded-full bg-emerald-500"></span>
+            <span id="dheeban-conn-label">ذيبان جاهز — اضغط للنداء</span>
           </div>
         </div>
       </div>
 
-      <div class="flex items-center gap-2 shrink-0">
-        <button type="button" id="btn-dheeban-open-addon-cfg" title="إعداد الإضافة الخارجية والربط"
-          class="px-2.5 py-1.5 rounded-xl text-[11px] font-bold border transition"
-          style="background:rgba(17,34,51,0.75);border-color:rgba(212,175,55,0.32);color:#E5C158;">
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button type="button" id="btn-dheeban-theme-toggle" title="تبديل المظهر الهادئ (نهاري / ليلي)"
+          class="w-9 h-9 rounded-xl border bg-[var(--card)] border-[var(--border)] flex items-center justify-center text-sm shadow-sm transition hover:opacity-85">
+          🌓
+        </button>
+        <button type="button" id="btn-dheeban-open-addon-cfg" title="إعداد صوت وتفكير Gemini API"
+          class="px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold border bg-[var(--card)] border-[var(--border)] text-[var(--foreground)] shadow-sm transition hover:opacity-85">
           🔌 الربط
         </button>
         <button type="button" id="btn-switch-to-classic-erp"
-          class="px-3 py-1.5 rounded-xl text-xs font-extrabold border transition hover:opacity-90"
-          style="background:rgba(17,34,51,0.85);border-color:rgba(212,175,55,0.45);color:#F8FAFC;">
-          📋 اللوحة التفصيلية
+          class="px-3 py-1.5 rounded-xl text-xs font-extrabold border shadow-sm transition hover:opacity-90"
+          style="background:#0F172A;border-color:#1E293B;color:#F8FAFC;">
+          📋 اللوحة
         </button>
       </div>
     </div>
 
-    <!-- Centerpiece: Minimalist Sleek Animated Arabian Wolf ("ذيبان") + Live Synced Caption + Dynamic Result Stage -->
-    <div class="w-full max-w-3xl mx-auto px-4 py-2 flex-1 flex flex-col items-center justify-center gap-3.5">
-      <!-- Noble Geometric Arabian Wolf Vector Character -->
-      <div id="dheeban-emblem-wrap" data-dheeban-state="idle" class="relative w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center cursor-pointer" title="اضغط للتحدث مباشرة مع ذيبان">
-        <div class="dheeban-ring-1 absolute inset-1 rounded-full border pointer-events-none opacity-0" style="border-color:rgba(212,175,55,0.65);"></div>
-        <div class="dheeban-ring-2 absolute inset-3 rounded-full border pointer-events-none opacity-0" style="border-color:rgba(16,185,129,0.55);"></div>
-        <div class="dheeban-aura absolute inset-3 rounded-full pointer-events-none" style="background:radial-gradient(circle, rgba(212,175,55,0.18) 0%, rgba(8,18,27,0) 72%);"></div>
-        <svg id="dheeban-wolf-svg" viewBox="0 0 160 160" class="relative z-10 w-32 h-32 sm:w-40 sm:h-40 drop-shadow-lg" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle class="dheeban-orbit" cx="80" cy="80" r="72" stroke="#D4AF37" stroke-opacity="0.28" stroke-width="1.2" stroke-dasharray="8 6" style="transform-origin:80px 80px;" />
-          <circle cx="80" cy="80" r="63" stroke="#D4AF37" stroke-opacity="0.45" stroke-width="1.4" />
-          <!-- Minimalist Geometric Arabian Wolf Silhouette in Fine Gold Lines -->
+    <!-- Centerpiece: GIANT Unmistakable Talking / Listening / Waiting Orb + Synced Captions + Same App Icons + Dynamic Result Stage -->
+    <div class="w-full max-w-3xl mx-auto px-3.5 py-2 flex-1 flex flex-col items-center justify-center gap-3">
+      <!-- GIANT Dheeban Interactive Orb (Tap to Call / Interrupt / Sleep) -->
+      <div id="dheeban-emblem-wrap" data-dheeban-state="idle"
+        class="relative w-44 h-44 sm:w-52 sm:h-52 flex items-center justify-center cursor-pointer transition-transform active:scale-95"
+        title="اضغط للنداء والتحدث مع ذيبان">
+        <div class="dheeban-ring-1 absolute inset-0 rounded-full border-2 pointer-events-none opacity-0" style="border-color:rgba(5,150,105,0.5);"></div>
+        <div class="dheeban-ring-2 absolute inset-3 rounded-full border-2 pointer-events-none opacity-0" style="border-color:rgba(180,138,44,0.45);"></div>
+        <div class="dheeban-aura absolute inset-4 rounded-full pointer-events-none shadow-inner bg-[var(--card)] border-2 border-[var(--border)]"></div>
+        <svg id="dheeban-wolf-svg" viewBox="0 0 160 160" class="relative z-10 w-36 h-36 sm:w-44 sm:h-44 drop-shadow-sm" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle class="dheeban-orbit" cx="80" cy="80" r="72" stroke="#B48A2C" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="9 6" style="transform-origin:80px 80px;" />
+          <circle cx="80" cy="80" r="62" stroke="#059669" stroke-opacity="0.28" stroke-width="1.5" />
           <path d="M50 32 L63 58 L80 50 L97 58 L110 32 L117 68 L126 86 L108 108 L92 126 L80 134 L68 126 L52 108 L34 86 L43 68 Z"
-            stroke="#D4AF37" stroke-width="2.2" stroke-linejoin="round" fill="rgba(16,35,52,0.72)" />
+            stroke="#0F172A" stroke-width="2.1" stroke-linejoin="round" fill="rgba(180,138,44,0.12)" />
           <path d="M50 32 L68 68 M110 32 L92 68 M63 58 L80 78 L97 58 M34 86 L58 88 L80 112 L102 88 L126 86 M68 126 L80 112 L92 126"
-            stroke="#E5C158" stroke-opacity="0.65" stroke-width="1.3" stroke-linejoin="round" />
-          <!-- Calm Noble Eyes -->
-          <polygon points="61,78 72,82 64,85" fill="#FDE68A" />
-          <polygon points="99,78 88,82 96,85" fill="#FDE68A" />
-          <!-- Nose & Voice Pulse Line -->
-          <polygon points="75,110 85,110 80,118" fill="#D4AF37" />
-          <path id="dheeban-voice-wave-path" d="M56 144 Q68 144 74 144 T86 144 T104 144" stroke="#D4AF37" stroke-width="2" stroke-linecap="round" />
+            stroke="#B48A2C" stroke-opacity="0.78" stroke-width="1.4" stroke-linejoin="round" />
+          <polygon points="61,78 72,82 64,85" fill="#059669" />
+          <polygon points="99,78 88,82 96,85" fill="#059669" />
+          <polygon points="75,110 85,110 80,118" fill="#B48A2C" />
         </svg>
       </div>
 
-      <!-- Status Pill -->
-      <div id="dheeban-state-badge" class="px-3.5 py-1 rounded-full text-xs font-extrabold border tracking-wide"
-        style="background:rgba(17,34,51,0.9);border-color:rgba(212,175,55,0.45);color:#E5C158;">
-        🐺 ذيبان جاهز عبر Gemini API — اضغط 🎙️ للتحدث بصوت وتفكير جيميناي
+      <!-- Large Clear Acoustic Equalizer Bars (Visible & Animating ONLY When Dheeban is Speaking!) -->
+      <div id="dheeban-speaking-bars" class="hidden h-9 flex items-end justify-center gap-1.5 px-4 py-1 rounded-full bg-[var(--card)] border border-[var(--border)] shadow-sm" aria-hidden="true">
+        <span class="dheeban-eq-bar"></span>
+        <span class="dheeban-eq-bar"></span>
+        <span class="dheeban-eq-bar"></span>
+        <span class="dheeban-eq-bar"></span>
+        <span class="dheeban-eq-bar"></span>
+        <span class="dheeban-eq-bar"></span>
+        <span class="dheeban-eq-bar"></span>
       </div>
 
-      <!-- Live Gemini Thinking Trace Box (Shows Real Gemini Reasoning Steps!) -->
-      <details id="dheeban-thinking-box" class="hidden w-full max-w-2xl rounded-2xl border px-3.5 py-2 text-right select-text transition-all"
-        style="background:rgba(15,23,42,0.88);border-color:rgba(56,189,248,0.42);" open>
-        <summary class="cursor-pointer text-[11px] font-extrabold flex items-center justify-between gap-2" style="color:#7DD3FC;">
-          <span>🧠 تفكير ذيبان العميق (Gemini Thinking)</span>
-          <span id="dheeban-thinking-model-tag" class="font-mono text-[10px] px-2 py-0.5 rounded-full" style="background:rgba(56,189,248,0.15);color:#BAE6FD;">Thinking</span>
-        </summary>
-        <div id="dheeban-thinking-text" class="mt-1.5 text-[11px] leading-relaxed whitespace-pre-wrap" style="color:#CBD5E1;"></div>
-      </details>
-
-      <!-- Live Synced Caption (Compact, Elegant Real-Time Subtitle) -->
-      <div id="dheeban-live-caption" class="w-full max-w-2xl px-4 py-3 rounded-2xl border text-center space-y-1.5 select-text transition-all"
-        style="background:rgba(13,28,41,0.82);border-color:rgba(212,175,55,0.28);">
-        <div id="dheeban-user-transcript" class="text-[11px] font-bold hidden" style="color:#6EE7B7;"></div>
-        <div id="dheeban-agent-transcript" class="text-xs sm:text-sm font-bold leading-relaxed" style="color:#F8FAFC;">
-          يا هلا والله بإدارة شركة زِمَام.. معك ذيبان بصوت وتفكير جيميناي الأصيل. آمرني، وش تبيني أنجز لك اليوم؟ تبي نصوّر بوالص جديدة، ولا نطلّع فاتورة عميل، ولا نشيّك على الديزل وصافي الشاحنات؟
+      <!-- Crystal-Clear Status Pill + 5-Second Auto-Sleep Progress Bar -->
+      <div class="flex flex-col items-center gap-1.5 w-full max-w-md">
+        <div id="dheeban-state-badge" class="px-4 py-1.5 rounded-full text-xs sm:text-sm font-extrabold border shadow-sm bg-[var(--card)] border-[var(--border)] text-[var(--foreground)]">
+          ⏸️ ذيبان ساكت وينتظرك — اضغط الأيقونة وناده
+        </div>
+        <div id="dheeban-silence-wrap" class="hidden w-52 h-1.5 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700">
+          <div id="dheeban-silence-bar" class="h-full rounded-full transition-all duration-150" style="width:100%;background:#059669;"></div>
         </div>
       </div>
 
-      <!-- Subtle Voice / Tap Starters -->
-      <div id="dheeban-quick-chips" class="flex flex-wrap items-center justify-center gap-1.5 max-w-2xl">
-        <button type="button" data-dheeban-ask="وش تقدر تسوي يا ذيبان؟" class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition hover:opacity-90" style="background:rgba(17,34,51,0.75);border-color:rgba(212,175,55,0.3);color:#E2E8F0;">💡 وش تقدر تسوي يا ذيبان؟</button>
-        <button type="button" data-dheeban-ask="عطني ملخص الأرباح والأطنان وحالة الأسطول" class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition hover:opacity-90" style="background:rgba(17,34,51,0.75);border-color:rgba(212,175,55,0.3);color:#E2E8F0;">📊 صافي الأرباح والأسطول</button>
-        <button type="button" data-dheeban-ask="نبي نصوّر بوالص وسندات ميزان جديدة" class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition hover:opacity-90" style="background:rgba(17,34,51,0.75);border-color:rgba(212,175,55,0.3);color:#E2E8F0;">📷 تصوير سندات ميزان</button>
-        <button type="button" data-dheeban-ask="طلّع فاتورة ضريبية للعميل" class="px-3 py-1.5 rounded-full text-[11px] font-bold border transition hover:opacity-90" style="background:rgba(17,34,51,0.75);border-color:rgba(212,175,55,0.3);color:#E2E8F0;">🧾 إصدار فاتورة عميل</button>
+      <!-- Collapsible Gemini Thinking Trace (Calm Soft Sky Card) -->
+      <details id="dheeban-thinking-box" class="hidden w-full max-w-2xl rounded-2xl border px-3.5 py-2 text-right select-text bg-[var(--card)] border-sky-300/70 shadow-sm">
+        <summary class="cursor-pointer text-[11px] font-extrabold flex items-center justify-between gap-2 text-sky-700 dark:text-sky-300">
+          <span>🧠 تفكير ذيبان</span>
+          <span id="dheeban-thinking-model-tag" class="font-mono text-[10px] px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 dark:bg-sky-900/50 dark:text-sky-200">Gemini Thinking</span>
+        </summary>
+        <div id="dheeban-thinking-text" class="mt-1.5 text-[11px] leading-relaxed whitespace-pre-wrap text-[var(--muted-foreground)]"></div>
+      </details>
+
+      <!-- Live Synchronized Captions for BOTH User Speech & Dheeban Voice -->
+      <div id="dheeban-live-caption" class="w-full max-w-2xl px-4 py-3.5 rounded-2xl border text-center space-y-2 select-text bg-[var(--card)] border-[var(--border)] shadow-sm">
+        <div id="dheeban-user-transcript" class="text-xs font-extrabold hidden px-2.5 py-1 rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"></div>
+        <div id="dheeban-agent-transcript" class="text-base sm:text-lg font-extrabold leading-relaxed text-[var(--foreground)]">
+          آمر، كيف أخدمك؟
+        </div>
       </div>
 
-      <!-- Dynamic Result Stage (Renders Executed Summary, Scanned Batch, Invoice, or KPIs + Action Choices) -->
-      <div id="dheeban-result-stage" class="hidden w-full max-w-2xl rounded-2xl border p-4 space-y-3 select-text shadow-2xl"
-        style="background:rgba(13,28,41,0.94);border-color:rgba(212,175,55,0.5);"></div>
+      <!-- Same Familiar ZIMAM App Icons Strip (Lights Up Live When Dheeban Works Inside That Module!) -->
+      <div id="dheeban-app-icons-bar" class="w-full max-w-2xl grid grid-cols-6 gap-1.5 sm:gap-2">
+        <button type="button" data-dheeban-mod="scan" class="dheeban-app-icon-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border bg-[var(--card)] border-[var(--border)] text-[var(--foreground)] transition">
+          <span class="text-lg sm:text-xl leading-none">📷</span>
+          <span class="text-[10px] font-extrabold truncate max-w-full">الماسح</span>
+        </button>
+        <button type="button" data-dheeban-mod="field" class="dheeban-app-icon-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border bg-[var(--card)] border-[var(--border)] text-[var(--foreground)] transition">
+          <span class="text-lg sm:text-xl leading-none">🛰️</span>
+          <span class="text-[10px] font-extrabold truncate max-w-full">الـ GPS</span>
+        </button>
+        <button type="button" data-dheeban-mod="invoicing" class="dheeban-app-icon-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border bg-[var(--card)] border-[var(--border)] text-[var(--foreground)] transition">
+          <span class="text-lg sm:text-xl leading-none">🧾</span>
+          <span class="text-[10px] font-extrabold truncate max-w-full">المالية</span>
+        </button>
+        <button type="button" data-dheeban-mod="fleet" class="dheeban-app-icon-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border bg-[var(--card)] border-[var(--border)] text-[var(--foreground)] transition">
+          <span class="text-lg sm:text-xl leading-none">🚛</span>
+          <span class="text-[10px] font-extrabold truncate max-w-full">الأسطول</span>
+        </button>
+        <button type="button" data-dheeban-mod="sheets" class="dheeban-app-icon-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border bg-[var(--card)] border-[var(--border)] text-[var(--foreground)] transition">
+          <span class="text-lg sm:text-xl leading-none">📊</span>
+          <span class="text-[10px] font-extrabold truncate max-w-full">الشيتات</span>
+        </button>
+        <button type="button" data-dheeban-mod="actions" class="dheeban-app-icon-btn flex flex-col items-center justify-center gap-1 py-2 px-1 rounded-2xl border bg-[var(--card)] border-[var(--border)] text-[var(--foreground)] transition">
+          <span class="text-lg sm:text-xl leading-none">📜</span>
+          <span class="text-[10px] font-extrabold truncate max-w-full">الإجراءات</span>
+        </button>
+      </div>
+
+      <!-- Dynamic Live Result Stage (Shows Real Stored Photos, GPS Checks, Custom Google Sheets, Upload Triggers & Live Figures) -->
+      <div id="dheeban-result-stage" class="hidden w-full max-w-2xl rounded-2xl border p-4 space-y-3 select-text bg-[var(--card)] border-[var(--border)] shadow-md text-[var(--foreground)]"></div>
     </div>
 
-    <!-- Bottom Unified Smart Dock (Camera/XLSX Attach + Big Smart Mic + Smooth Text Bar) -->
+    <!-- Bottom Unified Calm Dock (Multi-Photo/XLSX Attach + Call Mic + Smooth Text Input) -->
     <div id="dheeban-bottom-dock" class="w-full max-w-3xl mx-auto px-3 pt-2" style="padding-bottom:calc(1rem + env(safe-area-inset-bottom, 0px));">
-      <div class="rounded-2xl border p-2 flex items-center gap-2 shadow-2xl" style="background:rgba(13,28,41,0.95);border-color:rgba(212,175,55,0.42);">
-        <!-- Universal Attach Button (Weighbridge Photos, Diesel Receipts, or .xlsx/.csv Tracking Files) -->
-        <label id="btn-dheeban-attach" title="إرفاق أو تصوير سندات ميزان أو فواتير أو ملف إكسل تتبع"
-          class="w-11 h-11 rounded-xl border flex items-center justify-center text-lg cursor-pointer shrink-0 transition hover:opacity-90"
-          style="background:#112233;border-color:rgba(212,175,55,0.38);color:#E5C158;">
+      <div class="rounded-2xl border p-2 flex items-center gap-2 shadow-md bg-[var(--card)] border-[var(--border)]">
+        <label id="btn-dheeban-attach" title="رفع مجموعة صور أو لقطات شاشة أو ملف إكسل"
+          class="w-11 h-11 rounded-xl border flex items-center justify-center text-lg cursor-pointer shrink-0 transition hover:opacity-85 bg-[var(--secondary)] border-[var(--border)]">
           📎
           <input id="dheeban-file-in" type="file" multiple accept="image/*,.xlsx,.xls,.csv,.tsv,.gsr,.kml,.json" class="hidden">
         </label>
 
-        <!-- Large Smart Voice Microphone Button -->
-        <button type="button" id="btn-dheeban-mic" aria-label="التحدث مع ذيبان عبر صوت جيميناي"
-          class="w-14 h-12 rounded-xl font-extrabold text-xl flex items-center justify-center shrink-0 shadow-lg transition transform active:scale-95"
-          style="background:linear-gradient(135deg, #D4AF37 0%, #B8860B 100%);color:#08121B;">
+        <button type="button" id="btn-dheeban-mic" aria-label="اضغط للنداء والتحدث مع ذيبان"
+          class="w-14 h-12 rounded-xl font-extrabold text-xl flex items-center justify-center shrink-0 shadow-sm transition transform active:scale-95"
+          style="background:#0F172A;color:#F8FAFC;">
           🎙️
         </button>
 
-        <!-- Smooth Text Command Input -->
         <input id="dheeban-text-in" type="text" autocomplete="off"
-          placeholder="اكتب لذيبان أو اضغط 🎙️ للتحدث بصوت وتفكير Gemini..."
-          class="flex-1 px-3 py-2.5 rounded-xl bg-transparent text-sm font-bold focus:outline-none select-text"
-          style="color:#F8FAFC;min-width:0;">
+          placeholder="سولف مع ذيبان أو اطلب منه أي إجراء..."
+          class="flex-1 px-3 py-2.5 rounded-xl bg-transparent text-sm font-bold focus:outline-none select-text text-[var(--foreground)]"
+          style="min-width:0;">
 
         <button type="button" id="btn-dheeban-send"
-          class="px-3.5 h-11 rounded-xl font-extrabold text-xs sm:text-sm shrink-0 transition hover:opacity-90"
-          style="background:#059669;color:#FFFFFF;">
+          class="px-4 h-11 rounded-xl font-extrabold text-xs sm:text-sm shrink-0 transition hover:opacity-90 text-white"
+          style="background:#059669;">
           إرسال
         </button>
       </div>
     </div>
 
-    <!-- In-Screen Pure Gemini API Voice & Thinking Connection Modal (Never Leaves Browser to GitHub!) -->
-    <div id="dheeban-connect-modal" class="hidden fixed inset-0 z-[1250] flex items-center justify-center p-3" style="background:rgba(5,11,17,0.88);backdrop-filter:blur(6px);">
-      <div class="w-full max-w-lg rounded-2xl border-2 p-4 sm:p-5 space-y-3.5 shadow-2xl select-text" style="background:#0B1824;border-color:#D4AF37;color:#F8FAFC;">
-        <div class="flex items-center justify-between gap-2 border-b pb-2.5" style="border-color:rgba(212,175,55,0.28);">
-          <strong class="text-sm sm:text-base font-extrabold" style="color:#E5C158;">🐺 إعداد صوت وتفكير ذيبان عبر Gemini API الأصيل</strong>
-          <button type="button" id="btn-close-dheeban-conn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-800 text-white">✕</button>
+    <!-- In-Screen Pure Gemini API Voice & Thinking Connection Modal -->
+    <div id="dheeban-connect-modal" class="hidden fixed inset-0 z-[1250] flex items-center justify-center p-3" style="background:rgba(15,23,42,0.72);backdrop-filter:blur(5px);">
+      <div class="w-full max-w-lg rounded-2xl border-2 p-4 sm:p-5 space-y-3.5 shadow-2xl select-text bg-[var(--card)] text-[var(--foreground)]" style="border-color:#B48A2C;">
+        <div class="flex items-center justify-between gap-2 border-b pb-2.5 border-[var(--border)]">
+          <strong class="text-sm sm:text-base font-extrabold">🐺 ربط صوت وتفكير ذيبان (Gemini API) + جوجل شيت</strong>
+          <button type="button" id="btn-close-dheeban-conn" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-[var(--secondary)] text-[var(--foreground)]">✕</button>
         </div>
 
-        <div class="p-2.5 rounded-xl border text-[11px] leading-relaxed" style="background:rgba(16,185,129,0.1);border-color:rgba(16,185,129,0.35);color:#A7F3D0;">
-          🔒 <strong>صوت جيميناي 100% بدون صوت الجهاز الآلي:</strong> المفتاح أو الرابط الذي تضعه هنا يُحفظ مشفّراً في متصفح جوالك فقط (أو داخل إضافتك السحابية الخارجية) ولا يُرفع إلى GitHub نهائياً.
+        <div class="p-2.5 rounded-xl border text-[11px] leading-relaxed bg-emerald-50 border-emerald-200 text-emerald-900 dark:bg-emerald-950/40 dark:border-emerald-800 dark:text-emerald-200">
+          🔒 يحفظ ذيبان مفتاحك مشفّراً في جهازك فقط، ولا يحفظ محادثاتك أبداً — وإنما يحفظ فقط <strong>الإجراءات والصفحات</strong> التي نفّذها لك.
         </div>
 
-        <div class="space-y-2 text-xs">
-          <label class="block font-extrabold" style="color:#E5C158;">1️⃣ مفتاح Gemini API في خزنة جوالك المشفرة (الأسرع للبث الحي والتفكير):</label>
+        <div class="space-y-1.5 text-xs">
+          <label class="block font-extrabold">1️⃣ مفتاح Gemini API (يُشفر في جهازك فقط لصوت وتفكير جيميناي):</label>
           <input id="dheeban-key-vault-in" type="password" autocomplete="off" dir="ltr"
-            placeholder="الصق مفتاح Google AI Studio هنا (يُشفر محلياً في جهازك فقط)"
-            class="w-full px-3 py-2.5 rounded-xl border font-mono text-xs"
-            style="background:#071018;border-color:rgba(212,175,55,0.4);color:#F8FAFC;">
+            placeholder="الصق مفتاح Google AI Studio هنا"
+            class="w-full px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono text-xs">
         </div>
 
-        <div class="space-y-2 text-xs">
-          <label class="block font-extrabold" style="color:#93C5FD;">2️⃣ أو رابط الإضافة السحابية الخارجية (Google Sheets / Cloudflare Worker):</label>
+        <div class="space-y-1.5 text-xs">
+          <label class="block font-extrabold">2️⃣ رابط جوجل شيت / الإضافة الخارجية (لإنشاء صفحات Google Sheets تلقائياً):</label>
           <input id="dheeban-relay-url-in" type="url" autocomplete="off" dir="ltr"
-            placeholder="https://script.google.com/macros/s/.../exec أو Cloudflare Worker"
-            class="w-full px-3 py-2.5 rounded-xl border font-mono text-xs"
-            style="background:#071018;border-color:rgba(56,189,248,0.35);color:#F8FAFC;">
+            placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full px-3 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono text-xs">
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
           <div>
-            <label class="block font-extrabold mb-1" style="color:#CBD5E1;">🎙️ نبرة صوت Gemini الرسمي:</label>
-            <select id="dheeban-voice-sel" class="w-full px-3 py-2 rounded-xl border font-bold text-xs" style="background:#071018;border-color:rgba(212,175,55,0.35);color:#F8FAFC;">
-              <option value="Orus">Orus — رجالي تنفيذي فخم (موصى به)</option>
+            <label class="block font-extrabold mb-1">🎙️ نبرة صوت Gemini:</label>
+            <select id="dheeban-voice-sel" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-bold text-xs">
+              <option value="Orus">Orus — رجالي هادئ وفخم</option>
               <option value="Fenrir">Fenrir — رجالي قيادي حازم</option>
-              <option value="Charon">Charon — رجالي هادئ وقور</option>
-              <option value="Puck">Puck — صوت حيوي وسريع</option>
-              <option value="Kore">Kore — صوت واضح وهادئ</option>
+              <option value="Charon">Charon — رجالي وقور</option>
+              <option value="Puck">Puck — سريع وحيوي</option>
+              <option value="Kore">Kore — ناعم وواضح</option>
             </select>
           </div>
           <div>
-            <label class="block font-extrabold mb-1" style="color:#CBD5E1;">🧠 نمط المحرك الصوتي:</label>
-            <select id="dheeban-engine-mode-sel" class="w-full px-3 py-2 rounded-xl border font-bold text-xs" style="background:#071018;border-color:rgba(212,175,55,0.35);color:#F8FAFC;">
-              <option value="thinking_tts">🧠 تفكير عميق (Thinking) + صوت جيميناي</option>
-              <option value="bidi_live">⚡ محادثة حية مفتوحة (Gemini Live Stream)</option>
+            <label class="block font-extrabold mb-1">🧠 نمط المحادثة الصوتية:</label>
+            <select id="dheeban-engine-mode-sel" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-bold text-xs">
+              <option value="thinking_tts">🧠 تفكير + حوار تفاعلي + صوت جيميناي (موصى به)</option>
+              <option value="bidi_live">⚡ بث حي مفتوح (Gemini Live Stream)</option>
             </select>
           </div>
         </div>
 
-        <div class="flex flex-wrap gap-2 pt-1">
-          <button type="button" id="btn-save-dheeban-conn" class="flex-1 py-2.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm shadow-lg"
-            style="background:linear-gradient(135deg, #D4AF37 0%, #B8860B 100%);color:#08121B;">
-            🔊 حفظ وسماع صوت وتفكير ذيبان الآن
-          </button>
-        </div>
-        <div id="dheeban-conn-test-msg" class="hidden text-xs font-bold p-2.5 rounded-xl border" style="background:#071018;border-color:rgba(212,175,55,0.3);"></div>
+        <button type="button" id="btn-save-dheeban-conn" class="w-full py-2.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm shadow-sm text-white" style="background:#059669;">
+          🔊 حفظ وتجربة «آمر، كيف أخدمك؟» الآن
+        </button>
+        <div id="dheeban-conn-test-msg" class="hidden text-xs font-bold p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div>
       </div>
     </div>
   </section>
@@ -3149,7 +3225,7 @@
 
   <script>
     (function () {
-      const SCHEMA_VERSION = '11.1.0';
+      const SCHEMA_VERSION = '11.2.0';
       const DEFAULT_DIESEL_PRICE_2026 = 1.79;
       const SCHEMA_VERSION_KEY = 'zimam_schema_version';
       const SAAS_STORE_KEY = 'zimam_saas_v61_clean';
@@ -5143,6 +5219,8 @@
         data.revisionLog = Array.isArray(data.revisionLog) ? data.revisionLog : [];
         data.learnedRules = Array.isArray(data.learnedRules) ? data.learnedRules : [];
         data.aiNotes = Array.isArray(data.aiNotes) ? data.aiNotes : [];
+        data.customSheets = Array.isArray(data.customSheets) ? data.customSheets : [];
+        data.dheebanActionLog = Array.isArray(data.dheebanActionLog) ? data.dheebanActionLog : [];
         data.lastSavedAt = data.lastSavedAt || '';
         data.schemaVersion = SCHEMA_VERSION;
         return data;
@@ -6205,7 +6283,7 @@
           }
           if ((payloadObj.action === 'ai_chat' || payloadObj.action === 'dheeban_agent') && typeof addon.chat === 'function') {
             const c = await addon.chat(payloadObj);
-            return { ok: Boolean(c?.ok), source: 'إضافة المتصفح الخارجية', modelUsed: c?.modelUsed || 'external-addon', thoughts: c?.thoughts || '', text: c?.text || '', functionCalls: c?.functionCalls || [], audioBase64: c?.audioBase64 || '', audioMimeType: c?.audioMimeType || '', msg: c?.msg || '' };
+            return { ok: Boolean(c?.ok), source: 'إضافة المتصفح الخارجية', modelUsed: c?.modelUsed || 'external-addon', thoughts: c?.thoughts || '', text: c?.text || '', functionCalls: c?.functionCalls || [], modelContent: c?.modelContent || null, audioBase64: c?.audioBase64 || '', audioMimeType: c?.audioMimeType || '', msg: c?.msg || '' };
           }
           if (payloadObj.imageBase64 && typeof addon.analyzeImage === 'function') {
             const r = await addon.analyzeImage(payloadObj);
@@ -6259,8 +6337,14 @@
                 thoughts: json.thoughts || '',
                 text: json.text || '',
                 functionCalls: Array.isArray(json.functionCalls) ? json.functionCalls : [],
+                modelContent: json.modelContent || null,
                 audioBase64: json.audioBase64 || '',
                 audioMimeType: json.audioMimeType || '',
+                tabUrl: json.tabUrl || '',
+                sheetUrl: json.sheetUrl || '',
+                sheetName: json.sheetName || '',
+                locationNote: json.locationNote || '',
+                rowCount: json.rowCount || 0,
                 msg: json.msg || '',
                 aiReady: json.aiReady !== false
               };
@@ -16181,41 +16265,68 @@ function doPost(e){
       };
 
       // ============================================================================
-      // ZIMAM OS v11.0 — DHEEBAN VOICE-FIRST LIVE OS (شخصية «ذيبان» الصوتية والذكية)
-      // Dual-Engine: Gemini Multimodal Live API (BidiGenerateContent WebSocket PCM 16k/24k)
-      // + Seamless Chrome Android / iPhone Safari SpeechRecognition & External Add-on Engine
+      // ZIMAM OS v11.2 — DHEEBAN CONVERSATIONAL VOICE OS (ذيبان التفاعلي الحي)
+      // - 100% Pure Gemini Thinking + Gemini Neural Voice (ZERO Device TTS, ZERO Memorized Scripts)
+      // - True Multi-Turn Conversational Agentic Loop (RAM-only chat; Persistent Action Ledger only)
+      // - Strict 5-Second Auto-Sleep Mic (Never Locks Mic) + Word-Synced Live Captions
+      // - 12 Real ERP / GPS / Media-Photo / Custom Google Sheets Tools
       // ============================================================================
       const DHEEBAN_TOOLS = [
         {
-          name: 'explain_zimam_capabilities',
-          description: 'شرح قدرات ومزايا منظومة شركة زمام للنقليات والخدمات اللوجستية باختصار بلهجة سعودية بيضاء.',
-          parameters: { type: 'OBJECT', properties: { topic: { type: 'STRING', description: 'القسم المطلوب شرحه أو عام' } } }
+          name: 'query_today_and_live_metrics',
+          description: 'استعلام حي عن أرقام اليوم والإجمالي: عدد ردود اليوم، أطنان اليوم، إيرادات اليوم، صافي الربح الحي، الشاحنات، السندات غير المفوترة، وأفضل وأسوأ شاحنة.',
+          parameters: { type: 'OBJECT', properties: { focus: { type: 'STRING', description: 'today | profit | fleet | all' } } }
         },
         {
-          name: 'navigate_or_show_section',
-          description: 'فتح وعرض أي قسم من أقسام المنظومة (الأرباح، السندات، الفواتير، الديزل، التتبع، الصيانة، الرواتب، الإعدادات).',
+          name: 'inspect_gps_and_fleet_anomalies',
+          description: 'فحص شامل لكل الشاحنات في الـ GPS والتتبع للتحقق هل فيه سائق مخطي أو مضيع المكان أو منحرف عن المسار أو عنده مشوار جانبي أو عجز ديزل أو تأخير تنزيل.',
+          parameters: { type: 'OBJECT', properties: { plateOrDriver: { type: 'STRING', description: 'لوحة أو اسم سائق محدد أو فارغ لفحص كل الأسطول' } } }
+        },
+        {
+          name: 'search_entity_or_document_image',
+          description: 'البحث الحقيقي داخل سجلات الموقع وإحضار صورة مخزّنة أو بيان أو معلومة عن شخص (سائق/موظف/عميل) أو سيارة أو سند ميزان أو فاتورة.',
           parameters: {
             type: 'OBJECT',
             properties: {
-              section: { type: 'STRING', description: 'profits | trips | invoices | diesel | telematics | maintenance | payroll | settings | classic' },
-              openDetailedBoard: { type: 'BOOLEAN', description: 'فتح شاشة الجداول التفصيلية مباشرة' }
+              query: { type: 'STRING', description: 'اسم الشخص أو رقم السيارة أو رقم السند أو الفاتورة أو كلمة بحث' },
+              wantImage: { type: 'BOOLEAN', description: 'true إذا طلب المستخدم عرض صورة مستند أو سند أو فاتورة' }
             },
-            required: ['section']
+            required: ['query']
           }
         },
         {
-          name: 'trigger_camera_or_upload',
-          description: 'فتح كاميرا الجوال أو نافذة رفع صور سندات الميزان أو فواتير الديزل والصيانة أو ملفات إكسل التتبع.',
-          parameters: { type: 'OBJECT', properties: { uploadType: { type: 'STRING', description: 'weighbridge | expense | telematics' } } }
+          name: 'open_multi_photo_or_file_uploader',
+          description: 'فتح نافذة رفع مجموعة صور أو لقطات شاشة أو سندات ميزان أو ملفات إكسل مباشرة داخل البرنامج.',
+          parameters: { type: 'OBJECT', properties: { uploadType: { type: 'STRING', description: 'photos | screenshot | excel | weighbridge' } } }
+        },
+        {
+          name: 'create_custom_google_sheet_page',
+          description: 'إنشاء صفحة / ورقة مخصصة جديدة داخل ملف Google Sheets المربوط بالموقع (وربطها وحفظها في الموقع أيضاً) وإبلاغ المستخدم باسم الصفحة ومكانها الدقيق.',
+          parameters: {
+            type: 'OBJECT',
+            properties: {
+              sheetName: { type: 'STRING', description: 'اسم الصفحة / التبويب الجديد المطلوب إنشاؤه في جوجل شيت' },
+              dataSource: { type: 'STRING', description: 'trips_today | all_trips | client_balances | fleet_viability | gps_alerts | diesel_summary | driver_advances | expenses | custom' },
+              headers: { type: 'ARRAY', items: { type: 'STRING' }, description: 'عناوين الأعمدة إن كانت مخصصة' },
+              rows: { type: 'ARRAY', items: { type: 'ARRAY', items: { type: 'STRING' } }, description: 'صفوف البيانات المخصصة إن وجدت' },
+              notes: { type: 'STRING', description: 'وصف موجز لغرض الصفحة' }
+            },
+            required: ['sheetName']
+          }
+        },
+        {
+          name: 'get_action_history_memory',
+          description: 'استرجاع سجل الإجراءات والصفحات التي نفّذها ذيبان سابقاً ومكان حفظها (بدون حفظ المحادثات).',
+          parameters: { type: 'OBJECT', properties: { filter: { type: 'STRING', description: 'كلمة بحث اختيارية في الإجراءات السابقة' } } }
         },
         {
           name: 'update_trips_by_voice',
-          description: 'تعديل بيانات سندات الرحلات بالصوت (تعديل سعر الطن، تحديد وجهة التنزيل، اعتماد المراجعة البشرية، حذف آخر سند، أو تصفير الدفعة).',
+          description: 'تعديل بيانات سندات الرحلات (سعر الطن، وجهة التنزيل، اعتماد المراجعة البشرية، حذف آخر سند، أو تصفير الدفعة).',
           parameters: {
             type: 'OBJECT',
             properties: {
               action: { type: 'STRING', description: 'set_price_or_dest | approve_all | delete_last | clear_batch' },
-              unitPrice: { type: 'NUMBER', description: 'سعر الطن الجديد بالريال غير شامل الضريبة' },
+              unitPrice: { type: 'NUMBER', description: 'سعر الطن بالريال غير شامل الضريبة' },
               destination: { type: 'STRING', description: 'وجهة التنزيل مثل عنيزة أو المدينة المنورة أو حائل' },
               clientName: { type: 'STRING', description: 'اسم العميل لتصفية التعديل أو فارغ للكل' }
             },
@@ -16224,52 +16335,64 @@ function doPost(e){
         },
         {
           name: 'add_expense_or_diesel_by_voice',
-          description: 'تسجيل عملية صيانة أو قطع غيار أو كفرات أو ديزل على سيارة محددة مع ترحيل القيد المحاسبي المزدوج فوراً.',
+          description: 'تسجيل عملية صيانة أو قطع غيار أو كفرات أو ديزل على سيارة محددة مع ترحيل القيد المحاسبي المزدوج المتوازن فوراً.',
           parameters: {
             type: 'OBJECT',
             properties: {
               recordType: { type: 'STRING', description: 'expense | diesel' },
-              plate: { type: 'STRING', description: 'رقم أو لوحة الشاحنة مثل 8247' },
+              plate: { type: 'STRING', description: 'رقم أو لوحة الشاحنة' },
               amountSar: { type: 'NUMBER', description: 'المبلغ بالريال السعودي' },
-              liters: { type: 'NUMBER', description: 'كمية الديزل باللتر إن ذُكرت' },
+              liters: { type: 'NUMBER', description: 'كمية الديزل باللتر' },
               vendor: { type: 'STRING', description: 'اسم المورد أو المحطة' },
-              description: { type: 'STRING', description: 'بيان العملية مثل تغيير كفرين أو غيار زيت' },
-              driverName: { type: 'STRING', description: 'اسم السائق إن ذُكر' }
+              description: { type: 'STRING', description: 'بيان العملية' },
+              driverName: { type: 'STRING', description: 'اسم السائق' }
             },
             required: ['recordType']
           }
         },
         {
           name: 'generate_client_invoice',
-          description: 'تجميع وإصدار فاتورة ضريبية رسمية ZATCA بالباركود لعميل محدد وعرضها جاهزة للطباعة أو إرسال واتساب.',
+          description: 'تجميع وإصدار فاتورة ضريبية رسمية ZATCA بالباركود لعميل محدد.',
+          parameters: { type: 'OBJECT', properties: { clientName: { type: 'STRING', description: 'اسم العميل أو فارغ لأول عميل غير مفوتر' } } }
+        },
+        {
+          name: 'navigate_or_show_section',
+          description: 'فتح أي قسم أو شاشة داخل البرنامج دون الخروج منه.',
           parameters: {
             type: 'OBJECT',
             properties: {
-              clientName: { type: 'STRING', description: 'اسم العميل المطلوب إصدار فاتورته أو فارغ لأول عميل غير مفوتر' }
-            }
+              section: { type: 'STRING', description: 'profits | trips | scan | invoices | diesel | telematics | maintenance | payroll | settings | classic' },
+              openDetailedBoard: { type: 'BOOLEAN', description: 'true لفتح الشاشة التفصيلية الكاملة' }
+            },
+            required: ['section']
           }
         },
         {
-          name: 'get_financial_and_fleet_summary',
-          description: 'قراءة الأرقام الحية للشركة: صافي الربح، الإيرادات، إجمالي الأطنان، أفضل وأسوأ شاحنة، وحالة الديزل والتتبع والرواتب.',
-          parameters: { type: 'OBJECT', properties: { focus: { type: 'STRING', description: 'all | profit | fleet | diesel | payroll' } } }
-        },
-        {
           name: 'export_or_share_action',
-          description: 'تنفيذ إجراء التصدير أو المشاركة على النتيجة (تنزيل إكسل، طباعة PDF، إرسال واتساب، أو التبديل لشركة أخرى).',
+          description: 'تنفيذ التصدير أو المشاركة (إكسل، طباعة PDF، واتساب، أو التبديل لشركة أخرى).',
           parameters: {
             type: 'OBJECT',
             properties: {
               actionType: { type: 'STRING', description: 'excel | pdf | whatsapp | switch_company' },
-              targetCompany: { type: 'STRING', description: 'اسم أو رقم الشركة عند طلب التبديل' }
+              targetCompany: { type: 'STRING', description: 'اسم أو كود الشركة عند التبديل' }
             },
             required: ['actionType']
           }
+        },
+        {
+          name: 'explain_zimam_capabilities',
+          description: 'شرح مختصر لقدرات منظومة شركة زمام فقط إذا سأل المستخدم عنها.',
+          parameters: { type: 'OBJECT', properties: { topic: { type: 'STRING', description: 'الموضوع' } } }
         }
       ];
 
       const DHEEBAN_VOICE_PREF_KEY = 'zimam_dheeban_gemini_voice';
       const DHEEBAN_MODE_PREF_KEY = 'zimam_dheeban_engine_mode';
+      const DHEEBAN_AUTO_SLEEP_MS = 5000; // Strict 5-second silence auto-sleep (never holds mic!)
+      const DHEEBAN_AFTER_SPEECH_PAUSE_MS = 1450;
+
+      // RAM-ONLY Ephemeral Session Chat History (NEVER persisted to localStorage/IndexedDB!)
+      const dheebanSessionHistory = [];
       let dheebanAudioCtx = null;
       let dheebanCurrentHtmlAudio = null;
       let dheebanCurrentBlobUrl = '';
@@ -16277,8 +16400,13 @@ function doPost(e){
       let dheebanMicStream = null;
       let dheebanMicProcessor = null;
       let dheebanMediaRecorder = null;
+      let dheebanInterimStt = null;
+      let dheebanInterimTextBuf = '';
       let dheebanVadRaf = 0;
+      let dheebanCaptionSyncRaf = 0;
+      let dheebanSilenceCountdownTimer = null;
       let dheebanIsListening = false;
+      let dheebanLastTurnWasVoice = false;
       let dheebanHasGreeted = false;
       let dheebanLastWhatsAppText = '';
       let dheebanNextPlayTime = 0;
@@ -16297,17 +16425,65 @@ function doPost(e){
         return Boolean(hasExternalBrowserAddon() || getConfiguredRelayUrl() || getActiveGeminiKey());
       }
 
+      function recordDheebanAction(actionType, title, locationNote, meta = {}) {
+        db.dheebanActionLog = Array.isArray(db.dheebanActionLog) ? db.dheebanActionLog : [];
+        const rec = {
+          id: 'ACT-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5),
+          date: nowDate(),
+          time: new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }),
+          updatedAt: new Date().toISOString(),
+          actionType: String(actionType || 'action'),
+          title: String(title || '').trim(),
+          locationNote: String(locationNote || '').trim(),
+          meta
+        };
+        db.dheebanActionLog.unshift(rec);
+        if (db.dheebanActionLog.length > 200) db.dheebanActionLog.length = 200;
+        saveDB();
+        return rec;
+      }
+
+      function highlightDheebanAppIcon(modKey) {
+        document.querySelectorAll('.dheeban-app-icon-btn').forEach((btn) => {
+          btn.classList.toggle('is-active', Boolean(modKey && btn.dataset?.dheebanMod === modKey));
+        });
+      }
+
+      function updateSilenceCountdownUI(visible, pct = 100, secsLeft = 5) {
+        const wrap = document.getElementById('dheeban-silence-wrap');
+        const bar = document.getElementById('dheeban-silence-bar');
+        if (wrap) wrap.classList.toggle('hidden', !visible);
+        if (bar) {
+          bar.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+          bar.style.background = secsLeft <= 2 ? '#D97706' : '#059669';
+        }
+      }
+
       function setDheebanVisualState(state, badgeText) {
         const wrap = document.getElementById('dheeban-emblem-wrap');
         const badge = document.getElementById('dheeban-state-badge');
         const micBtn = document.getElementById('btn-dheeban-mic');
-        if (wrap) wrap.setAttribute('data-dheeban-state', state || 'idle');
-        if (badge && badgeText) badge.textContent = badgeText;
+        const eqBars = document.getElementById('dheeban-speaking-bars');
+        const st = state || 'idle';
+        if (wrap) wrap.setAttribute('data-dheeban-state', st);
+        if (eqBars) {
+          eqBars.classList.toggle('hidden', st !== 'speaking');
+          eqBars.classList.toggle('is-speaking', st === 'speaking');
+        }
+        if (st !== 'listening') updateSilenceCountdownUI(false, 0, 0);
+        if (badge) {
+          badge.textContent = badgeText || (
+            st === 'speaking' ? '🔊 ذيبان يتكلم الآن...'
+              : st === 'listening' ? '🎙️ أسمعك الآن — تكلّم (يسكت تلقائياً بعد 5 ثوانٍ صمت)'
+                : st === 'thinking' ? '⏳ ثواني أشيّك لك...'
+                  : '⏸️ ذيبان ساكت وينتظرك — اضغط الأيقونة وناده'
+          );
+          badge.style.borderColor = st === 'speaking' ? '#B48A2C' : st === 'listening' ? '#059669' : st === 'thinking' ? '#0284C7' : '';
+        }
         if (micBtn) {
-          micBtn.textContent = state === 'listening' ? '⏹️' : '🎙️';
-          micBtn.style.background = state === 'listening'
-            ? 'linear-gradient(135deg, #10B981 0%, #059669 100%)'
-            : 'linear-gradient(135deg, #D4AF37 0%, #B8860B 100%)';
+          micBtn.textContent = st === 'listening' ? '⏹️' : st === 'speaking' ? '🔇' : '🎙️';
+          micBtn.style.background = st === 'listening' ? '#059669' : st === 'speaking' ? '#B48A2C' : '#0F172A';
+          micBtn.style.color = '#FFFFFF';
         }
       }
 
@@ -16327,6 +16503,17 @@ function doPost(e){
         if (tag && modelTag) tag.textContent = modelTag;
       }
 
+      function stopCaptionSyncLoop(finalPlainText = '') {
+        if (dheebanCaptionSyncRaf && typeof cancelAnimationFrame === 'function') {
+          cancelAnimationFrame(dheebanCaptionSyncRaf);
+          dheebanCaptionSyncRaf = 0;
+        }
+        if (finalPlainText) {
+          const aEl = document.getElementById('dheeban-agent-transcript');
+          if (aEl) aEl.textContent = finalPlainText;
+        }
+      }
+
       function updateDheebanCaption(userTxt, agentTxt) {
         const uEl = document.getElementById('dheeban-user-transcript');
         const aEl = document.getElementById('dheeban-agent-transcript');
@@ -16334,17 +16521,54 @@ function doPost(e){
           uEl.textContent = userTxt ? `🎙️ أنت: ${userTxt}` : '';
           uEl.classList.toggle('hidden', !userTxt);
         }
-        if (aEl && agentTxt) {
+        if (aEl && agentTxt !== null && agentTxt !== undefined && agentTxt !== '') {
+          stopCaptionSyncLoop();
           aEl.textContent = agentTxt;
         }
       }
 
+      // Word-by-word real-time caption synchronization with Gemini audio playback!
+      function startSyncedWordHighlight(text, getProgressRatioFn) {
+        stopCaptionSyncLoop();
+        const aEl = document.getElementById('dheeban-agent-transcript');
+        const words = String(text || '').trim().split(/\s+/).filter(Boolean);
+        if (!aEl || words.length <= 1 || typeof requestAnimationFrame !== 'function') {
+          if (aEl && text) aEl.textContent = text;
+          return;
+        }
+        let lastIdx = -1;
+        const renderAt = (idx) => {
+          aEl.innerHTML = words.map((w, i) => (
+            i === idx ? `<span class="dheeban-word-active">${esc(w)}</span>`
+              : i < idx ? `<span>${esc(w)}</span>`
+                : `<span style="opacity:0.52;">${esc(w)}</span>`
+          )).join(' ');
+        };
+        const tick = () => {
+          const ratio = Number(getProgressRatioFn());
+          if (!Number.isFinite(ratio) || ratio < 0) {
+            aEl.textContent = text;
+            dheebanCaptionSyncRaf = 0;
+            return;
+          }
+          const idx = Math.min(words.length - 1, Math.floor(Math.max(0, Math.min(0.999, ratio)) * words.length));
+          if (idx !== lastIdx) {
+            lastIdx = idx;
+            renderAt(idx);
+          }
+          if (ratio >= 1) {
+            aEl.textContent = text;
+            dheebanCaptionSyncRaf = 0;
+            return;
+          }
+          dheebanCaptionSyncRaf = requestAnimationFrame(tick);
+        };
+        renderAt(0);
+        dheebanCaptionSyncRaf = requestAnimationFrame(tick);
+      }
+
       function buildDheebanGreetingText() {
-        const compName = db?.profile?.name || db?.name || 'شركة زِمَام للنقليات والخدمات اللوجستية';
-        const mgrName = (db?.accessControl?.managerName && db.accessControl.managerName !== 'مدير الشركة')
-          ? db.accessControl.managerName
-          : `إدارة ${compName}`;
-        return `يا هلا والله بـ ${mgrName}.. معك ذيبان، ذراعك اليمين في النقليات والحسابات بصوت وتفكير جيميناي. آمرني، وش تبيني أنجز لك اليوم؟ تبي نصوّر بوالص جديدة، ولا نطلّع فاتورة عميل، ولا نشيّك على الديزل وصافي الشاحنات؟`;
+        return 'آمر، كيف أخدمك؟';
       }
 
       function syncDheebanHeaderIdentity() {
@@ -16356,17 +16580,15 @@ function doPost(e){
         const hasExt = hasExternalBrowserAddon() || Boolean(getConfiguredRelayUrl());
         const hasKey = Boolean(getActiveGeminiKey());
         const vName = getDheebanVoiceName();
-        if (connDot) connDot.className = `inline-block w-2 h-2 rounded-full ${(hasExt || hasKey) ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`;
+        if (connDot) connDot.className = `inline-block w-2 h-2 rounded-full ${(hasExt || hasKey) ? 'bg-emerald-500' : 'bg-amber-500'}`;
         if (connLbl) {
           connLbl.textContent = hasExt
-            ? `متصل بصوت وتفكير Gemini (${vName}) عبر الإضافة الخارجية`
+            ? `متصل بصوت وتفكير Gemini (${vName}) وجوجل شيت`
             : hasKey
-              ? `متصل بصوت وتفكير Gemini API (${vName})`
-              : 'اضغط «🔌 الربط» لتفعيل صوت وتفكير Gemini API الأصيل';
+              ? `متصل بصوت وتفكير Gemini (${vName})`
+              : 'اضغط «🔌 الربط» لتفعيل صوت وتفكير Gemini';
         }
-        if (cfgBtn) {
-          cfgBtn.textContent = (hasExt || hasKey) ? `🎙️ صوت ${vName}` : '🔌 تفعيل صوت Gemini';
-        }
+        if (cfgBtn) cfgBtn.textContent = (hasExt || hasKey) ? `🎙️ ${vName}` : '🔌 الربط';
         if (!dheebanHasGreeted) {
           const aEl = document.getElementById('dheeban-agent-transcript');
           if (aEl) aEl.textContent = buildDheebanGreetingText();
@@ -16393,6 +16615,7 @@ function doPost(e){
       }
 
       function bargeInStopDheebanAudio() {
+        stopCaptionSyncLoop();
         try {
           if (dheebanCurrentHtmlAudio) {
             try { dheebanCurrentHtmlAudio.pause(); dheebanCurrentHtmlAudio.src = ''; } catch (_) {}
@@ -16410,7 +16633,7 @@ function doPost(e){
         } catch (_) {}
       }
 
-      // Wrap raw 16-bit signed mono PCM (24kHz from Gemini TTS) into a genuine RIFF WAV Blob so iPhone Safari & Android play loud & clear even with silent switch!
+      // Wrap 24kHz 16-bit mono PCM from Gemini Neural TTS into genuine RIFF WAV Blob
       function pcm16Base64ToWavBlob(b64Data, sampleRate = 24000) {
         const bin = atob(String(b64Data || '').replace(/^data:[\w/+.;=-]+;base64,/, ''));
         const pcmLen = bin.length - (bin.length % 2);
@@ -16422,8 +16645,8 @@ function doPost(e){
         writeStr(8, 'WAVE');
         writeStr(12, 'fmt ');
         view.setUint32(16, 16, true);
-        view.setUint16(20, 1, true); // PCM = 1
-        view.setUint16(22, 1, true); // Mono = 1
+        view.setUint16(20, 1, true);
+        view.setUint16(22, 1, true);
         view.setUint32(24, sampleRate, true);
         view.setUint32(28, sampleRate * 2, true);
         view.setUint16(32, 2, true);
@@ -16435,7 +16658,19 @@ function doPost(e){
         return new Blob([wavBuf], { type: 'audio/wav' });
       }
 
-      async function playGeminiAudioBase64(b64Data, mimeType = 'audio/L16;codec=pcm;rate=24000') {
+      function onDheebanSpeechCompleted(spokenText) {
+        stopCaptionSyncLoop(spokenText);
+        highlightDheebanAppIcon('');
+        if (dheebanLastTurnWasVoice && isDheebanGeminiConnected()) {
+          // Open a single attentive 5-second follow-up window; auto-sleeps permanently after 5s silence!
+          dheebanIsListening = true;
+          startGeminiThinkingAudioCapture(true);
+        } else {
+          setDheebanVisualState('idle', '⏸️ ذيبان ساكت وينتظرك — اضغط الأيقونة وناده');
+        }
+      }
+
+      async function playGeminiAudioBase64(b64Data, mimeType = 'audio/L16;codec=pcm;rate=24000', captionText = '') {
         if (!b64Data) return false;
         bargeInStopDheebanAudio();
         const rateMatch = String(mimeType || '').match(/rate=(\d+)/i);
@@ -16451,22 +16686,30 @@ function doPost(e){
             const aud = new Audio(url);
             aud.playsInline = true;
             dheebanCurrentHtmlAudio = aud;
-            setDheebanVisualState('speaking', `🔊 ذيبان يتحدث بصوت Gemini (${getDheebanVoiceName()})...`);
+            setDheebanVisualState('speaking', `🔊 ذيبان يتكلم الآن (${getDheebanVoiceName()})...`);
+            if (captionText) {
+              startSyncedWordHighlight(captionText, () => {
+                if (!dheebanCurrentHtmlAudio || dheebanCurrentHtmlAudio !== aud || aud.ended) return 1;
+                if (!aud.duration || !Number.isFinite(aud.duration)) return 0.05;
+                return aud.currentTime / aud.duration;
+              });
+            }
             aud.onended = () => {
               if (dheebanCurrentBlobUrl === url) {
                 try { URL.revokeObjectURL(url); } catch (_) {}
                 dheebanCurrentBlobUrl = '';
               }
-              setDheebanVisualState(dheebanIsListening ? 'listening' : 'idle', dheebanIsListening ? '🎙️ أسمعك طال عمرك...' : '🐺 ذيبان جاهز عبر Gemini API');
+              if (dheebanCurrentHtmlAudio === aud) dheebanCurrentHtmlAudio = null;
+              onDheebanSpeechCompleted(captionText);
             };
             aud.onerror = () => {
-              playPcm24kBase64Chunk(b64Data, sampleRate);
+              playPcm24kBase64Chunk(b64Data, sampleRate, captionText);
             };
             await aud.play();
             return true;
           }
         } catch (_) {}
-        playPcm24kBase64Chunk(b64Data, sampleRate);
+        playPcm24kBase64Chunk(b64Data, sampleRate, captionText);
         return true;
       }
 
@@ -16514,32 +16757,32 @@ function doPost(e){
         return catalog;
       }
 
-      // 100% Pure Gemini Neural Voice Synthesis — ZERO Device Robotic speechSynthesis!
+      // 100% Pure Gemini Neural Voice Synthesis — ZERO Device Robotic Speech!
       async function speakWithGeminiApiAudio(text, preSynthesizedAudioB64 = '', preSynthesizedMime = '') {
         if (!text) return false;
         updateDheebanCaption(null, text);
-        if (dheebanLiveWs && dheebanLiveWs.readyState === 1) return true; // Live Bidi WebSocket streams voice chunks directly
+        if (dheebanLiveWs && dheebanLiveWs.readyState === 1) return true;
         if (preSynthesizedAudioB64) {
-          return playGeminiAudioBase64(preSynthesizedAudioB64, preSynthesizedMime || 'audio/L16;codec=pcm;rate=24000');
+          return playGeminiAudioBase64(preSynthesizedAudioB64, preSynthesizedMime || 'audio/L16;codec=pcm;rate=24000', text);
         }
         const voiceName = getDheebanVoiceName();
         const hasExt = hasExternalBrowserAddon() || Boolean(getConfiguredRelayUrl());
         const localKey = getActiveGeminiKey();
         if (!hasExt && !localKey) {
-          setDheebanVisualState('idle', '🔌 اضغط «تفعيل صوت Gemini» لسماع صوت ذيبان الحقيقي');
+          setDheebanVisualState('idle', '⏸️ ذيبان ساكت — اضغط «🔌 الربط» لتفعيل صوت Gemini');
           return false;
         }
-        setDheebanVisualState('thinking', `🎙️ جاري توليد صوت ذيبان من Gemini (${voiceName})...`);
+        setDheebanVisualState('thinking', `🎙️ يجهّز صوت ذيبان (${voiceName})...`);
         try {
           if (hasExt) {
             const extTts = await callExternalAiGateway({ action: 'dheeban_tts', text, voiceName }, 25000);
             if (extTts?.ok && extTts.audioBase64) {
-              return playGeminiAudioBase64(extTts.audioBase64, extTts.audioMimeType || 'audio/L16;codec=pcm;rate=24000');
+              return playGeminiAudioBase64(extTts.audioBase64, extTts.audioMimeType || 'audio/L16;codec=pcm;rate=24000', text);
             }
           }
           if (localKey) {
             const cat = await discoverGeminiVoiceAndThinkingCatalog(localKey);
-            const dirPrompt = `تحدث بصوت رجل سعودي تنفيذي فخم وواثق وودود وبلهجة سعودية بيضاء طبيعية وسلسة، واقرأ النص التالي فقط كما هو بدون أي إضافات:\n${text}`;
+            const dirPrompt = `تحدث بصوت رجل سعودي هادئ ومباشر وودود وبلهجة سعودية بيضاء طبيعية مقتضبة جداً، واقرأ النص التالي فقط كما هو بدون أي إضافات:\n${text}`;
             for (const ttsMdl of cat.ttsModels) {
               const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${ttsMdl}:generateContent`, {
                 method: 'POST',
@@ -16558,39 +16801,38 @@ function doPost(e){
                 const parts = j?.candidates?.[0]?.content?.parts || [];
                 const audPart = parts.find((p) => p?.inlineData?.data);
                 if (audPart) {
-                  return playGeminiAudioBase64(audPart.inlineData.data, audPart.inlineData.mimeType || 'audio/L16;codec=pcm;rate=24000');
+                  return playGeminiAudioBase64(audPart.inlineData.data, audPart.inlineData.mimeType || 'audio/L16;codec=pcm;rate=24000', text);
                 }
               }
             }
           }
         } catch (_) {}
-        setDheebanVisualState('idle', '🐺 ذيبان جاهز — راجع اتصال Gemini API للصوت');
+        setDheebanVisualState('idle', '⏸️ ذيبان ساكت وينتظرك — اضغط الأيقونة وناده');
         return false;
       }
 
-      function renderDheebanStageCard(title, metricsHtml, whatsAppSummaryText) {
+      function renderDheebanStageCard(title, bodyHtml, whatsAppSummaryText, extraActionsHtml = '') {
         const stage = document.getElementById('dheeban-result-stage');
-        const chips = document.getElementById('dheeban-quick-chips');
         dheebanLastWhatsAppText = whatsAppSummaryText || title;
-        if (chips) chips.classList.add('hidden');
         if (!stage) return;
         stage.classList.remove('hidden');
         stage.innerHTML = `
-          <div class="flex items-center justify-between gap-2 border-b pb-2" style="border-color:rgba(212,175,55,0.28);">
-            <strong class="text-xs sm:text-sm font-extrabold" style="color:#E5C158;">🐺 ${esc(title)}</strong>
-            <button type="button" data-dheeban-act="open_classic" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border" style="border-color:rgba(226,232,240,0.25);color:#CBD5E1;">📋 الجدول الكامل</button>
+          <div class="flex items-center justify-between gap-2 border-b pb-2 border-[var(--border)]">
+            <strong class="text-xs sm:text-sm font-extrabold text-[var(--foreground)]">🐺 ${esc(title)}</strong>
+            <div class="flex items-center gap-1.5">
+              ${extraActionsHtml}
+              <button type="button" data-dheeban-act="open_classic" class="text-[11px] font-bold px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--foreground)]">📋 فتح بالقسم</button>
+            </div>
           </div>
-          <div class="text-xs sm:text-sm space-y-2" style="color:#F8FAFC;">${metricsHtml}</div>
-          <div class="pt-2 border-t flex flex-wrap items-center gap-2" style="border-color:rgba(212,175,55,0.2);">
-            <span class="text-[11px] font-bold" style="color:#94A3B8;">وش تحب أسوي فيها الحين؟</span>
-            <button type="button" data-dheeban-act="whatsapp" class="px-3 py-1.5 rounded-xl text-xs font-extrabold text-white" style="background:#059669;">📲 أرسلها واتساب</button>
-            <button type="button" data-dheeban-act="excel" class="px-3 py-1.5 rounded-xl text-xs font-extrabold" style="background:#D4AF37;color:#08121B;">📊 نزّلها إكسل</button>
-            <button type="button" data-dheeban-act="pdf" class="px-3 py-1.5 rounded-xl text-xs font-extrabold border" style="background:#112233;border-color:rgba(212,175,55,0.45);color:#F8FAFC;">🖨️ اطبعها PDF</button>
-          </div>`;
+          <div class="text-xs sm:text-sm space-y-2 text-[var(--foreground)]">${bodyHtml}</div>`;
       }
 
       function computeLiveSnapshotForDheeban() {
+        const todayStr = nowDate();
         const trips = db.trips || [];
+        const todayTrips = trips.filter((t) => normalizeDdMmYyyy(t.loadingDate || t.date || '') === todayStr);
+        const todayTons = Number(todayTrips.reduce((s, t) => s + Number(t.netQty || 0), 0).toFixed(3));
+        const todayRev = Number(todayTrips.reduce((s, t) => s + Number(t.netRevenue || (Number(t.netQty || 0) * Number(t.unitPrice || 0)) || 0), 0).toFixed(2));
         const totalTons = Number(trips.reduce((s, t) => s + Number(t.netQty || 0), 0).toFixed(3));
         const revFromInv = (db.clientInvoices || []).reduce((s, iv) => s + Number(iv.cargoValueNet || 0), 0);
         const revFromUnbilled = trips.filter((t) => !t.lockedByInvoiceNo).reduce((s, t) => s + Number(t.netRevenue || (Number(t.netQty || 0) * Number(t.unitPrice || 0)) || 0), 0);
@@ -16598,15 +16840,22 @@ function doPost(e){
         const expJournal = (db.journalEntries || []).filter((j) => /^[56]/.test(String(j.accountCode || ''))).reduce((s, j) => s + Number(j.debit || 0) - Number(j.credit || 0), 0);
         const netProfit = Number((totalRev - expJournal).toFixed(2));
         const over45Count = trips.filter((t) => Number(t.grossWt || 0) >= 45).length;
+        const unbilledCount = trips.filter((t) => !t.lockedByInvoiceNo).length;
         const via = typeof computePerTruckViabilityLocal === 'function' ? computePerTruckViabilityLocal() : [];
         const sortedVia = [...via].sort((a, b) => Number(b.net || 0) - Number(a.net || 0));
         const bestTruck = sortedVia[0] || null;
         const worstTruck = sortedVia.length > 1 ? sortedVia[sortedVia.length - 1] : null;
         const fuelAlerts = (db.gpsFuelLogs || []).filter((g) => g.riskLevel === 'theft_alert').length;
         return {
+          todayDate: todayStr,
           companyName: db.profile?.name || db.name,
           trucksCount: (db.trucks || []).length,
+          driversCount: (db.drivers || []).length,
+          todayTripsCount: todayTrips.length,
+          todayTons,
+          todayRev,
           tripsCount: trips.length,
+          unbilledCount,
           totalTons,
           totalRev,
           totalExpenses: Number(expJournal.toFixed(2)),
@@ -16614,23 +16863,322 @@ function doPost(e){
           over45Count,
           invoicesCount: (db.clientInvoices || []).length,
           fuelAlerts,
+          customSheetsCount: (db.customSheets || []).length,
+          actionsCount: (db.dheebanActionLog || []).length,
           bestTruck,
           worstTruck
         };
       }
 
+      function buildCustomSheetDataset(dataSource, customHeaders, customRows) {
+        const src = String(dataSource || 'all_trips').toLowerCase();
+        const todayStr = nowDate();
+        if (src === 'custom' && Array.isArray(customHeaders) && customHeaders.length) {
+          return { headers: customHeaders.map(String), rows: Array.isArray(customRows) ? customRows : [] };
+        }
+        if (src === 'trips_today') {
+          const rows = (db.trips || [])
+            .filter((t) => normalizeDdMmYyyy(t.loadingDate || t.date || '') === todayStr)
+            .map((t) => [t.docNo || '-', t.client || '-', t.plateNo || t.plate || '-', t.driver || '-', Number(t.netQty || 0), t.dest || '-', Number(t.grossAmount || 0)]);
+          return { headers: ['رقم السند', 'العميل', 'السيارة', 'السائق', 'الوزن الصافي', 'الوجهة', 'الإجمالي بالضريبة'], rows };
+        }
+        if (src === 'gps_alerts') {
+          const rows = (db.gpsFuelLogs || []).map((g) => [g.timestamp || todayStr, g.plate || '-', g.driver || '-', Number(g.distanceKm || 0), Number(g.excessLiters || 0), Number(g.lossSar || 0), g.verdictAr || g.riskLevel || '-']);
+          return { headers: ['الوقت', 'السيارة', 'السائق', 'المسافة كم', 'عجز الوقود لتر', 'الخسارة ر.س', 'الحالة والتنبيه'], rows };
+        }
+        if (src === 'fleet_viability') {
+          const via = typeof computePerTruckViabilityLocal === 'function' ? computePerTruckViabilityLocal() : [];
+          const rows = via.map((v) => [v.plate || '-', v.driver || '-', Number(v.trips || 0), Number(v.rev || 0), Number(v.diesel || 0), Number(v.maint || 0), Number(v.net || 0)]);
+          return { headers: ['السيارة', 'السائق', 'الردود', 'الإيرادات', 'الديزل', 'الصيانة', 'صافي الربح'], rows };
+        }
+        if (src === 'client_balances') {
+          const rows = (db.clientInvoices || []).map((iv) => [iv.invoiceNo, iv.date, iv.clientName, Number(iv.totalWithVat || 0), Number(iv.paidAmount || 0), Number(iv.remainingBalance || 0), iv.paymentStatus || '-']);
+          return { headers: ['رقم الفاتورة', 'التاريخ', 'العميل', 'الإجمالي', 'المدفوع', 'المتبقي', 'الحالة'], rows };
+        }
+        if (src === 'diesel_summary') {
+          const rows = (db.dieselPayments || []).map((d) => [d.date, d.truckCode || '-', d.driverName || '-', Number(d.liters || 0), Number(d.amountSar || 0), d.station || '-']);
+          return { headers: ['التاريخ', 'السيارة', 'السائق', 'اللترات', 'المبلغ ر.س', 'المحطة'], rows };
+        }
+        if (src === 'driver_advances') {
+          const rows = (db.driverAdvances || []).map((a) => [a.date || '-', a.voucherNo || '-', a.driverName || '-', Number(a.amount || 0), a.reason || '-']);
+          return { headers: ['التاريخ', 'السند', 'السائق', 'المبلغ', 'البيان'], rows };
+        }
+        if (src === 'expenses') {
+          const rows = (db.invoices || []).map((x) => [x.date || '-', x.truck || '-', x.vendor || '-', x.desc || '-', Number(x.total || 0)]);
+          return { headers: ['التاريخ', 'السيارة', 'المورد', 'البيان', 'الإجمالي'], rows };
+        }
+        const rows = (db.trips || []).map((t) => [t.docNo || '-', t.loadingDate || t.date || '-', t.client || '-', t.plateNo || t.plate || '-', t.driver || '-', Number(t.netQty || 0), t.dest || '-', Number(t.grossAmount || 0)]);
+        return { headers: ['رقم السند', 'التاريخ', 'العميل', 'السيارة', 'السائق', 'الصافي (طن)', 'الوجهة', 'الإجمالي'], rows };
+      }
+
       async function executeDheebanToolCall(toolName, rawArgs = {}) {
         const args = rawArgs && typeof rawArgs === 'object' ? rawArgs : {};
 
-        if (toolName === 'explain_zimam_capabilities') {
-          const reply = 'أبشر طال عمرك.. أنا ذيبان في منظومة شركة زِمَام، أقرأ لك سندات الميزان والأسمنت دفعة وحدة مع معادلة الـ 45 طن، وأطلّع فواتير ضريبية ZATCA بالباركود وكشوف عملاء، وأراقب الديزل وتتبّع الشاحنات والمشاوير الجانبية، وأسجّل الصيانة والكفرات والرواتب والرسوم السنوية، وأصدّر لك مصنف الإكسل الشامل بضغطة زر. آمرني وش نبدأ فيه؟';
+        if (toolName === 'query_today_and_live_metrics' || toolName === 'get_financial_and_fleet_summary') {
+          highlightDheebanAppIcon(args.focus === 'fleet' ? 'fleet' : 'invoicing');
+          const s = computeLiveSnapshotForDheeban();
+          const isTodayOnly = args.focus === 'today';
+          const shortReply = isTodayOnly
+            ? (s.todayTripsCount > 0
+              ? `اليوم عندك ${s.todayTripsCount} رد بإجمالي ${qtyFmt(s.todayTons)} طن.`
+              : `اليوم ما تسجّل ردود جديدة بعد، وإجمالي الردود المسجلة ${s.tripsCount} رد.`)
+            : `عندك ${s.tripsCount} رد بإجمالي ${qtyFmt(s.totalTons)} طن، اليوم منها ${s.todayTripsCount}، وصافي الربح الحي ${money(s.netProfit)} ريال.`;
           renderDheebanStageCard(
-            'قدرات منظومة شركة زِمَام للنقليات والخدمات اللوجستية',
+            isTodayOnly ? `ملخص اليوم (${s.todayDate})` : `الملخص الحي — ${s.companyName}`,
+            `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              <div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]">ردود اليوم<strong class="block text-base font-mono num text-emerald-600">${s.todayTripsCount}</strong></div>
+              <div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]">إجمالي الردود (${qtyFmt(s.totalTons)} طن)<strong class="block text-base font-mono num">${s.tripsCount}</strong></div>
+              <div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]">الإيرادات<strong class="block text-base font-mono num" style="color:#B48A2C;">${money(s.totalRev)}</strong></div>
+              <div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]">صافي الربح الحي<strong class="block text-base font-mono num ${s.netProfit >= 0 ? 'text-emerald-600' : 'text-red-600'}">${money(s.netProfit)} ر.س</strong></div>
+            </div>`,
+            `📊 ${s.companyName}\nردود اليوم: ${s.todayTripsCount} | الإجمالي: ${s.tripsCount} (${qtyFmt(s.totalTons)} طن)\nصافي الربح الحي: ${money(s.netProfit)} ر.س`
+          );
+          return { ok: true, snapshot: s, spokenReply: shortReply };
+        }
+
+        if (toolName === 'inspect_gps_and_fleet_anomalies') {
+          highlightDheebanAppIcon('field');
+          setDheebanVisualState('thinking', '🛰️ اصبر لي ثواني أشيّك على كل الشاحنات بالـ GPS...');
+          const filterQ = String(args.plateOrDriver || '').trim();
+          const anomalies = [];
+          const trucks = (db.trucks || []).filter((t) => !filterQ || String(t.plateNo || t.code || '').includes(filterQ) || String(t.driverName || '').includes(filterQ));
+          const gpsLogs = (db.gpsFuelLogs || []).filter((g) => !filterQ || String(g.plate || '').includes(filterQ) || String(g.driver || '').includes(filterQ));
+          const attLogs = (db.attendanceLogs || []).filter((a) => !a.verified && (!filterQ || String(a.personName || '').includes(filterQ)));
+
+          gpsLogs.forEach((g) => {
+            if (g.riskLevel === 'theft_alert' || Number(g.excessLiters || 0) >= 20 || Number(g.stationaryDropLiters || 0) >= 20) {
+              anomalies.push({ plate: g.plate || '-', driver: g.driver || '-', issue: `عجز/هبوط ديزل (${g.excessLiters || g.stationaryDropLiters} لتر)`, coords: g.coords || '-' });
+            }
+            if (g.sideTripAlert || /مشوار جانبي|انحراف|غير مفوتر/.test(String(g.verdictAr || ''))) {
+              anomalies.push({ plate: g.plate || '-', driver: g.driver || '-', issue: g.sideTripAlert || g.verdictAr, coords: g.coords || '-' });
+            }
+          });
+          attLogs.forEach((a) => {
+            anomalies.push({ plate: a.siteName || 'موقع', driver: a.personName || '-', issue: `تحضير خارج النطاق (${a.distanceMeters || '?'} متر عن الموقع)`, coords: a.coords || '-' });
+          });
+          (db.trips || []).filter((t) => !t.delivered && (!t.dest || t.dest === 'غير محدد')).slice(0, 5).forEach((t) => {
+            if (!filterQ || String(t.plateNo || t.plate || '').includes(filterQ) || String(t.driver || '').includes(filterQ)) {
+              anomalies.push({ plate: t.plateNo || t.plate || '-', driver: t.driver || '-', issue: `شحنة بدون وجهة تنزيل محددة (سند ${t.docNo})`, coords: '-' });
+            }
+          });
+
+          const totalChecked = Math.max(trucks.length, gpsLogs.length);
+          const hasStsData = gpsLogs.length > 0 || Boolean(db.telematicsConfig?.apiKey);
+          const rowsHtml = anomalies.length
+            ? anomalies.map((a) => `<div class="p-2.5 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 flex flex-wrap justify-between gap-2">
+                <div><strong>🚛 ${esc(a.plate)}</strong> — ${esc(a.driver)}<div class="text-xs text-amber-800 dark:text-amber-300 font-bold">⚠️ ${esc(a.issue)}</div></div>
+                ${a.coords && a.coords !== '-' ? `<a href="https://maps.google.com/?q=${encodeURIComponent(a.coords)}" target="_blank" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white text-xs font-bold self-center">📍 الخريطة</a>` : ''}
+              </div>`).join('')
+            : `<div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 font-bold">
+                ${totalChecked > 0 ? `✅ فحصت ${totalChecked} شاحنة وسجل — ما فيه أي انحراف مسار أو مخالفة GPS حالياً.` : '🛰️ ما فيه بيانات تتبع GPS مرفوعة بعد؛ ارفع ملف التتبع أو اربط STS في قسم الـ GPS.'}
+              </div>`;
+
+          renderDheebanStageCard(`فحص الـ GPS والمواقع (${totalChecked} شاحنة)`, rowsHtml, `🛰️ فحص GPS: ${anomalies.length} ملاحظة`);
+          recordDheebanAction('gps_audit', `فحص GPS لـ ${totalChecked} شاحنة (${anomalies.length} تنبيه)`, 'قسم الـ GPS والميدان');
+
+          const shortReply = anomalies.length
+            ? `شيّكت عليهم كلهم، لقيت ${anomalies.length} ملاحظة؛ أبرزها السيارة ${anomalies[0].plate} (${anomalies[0].driver}): ${anomalies[0].issue}.`
+            : totalChecked > 0
+              ? `شيّكت على ${totalChecked} شاحنة، أمورهم كلها سليمة وما أحد مضيّع.`
+              : 'ما فيه بيانات GPS مربوطة الحين، اربط التتبع أو ارفع ملف الإكسل وأشيّك عليهم فوراً.';
+          return { ok: true, checkedTrucks: totalChecked, hasStsData, anomaliesCount: anomalies.length, anomalies: anomalies.slice(0, 8), spokenReply: shortReply };
+        }
+
+        if (toolName === 'search_entity_or_document_image') {
+          highlightDheebanAppIcon(args.wantImage ? 'scan' : 'fleet');
+          const rawQ = toAsciiDigits(String(args.query || '').trim());
+          const q = rawQ.replace(/^(?:عن|السيارة|سيارة|الشاحنة|شاحنة|السائق|سائق|العميل|عميل|السند|سند|الفاتورة|فاتورة|الموظف|موظف|الشخص|شخص|رقم|صورة)\s+/gi, '')
+            .replace(/^(?:السيارة|سيارة|الشاحنة|شاحنة|السائق|سائق|العميل|عميل|السند|سند|الفاتورة|فاتورة|الموظف|موظف|رقم)\s+/gi, '')
+            .trim().toLowerCase();
+          const wantImg = Boolean(args.wantImage);
+          const matchStr = (v) => !q || toAsciiDigits(String(v || '')).toLowerCase().includes(q);
+
+          const matchedTrips = (db.trips || []).filter((t) =>
+            matchStr(t.docNo) || matchStr(t.plateNo) || matchStr(t.plate) || matchStr(t.driver) || matchStr(t.client) || matchStr(t.dest)
+          ).slice(0, 6);
+          const matchedDrivers = (db.drivers || []).filter((d) => matchStr(d.name) || matchStr(d.truckCode) || matchStr(d.iqama)).slice(0, 5);
+          const matchedEmployees = (db.employees || []).filter((e) => matchStr(e.name) || matchStr(e.role)).slice(0, 5);
+          const matchedTrucks = (db.trucks || []).filter((tr) => matchStr(tr.plateNo) || matchStr(tr.code) || matchStr(tr.driverName)).slice(0, 5);
+          const matchedInvs = (db.clientInvoices || []).filter((iv) => matchStr(iv.invoiceNo) || matchStr(iv.clientName)).slice(0, 5);
+          const matchedActions = (db.dheebanActionLog || []).filter((a) => matchStr(a.title) || matchStr(a.locationNote)).slice(0, 5);
+
+          // Gather real stored image references (from trips / camera logs / expenses)
+          const foundImages = [];
+          matchedTrips.forEach((t) => {
+            if (t.docUrl) foundImages.push({ label: `سند #${t.docNo} — ${t.plateNo || t.plate || ''} (${t.client || ''})`, ref: t.docUrl });
+            if (t.pairedReceiptUrl) foundImages.push({ label: `إيصال تنزيل #${t.docNo}`, ref: t.pairedReceiptUrl });
+          });
+          (db.cameraLogs || []).filter((c) => matchStr(c.plateDetected) || matchStr(c.cameraName) || matchStr(c.summary)).slice(0, 3).forEach((c) => {
+            if (c.imageRef || c.docUrl) foundImages.push({ label: `كاميرا ${c.cameraName || ''} — ${c.plateDetected || ''}`, ref: c.imageRef || c.docUrl });
+          });
+
+          const blocks = [];
+          if (foundImages.length) {
+            blocks.push(`<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${foundImages.slice(0, 4).map((im) => {
+              const src = resolveMediaSrcSync(im.ref);
+              return `<div class="rounded-xl border border-[var(--border)] overflow-hidden bg-[var(--secondary)]">
+                <img src="${esc(src)}" data-media-ref="${esc(im.ref)}" alt="${esc(im.label)}" class="w-full max-h-60 object-contain bg-black/5">
+                <div class="p-2 text-xs font-bold">${esc(im.label)}</div>
+              </div>`;
+            }).join('')}</div>`);
+          }
+          if (matchedDrivers.length) {
+            blocks.push(`<div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]"><strong>👨‍✈️ السائقون المطابقون:</strong> ${matchedDrivers.map((d) => `${esc(d.name)} (${esc(d.truckCode || '-')})`).join(' | ')}</div>`);
+          }
+          if (matchedEmployees.length) {
+            blocks.push(`<div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]"><strong>👤 الموظفون:</strong> ${matchedEmployees.map((e) => `${esc(e.name)} — ${esc(e.role || '')}`).join(' | ')}</div>`);
+          }
+          if (matchedTrucks.length) {
+            blocks.push(`<div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]"><strong>🚛 الشاحنات:</strong> ${matchedTrucks.map((tr) => `${esc(tr.plateNo || tr.code)} (السائق: ${esc(tr.driverName || '-')})`).join(' | ')}</div>`);
+          }
+          if (matchedTrips.length) {
+            blocks.push(`<div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1"><strong>📦 السندات والرحلات (${matchedTrips.length}):</strong>${matchedTrips.map((t) => `<div class="text-xs">• سند <b>${esc(t.docNo)}</b> | ${esc(t.client)} | ${esc(t.plateNo || t.plate)} | ${qtyFmt(t.netQty)} طن | ${esc(t.dest || '-')}</div>`).join('')}</div>`);
+          }
+          if (matchedInvs.length) {
+            blocks.push(`<div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1"><strong>🧾 الفواتير (${matchedInvs.length}):</strong>${matchedInvs.map((iv) => `<div class="text-xs">• <b>${esc(iv.invoiceNo)}</b> | ${esc(iv.clientName)} | ${money(iv.totalWithVat)} ر.س (${esc(iv.paymentStatus)})</div>`).join('')}</div>`);
+          }
+          if (matchedActions.length) {
+            blocks.push(`<div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] space-y-1"><strong>📜 إجراءات سابقة:</strong>${matchedActions.map((a) => `<div class="text-xs">• ${esc(a.title)} — <i>${esc(a.locationNote)}</i></div>`).join('')}</div>`);
+          }
+
+          const totalHits = matchedTrips.length + matchedDrivers.length + matchedEmployees.length + matchedTrucks.length + matchedInvs.length + foundImages.length + matchedActions.length;
+          renderDheebanStageCard(
+            `نتيجة البحث: ${args.query || 'الكل'}`,
+            blocks.length ? blocks.join('') : '<div class="text-xs text-[var(--muted-foreground)]">ما لقيت سجل مطابق لهذا البحث حالياً.</div>',
+            `نتيجة البحث عن ${args.query}: ${totalHits} سجل`
+          );
+
+          const shortReply = totalHits > 0
+            ? (wantImg && foundImages.length
+              ? `طلعت لك الصورة قدامك الحين: ${foundImages[0].label}.`
+              : `لقيت لك ${totalHits} نتيجة مطابقة وعرضتها قدامك الحين.`)
+            : `دورت في كل السجلات وما لقيت شيء باسم «${args.query}».`;
+          return {
+            ok: totalHits > 0,
+            totalHits,
+            imagesFound: foundImages.length,
+            drivers: matchedDrivers.map((d) => ({ name: d.name, truck: d.truckCode })),
+            trucks: matchedTrucks.map((t) => ({ plate: t.plateNo || t.code, driver: t.driverName })),
+            trips: matchedTrips.map((t) => ({ docNo: t.docNo, date: t.loadingDate || t.date, client: t.client, plate: t.plateNo || t.plate, netQty: t.netQty, dest: t.dest, hasImage: Boolean(t.docUrl) })),
+            invoices: matchedInvs.map((iv) => ({ invoiceNo: iv.invoiceNo, client: iv.clientName, total: iv.totalWithVat, remaining: iv.remainingBalance })),
+            spokenReply: shortReply
+          };
+        }
+
+        if (toolName === 'open_multi_photo_or_file_uploader' || toolName === 'trigger_camera_or_upload') {
+          highlightDheebanAppIcon('scan');
+          const inp = document.getElementById('dheeban-file-in');
+          try { if (inp && typeof inp.click === 'function') inp.click(); } catch (_) {}
+          renderDheebanStageCard(
+            'رفع مجموعة صور / لقطات شاشة / إكسل',
+            `<div class="flex flex-col sm:flex-row gap-2">
+              <label for="dheeban-file-in" class="flex-1 cursor-pointer py-3 px-4 rounded-xl font-extrabold text-center text-white shadow-sm" style="background:#059669;">📷 اضغط هنا لاختيار مجموعة صور أو لقطات شاشة</label>
+              <button type="button" data-dheeban-act="open_scan_full" class="py-3 px-4 rounded-xl font-extrabold border border-[var(--border)] bg-[var(--secondary)]">📂 فتح شاشة الماسح الكاملة</button>
+            </div>`,
+            'رفع مجموعة صور في منظومة زمام'
+          );
+          return { ok: true, opened: true, spokenReply: 'أبشر، فتحت لك نافذة رفع مجموعة الصور قدامك، اخترها وأنا أقرأها لك فوراً.' };
+        }
+
+        if (toolName === 'create_custom_google_sheet_page') {
+          highlightDheebanAppIcon('sheets');
+          setDheebanVisualState('thinking', '📊 ثواني أجهّز الصفحة وأربطها بجوجل شيت وموقعك...');
+          const sheetName = String(args.sheetName || 'صفحة ذيبان المخصصة').trim();
+          const ds = buildCustomSheetDataset(args.dataSource || 'all_trips', args.headers, args.rows);
+          const customRec = {
+            id: 'CSH-' + Date.now().toString(36),
+            sheetName,
+            dataSource: args.dataSource || 'all_trips',
+            headers: ds.headers,
+            rows: ds.rows,
+            rowCount: ds.rows.length,
+            notes: String(args.notes || '').trim(),
+            createdAt: nowDate(),
+            updatedAt: new Date().toISOString(),
+            googleSheetTabUrl: '',
+            googleSheetSynced: false
+          };
+
+          // Push directly to Google Sheets Web App if linked!
+          const relayUrl = getConfiguredRelayUrl();
+          if (relayUrl && /script\.google\.com|googleusercontent\.com/i.test(relayUrl)) {
+            const gsRes = await callExternalAiGateway({
+              action: 'create_custom_sheet',
+              sheetName,
+              headers: ds.headers,
+              rows: ds.rows,
+              bannerTitle: `${db.profile?.name || db.name} — ${sheetName}`
+            }, 25000).catch(() => null);
+            if (gsRes && gsRes.ok) {
+              customRec.googleSheetSynced = true;
+              customRec.googleSheetTabUrl = gsRes.tabUrl || gsRes.sheetUrl || '';
+            }
+          }
+
+          db.customSheets = Array.isArray(db.customSheets) ? db.customSheets : [];
+          const existingIdx = db.customSheets.findIndex((x) => x.sheetName === sheetName);
+          if (existingIdx >= 0) db.customSheets[existingIdx] = customRec;
+          else db.customSheets.unshift(customRec);
+
+          const locationNote = customRec.googleSheetSynced
+            ? `في جوجل شيت داخل تبويب «${sheetName}» ومربوطة داخل موقعك في أيقونة 📊 الشيتات`
+            : `محفوظة داخل موقعك في أيقونة 📊 الشيتات باسم «${sheetName}» وجاهزة للمزامنة مع جوجل شيت فور ربط رابطه`;
+
+          recordDheebanAction('create_custom_sheet', `إنشاء صفحة «${sheetName}» (${ds.rows.length} صف)`, locationNote, { sheetId: customRec.id, tabUrl: customRec.googleSheetTabUrl });
+          saveDB(); renderAll();
+
+          const previewTable = `<div class="overflow-x-auto rounded-xl border border-[var(--border)]">
+            <table class="w-full text-xs text-right">
+              <thead class="bg-[var(--secondary)]"><tr>${ds.headers.map((h) => `<th class="p-2 font-extrabold border-b border-[var(--border)]">${esc(h)}</th>`).join('')}</tr></thead>
+              <tbody>${ds.rows.slice(0, 6).map((r) => `<tr class="border-b border-[var(--border)]">${r.map((c) => `<td class="p-2">${esc(c)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${ds.headers.length}" class="p-2 text-center text-[var(--muted-foreground)]">تم تجهيز الأعمدة وجاهزة لاستقبال البيانات</td></tr>`}</tbody>
+            </table>
+          </div>`;
+
+          const linkBtn = customRec.googleSheetTabUrl
+            ? `<a href="${esc(customRec.googleSheetTabUrl)}" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl text-xs font-extrabold text-white" style="background:#059669;">🔗 فتح في Google Sheets</a>`
+            : '';
+          renderDheebanStageCard(
+            `صفحة «${sheetName}» (${ds.rows.length} صف)`,
+            `<div class="text-xs font-bold text-emerald-700 dark:text-emerald-300">📍 المكان: ${esc(locationNote)}</div>${previewTable}`,
+            `📊 تم إنشاء صفحة «${sheetName}» (${ds.rows.length} صف) — ${locationNote}`,
+            linkBtn
+          );
+
+          const shortReply = customRec.googleSheetSynced
+            ? `تم، سويت لك صفحة «${sheetName}» وحطيتها داخل جوجل شيت بتبويب «${sheetName}» وربطتها بموقعك في قسم الشيتات.`
+            : `تم، سويت لك صفحة «${sheetName}» وحطيتها في قسم الشيتات بموقعك، ومتى ما ربطت رابط جوجل شيت تترحّل له تلقائياً.`;
+          return { ok: true, sheetName, rowCount: ds.rows.length, googleSheetSynced: customRec.googleSheetSynced, tabUrl: customRec.googleSheetTabUrl, locationNote, spokenReply: shortReply };
+        }
+
+        if (toolName === 'get_action_history_memory') {
+          highlightDheebanAppIcon('actions');
+          const flt = String(args.filter || '').trim().toLowerCase();
+          const list = (db.dheebanActionLog || []).filter((a) => !flt || String(a.title || '').toLowerCase().includes(flt) || String(a.locationNote || '').toLowerCase().includes(flt)).slice(0, 12);
+          renderDheebanStageCard(
+            `سجل الإجراءات المحفوظة (${list.length})`,
+            list.length
+              ? `<div class="space-y-1.5">${list.map((a) => `<div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] flex flex-wrap justify-between gap-1">
+                  <div><strong>✅ ${esc(a.title)}</strong><div class="text-xs text-[var(--muted-foreground)]">📍 ${esc(a.locationNote)}</div></div>
+                  <span class="text-[11px] font-mono text-[var(--muted-foreground)]">${esc(a.date)} ${esc(a.time || '')}</span>
+                </div>`).join('')}</div>`
+              : '<div class="text-xs text-[var(--muted-foreground)]">ما فيه إجراءات منفذة محفوظة بعد.</div>',
+            `سجل الإجراءات (${list.length})`
+          );
+          const shortReply = list.length
+            ? `آخر إجراء سويناه: ${list[0].title}، ومكانه ${list[0].locationNote}.`
+            : 'ما بعد نفّذنا إجراءات محفوظة، آمرني بأول إجراء.';
+          return { ok: true, count: list.length, actions: list.slice(0, 6), spokenReply: shortReply };
+        }
+
+        if (toolName === 'explain_zimam_capabilities') {
+          const reply = 'أقرأ لك سندات الميزان والـ 45 طن، أطلّع فواتير ZATCA، أشيّك على الـ GPS والديزل، أسجّل الصيانة، وأسوي لك صفحات جوجل شيت مربوطة بموقعك.';
+          renderDheebanStageCard(
+            'كيف أخدمك في شركة زِمَام',
             `<div class="grid grid-cols-2 gap-2 text-xs">
-              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700">📷 <strong>قراءة الدفعات (60+ سند):</strong> استخراج الأوزان والعميل والأسمنت ومعادلة 45 طن.</div>
-              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700">🧾 <strong>فواتير ZATCA والعملاء:</strong> باركود رسمي، تفقيط، سندات قبض، ورادار 60 يوم.</div>
-              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700">🛰️ <strong>تتبع STS والديزل:</strong> كشف فائض الوقود بالمسافة والحساس والمشاوير الجانبية.</div>
-              <div class="p-2.5 rounded-xl bg-slate-900/80 border border-slate-700">🚛 <strong>الصيانة والرواتب والإكسل:</strong> ربط برقم السيارة، تأمينات GOSI، ومصنف 17 ورقة.</div>
+              <div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]">📷 رفع وقراءة صور السندات ومعادلة 45 طن.</div>
+              <div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]">🧾 فواتير ZATCA وكشوف العملاء والأرباح.</div>
+              <div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]">🛰️ فحص الـ GPS والديزل والانحرافات.</div>
+              <div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]">📊 إنشاء صفحات جوجل شيت مخصصة وربطها بموقعك.</div>
             </div>`,
             reply
           );
@@ -16646,44 +17194,35 @@ function doPost(e){
           if (sec === 'classic' || args.openDetailedBoard) {
             switchOsMode('classic');
             if (mapSub[sec]) switchCfoSub(mapSub[sec]);
-            const r = 'أبشر، فتحت لك الشاشة التفصيلية قدامك الحين.';
-            return { ok: true, spokenReply: r };
+            return { ok: true, spokenReply: 'تم، فتحت لك القسم قدامك.' };
           }
           if (mapSub[sec]) switchCfoSub(mapSub[sec]);
-          return executeDheebanToolCall('get_financial_and_fleet_summary', { focus: sec });
-        }
-
-        if (toolName === 'trigger_camera_or_upload') {
-          const inp = document.getElementById('dheeban-file-in');
-          if (inp && typeof inp.click === 'function') inp.click();
-          const r = 'أبشر طال عمرك، فتحت لك الكاميرا ورافع الملفات.. صوّر أو اختر السندات أو ملف الإكسل وأنا أفرزها وألخّصها لك فوراً.';
-          return { ok: true, spokenReply: r };
+          return executeDheebanToolCall('query_today_and_live_metrics', { focus: sec });
         }
 
         if (toolName === 'update_trips_by_voice') {
+          highlightDheebanAppIcon('scan');
           const act = String(args.action || 'set_price_or_dest');
           if (act === 'clear_batch') {
             db.trips = [];
             db.nextTripNo = 1;
             resetBatchQueueUI();
+            recordDheebanAction('clear_batch', 'تصفير دفعة الرحلات وطابور الصور', 'قسم الماسح والرحلات');
             saveDB(); renderAll();
-            const r = 'أبشر، صفّرت لك جدول الرحلات وطابور الصور بالكامل، جاهزين لدفعة جديدة نظيفة.';
-            renderDheebanStageCard('تصفير دفعة الرحلات', '<div>✅ تم تفريغ جدول الرحلات وطابور الصور بنجاح لبدء دفعة جديدة.</div>', r);
-            return { ok: true, spokenReply: r };
+            renderDheebanStageCard('تصفير دفعة الرحلات', '<div>✅ تم تفريغ الجدول وطابور الصور بالكامل.</div>', 'تم تصفير جدول الرحلات');
+            return { ok: true, spokenReply: 'تم، صفّرت لك الجدول بالكامل.' };
           }
           if (act === 'delete_last') {
-            if (!(db.trips || []).length) return { ok: false, spokenReply: 'الجدول فاضي طال عمرك، ما فيه سندات لحذفها.' };
+            if (!(db.trips || []).length) return { ok: false, spokenReply: 'الجدول فاضي، ما فيه سندات.' };
             const removed = db.trips[0];
-            if (typeof softDeleteRecordLocal === 'function') softDeleteRecordLocal('trips', removed.id, 'حذف صوتي عبر ذيبان');
+            if (typeof softDeleteRecordLocal === 'function') softDeleteRecordLocal('trips', removed.id, 'حذف عبر ذيبان');
             else db.trips.shift();
+            recordDheebanAction('delete_trip', `حذف السند #${removed.docNo || removed.tripNo}`, 'سلة المحذوفات الرقابية');
             saveDB(); renderAll();
-            const r = `أبشر، حذفت السند الأخير رقم ${removed.docNo || removed.tripNo} ونقلته لسلة المحذوفات الرقابية.`;
-            renderDheebanStageCard('حذف آخر سند', `<div>🗑️ تم نقل السند رقم <strong class="num">${esc(removed.docNo || '')}</strong> إلى سلة المحذوفات الرقابية.</div>`, r);
-            return { ok: true, spokenReply: r };
+            renderDheebanStageCard('حذف آخر سند', `<div>🗑️ تم نقل السند <strong class="num">${esc(removed.docNo || '')}</strong> لسلة المحذوفات.</div>`, 'تم حذف السند الأخير');
+            return { ok: true, spokenReply: `تم، حذفت السند رقم ${removed.docNo || removed.tripNo}.` };
           }
-          if (!(db.trips || []).length) {
-            return { ok: false, spokenReply: 'ما عندنا سندات مرفوعة حالياً طال عمرك.. اضغط زر الإرفاق أو قل صوّر بوالص جديدة.' };
-          }
+          if (!(db.trips || []).length) return { ok: false, spokenReply: 'ما فيه سندات مرفوعة حالياً.' };
           const priceVal = Number(args.unitPrice || 0);
           const destVal = String(args.destination || '').trim();
           const cliFilter = String(args.clientName || '').trim();
@@ -16692,13 +17231,9 @@ function doPost(e){
           (db.trips || []).forEach((tr) => {
             if (tr.lockedByInvoiceNo) return;
             if (cliFilter && !String(tr.client || '').includes(cliFilter)) return;
-            if (act === 'set_price_or_dest' && destVal && priceVal > 0 && tr.dest && tr.dest !== 'غير محدد' && !String(tr.dest).includes(destVal)) {
-              // If user said "خل سعر الطن 85 لوجهة عنيزة" and some trips already have another explicit dest, match dest; if trips are unset, set dest too!
-              return;
-            }
+            if (act === 'set_price_or_dest' && destVal && priceVal > 0 && tr.dest && tr.dest !== 'غير محدد' && !String(tr.dest).includes(destVal)) return;
             if (destVal && (!tr.dest || tr.dest === 'غير محدد' || String(tr.dest).includes(destVal))) {
-              tr.dest = destVal;
-              tr.destination = destVal;
+              tr.dest = destVal; tr.destination = destVal;
             }
             if (priceVal > 0) {
               tr.unitPrice = priceVal;
@@ -16709,27 +17244,28 @@ function doPost(e){
             }
             if (act === 'approve_all' || priceVal > 0 || destVal) {
               tr.auditStatus = 'approved';
-              tr.auditedBy = authSession?.userName || 'ذيبان (اعتماد صوتي)';
+              tr.auditedBy = authSession?.userName || 'ذيبان';
               tr.auditedAt = nowDate();
             }
             sumGross = Number((sumGross + Number(tr.grossAmount || 0)).toFixed(2));
             updated++;
           });
+          recordDheebanAction('update_trips', `تحديث واعتماد ${updated} سند (${priceVal || '-'} ر.س / ${destVal || 'الكل'})`, 'شيت التفريغ والرحلات');
           saveDB(); renderAll();
-          const r = `أبشر، خلصتها لك.. حدّثت واعتمدت ${updated} سند${priceVal > 0 ? ` بسعر ${priceVal} ريال للطن` : ''}${destVal ? ` لوجهة ${destVal}` : ''}، وصار إجماليها بالضريبة ${money(sumGross)} ريال.. وش تحب أسوي فيها الحين؟ أرسلها واتساب، ولا أنزلها لك إكسل، ولا نطلّع فاتورتها PDF؟`;
           renderDheebanStageCard(
-            `تحديث واعتماد ${updated} سند بالصوت`,
+            `تحديث ${updated} سند`,
             `<div class="grid grid-cols-3 gap-2 text-center">
-              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">السندات المحدّثة<strong class="block text-base font-mono num text-emerald-400">${updated}</strong></div>
-              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">سعر الطن<strong class="block text-base font-mono num text-amber-300">${priceVal > 0 ? money(priceVal) : '-'} ر.س</strong></div>
-              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">الإجمالي بالضريبة<strong class="block text-base font-mono num text-emerald-400">${money(sumGross)} ر.س</strong></div>
+              <div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]">السندات<strong class="block text-base font-mono num text-emerald-600">${updated}</strong></div>
+              <div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]">سعر الطن<strong class="block text-base font-mono num">${priceVal > 0 ? money(priceVal) : '-'}</strong></div>
+              <div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)]">الإجمالي بالضريبة<strong class="block text-base font-mono num text-emerald-600">${money(sumGross)} ر.س</strong></div>
             </div>`,
-            `📊 تحديث دفعة سندات — ${db.profile?.name || db.name}\nعدد السندات: ${updated}\nالإجمالي شامل الضريبة: ${money(sumGross)} ر.س`
+            `تحديث ${updated} سند — الإجمالي ${money(sumGross)} ر.س`
           );
-          return { ok: true, updated, totalWithVat: sumGross, spokenReply: r };
+          return { ok: true, updated, totalWithVat: sumGross, spokenReply: `تم، حدّثت واعتمدت ${updated} سند بإجمالي ${money(sumGross)} ريال.` };
         }
 
         if (toolName === 'add_expense_or_diesel_by_voice') {
+          highlightDheebanAppIcon('fleet');
           const rType = String(args.recordType || '').toLowerCase() === 'diesel' || Number(args.liters || 0) > 0 ? 'diesel' : 'expense';
           const rawPlate = String(args.plate || (db.trucks?.[0]?.plateNo || db.trucks?.[0]?.code || 'شاحنة-1')).trim();
           const reg = autoRegisterVehicleAndDriver(rawPlate, args.driverName || '', '', '', '');
@@ -16737,126 +17273,63 @@ function doPost(e){
           const dPrice = Number(db.workSystem?.dieselPrice || DEFAULT_DIESEL_PRICE_2026);
 
           if (rType === 'diesel') {
-            const liters = Number(args.liters || 0) > 0
-              ? Number(Number(args.liters).toFixed(2))
-              : Number((Number(args.amountSar || 0) / dPrice).toFixed(2));
-            const totalSar = Number(args.amountSar || 0) > 0
-              ? Number(Number(args.amountSar).toFixed(2))
-              : Number((liters * dPrice).toFixed(2));
-            if (totalSar <= 0) return { ok: false, spokenReply: 'كم لتر أو كم مبلغ الديزل طال عمرك عشان أقيدها لك؟' };
+            const liters = Number(args.liters || 0) > 0 ? Number(Number(args.liters).toFixed(2)) : Number((Number(args.amountSar || 0) / dPrice).toFixed(2));
+            const totalSar = Number(args.amountSar || 0) > 0 ? Number(Number(args.amountSar).toFixed(2)) : Number((liters * dPrice).toFixed(2));
+            if (totalSar <= 0) return { ok: false, spokenReply: 'كم لتر أو كم مبلغ الديزل؟' };
             const entryNo = db.nextEntryNo++;
             const vendor = String(args.vendor || 'محطة وقود').trim();
             db.dieselPayments = db.dieselPayments || [];
-            db.dieselPayments.unshift({
-              id: `DSL-${Date.now().toString(36)}`,
-              date: nowDate(),
-              method: 'شبكة / محفظة أسطول',
-              station: vendor,
-              truckCode: plate,
-              driverName: reg.effectiveDriver || '',
-              liters,
-              pricePerLiter: dPrice,
-              amountSar: totalSar,
-              entryNo
-            });
+            db.dieselPayments.unshift({ id: `DSL-${Date.now().toString(36)}`, date: nowDate(), method: 'شبكة / محفظة أسطول', station: vendor, truckCode: plate, driverName: reg.effectiveDriver || '', liters, pricePerLiter: dPrice, amountSar: totalSar, entryNo });
             db.journalEntries.unshift(
-              { entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '53020008', accountName: 'مصروف الديزل والوقود التشغيلي', statement: `تعبئة ديزل بالصوت (${liters} لتر) — شاحنة ${plate}`, costCenter: plate, debit: totalSar, credit: 0, vendor, status: 'معتمد ✓' },
+              { entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '53020008', accountName: 'مصروف الديزل والوقود التشغيلي', statement: `تعبئة ديزل (${liters} لتر) — شاحنة ${plate}`, costCenter: plate, debit: totalSar, credit: 0, vendor, status: 'معتمد ✓' },
               { entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '11020004', accountName: 'مصرف الراجحي - حساب الأعمال الرئيسي', statement: `سداد ديزل شاحنة ${plate}`, costCenter: '0', debit: 0, credit: totalSar, vendor, status: 'معتمد ✓' }
             );
+            recordDheebanAction('diesel_entry', `ديزل ${liters} لتر (${money(totalSar)} ر.س) على ${plate}`, `سجل الديزل وقيد #${entryNo}`);
             saveDB(); renderAll();
-            const r = `أبشر، سجّلت ديزل ${liters} لتر بمبلغ ${money(totalSar)} ريال على السيارة ${plate} ورحّلت القيد المتوازن رقم ${entryNo}.. وش تحب أسوي فيها الحين؟ أرسلها واتساب، ولا أنزلها إكسل، ولا نطبعها PDF؟`;
-            renderDheebanStageCard(
-              `تسجيل ديزل وترحيل قيد #${entryNo}`,
-              `<div class="grid grid-cols-3 gap-2 text-center">
-                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">السيارة<strong class="block text-sm font-extrabold text-amber-300">${esc(plate)}</strong></div>
-                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">الكمية<strong class="block text-base font-mono num text-emerald-400">${liters} لتر</strong></div>
-                <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">المبلغ المقيد<strong class="block text-base font-mono num text-emerald-400">${money(totalSar)} ر.س</strong></div>
-              </div>`,
-              `⛽ سند قيد ديزل #${entryNo}\nالسيارة: ${plate}\nالكمية: ${liters} لتر\nالمبلغ: ${money(totalSar)} ر.س`
-            );
-            return { ok: true, entryNo, totalSar, liters, spokenReply: r };
+            renderDheebanStageCard(`قيد ديزل #${entryNo} — ${plate}`, `<div class="grid grid-cols-3 gap-2 text-center"><div class="p-2 rounded-xl bg-[var(--secondary)]">السيارة<strong class="block">${esc(plate)}</strong></div><div class="p-2 rounded-xl bg-[var(--secondary)]">الكمية<strong class="block font-mono num">${liters} لتر</strong></div><div class="p-2 rounded-xl bg-[var(--secondary)]">المبلغ<strong class="block font-mono num text-emerald-600">${money(totalSar)} ر.س</strong></div></div>`, `قيد ديزل #${entryNo}`);
+            return { ok: true, entryNo, totalSar, liters, spokenReply: `تم، سجّلت ${liters} لتر ديزل بمبلغ ${money(totalSar)} ريال على ${plate}.` };
           }
 
           const grossAmt = Number(Number(args.amountSar || 0).toFixed(2));
-          if (grossAmt <= 0) return { ok: false, spokenReply: 'كم مبلغ فاتورة الصيانة أو القطع طال عمرك؟' };
+          if (grossAmt <= 0) return { ok: false, spokenReply: 'كم مبلغ الصيانة بالضبط؟' };
           const netAmt = Number((grossAmt / 1.15).toFixed(2));
           const vatAmt = Number((grossAmt - netAmt).toFixed(2));
-          const vendor = String(args.vendor || 'مورد صيانة وقطع غيار').trim();
+          const vendor = String(args.vendor || 'ورشة / مورد صيانة').trim();
           const desc = String(args.description || 'صيانة وقطع غيار شاحنة').trim();
           const entryNo = db.nextEntryNo++;
-          db.expenses = db.expenses || [];
-          db.expenses.unshift({
-            id: `EXP-${Date.now().toString(36)}`,
-            entryNo,
-            date: nowDate(),
-            truckCode: plate,
-            plate,
-            category: 'صيانة وقطع غيار وإطارات',
-            vendor,
-            description: desc,
-            netAmount: netAmt,
-            vatAmount: vatAmt,
-            totalAmount: grossAmt,
-            paymentMethod: 'مصرف الراجحي'
-          });
+          db.invoices.unshift({ id: `EXP-${Date.now().toString(36)}`, docNo: `V-${entryNo}`, date: nowDate(), vendor, desc, truck: plate, net: netAmt, vat: vatAmt, total: grossAmt, payMethod: 'نقدي / شبكة', status: 'معتمد ✓', entryNo });
           db.journalEntries.unshift(
-            { entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '53020006', accountName: 'مصروفات صيانة وقطع غيار الأسطول', statement: `${desc} — شاحنة ${plate} (${vendor})`, costCenter: plate, debit: netAmt, credit: 0, vendor, status: 'معتمد ✓' },
-            { entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '23050002', accountName: 'ضريبة القيمة المضافة (مدخلات 15%)', statement: `ضريبة مدخلات صيانة شاحنة ${plate}`, costCenter: plate, debit: vatAmt, credit: 0, vendor, status: 'معتمد ✓' },
-            { entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '11020004', accountName: 'مصرف الراجحي - حساب الأعمال الرئيسي', statement: `سداد ${desc} لدى ${vendor}`, costCenter: '0', debit: 0, credit: grossAmt, vendor, status: 'معتمد ✓' }
+            { entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '53020006', accountName: 'مصروفات الصيانة وقطع الغيار والإطارات', statement: `${desc} — شاحنة ${plate}`, costCenter: plate, debit: netAmt, credit: 0, vendor, status: 'معتمد ✓' },
+            { entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '11040004', accountName: 'ضريبة مدخلات مشتريات قابلة للاسترداد (15%)', statement: `ضريبة مدخلات ${desc}`, costCenter: '0', debit: vatAmt, credit: 0, vendor, status: 'معتمد ✓' },
+            { entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '11020004', accountName: 'مصرف الراجحي - حساب الأعمال الرئيسي', statement: `سداد ${desc} — ${vendor}`, costCenter: '0', debit: 0, credit: grossAmt, vendor, status: 'معتمد ✓' }
           );
+          recordDheebanAction('expense_entry', `${desc} (${money(grossAmt)} ر.س) على ${plate}`, `الصيانة وقيد #${entryNo}`);
           saveDB(); renderAll();
-          const r = `أبشر، قيّدت على السيارة ${plate} (${desc}) بمبلغ إجمالي ${money(grossAmt)} ريال شامل الضريبة عند ${vendor} بالقيد رقم ${entryNo}.. وش تحب أسوي فيها الحين؟ أرسلها واتساب، ولا أنزلها إكسل، ولا نطبعها PDF؟`;
-          renderDheebanStageCard(
-            `قيد مصروف صيانة #${entryNo} — سيارة ${plate}`,
-            `<div class="grid grid-cols-3 gap-2 text-center">
-              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">السيارة والبيان<strong class="block text-xs font-extrabold text-amber-300">${esc(plate)} — ${esc(desc)}</strong></div>
-              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">الصافي + الضريبة<strong class="block text-xs font-mono num">${money(netAmt)} + ${money(vatAmt)}</strong></div>
-              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">الإجمالي المعتمد<strong class="block text-base font-mono num text-emerald-400">${money(grossAmt)} ر.س</strong></div>
-            </div>`,
-            `🔧 سند مصروف صيانة #${entryNo}\nالسيارة: ${plate}\nالبيان: ${desc} (${vendor})\nالإجمالي بالضريبة: ${money(grossAmt)} ر.س`
-          );
-          return { ok: true, entryNo, totalAmount: grossAmt, spokenReply: r };
+          renderDheebanStageCard(`قيد صيانة #${entryNo} — ${plate}`, `<div class="grid grid-cols-3 gap-2 text-center"><div class="p-2 rounded-xl bg-[var(--secondary)]">السيارة<strong class="block">${esc(plate)}</strong></div><div class="p-2 rounded-xl bg-[var(--secondary)]">البيان<strong class="block text-xs">${esc(desc)}</strong></div><div class="p-2 rounded-xl bg-[var(--secondary)]">المبلغ<strong class="block font-mono num text-emerald-600">${money(grossAmt)} ر.س</strong></div></div>`, `قيد صيانة #${entryNo}`);
+          return { ok: true, entryNo, totalAmount: grossAmt, spokenReply: `تم، سجّلت ${desc} بمبلغ ${money(grossAmt)} ريال على ${plate}.` };
         }
 
         if (toolName === 'generate_client_invoice') {
-          const reqClient = String(args.clientName || '').trim();
-          const unbilledAll = (db.trips || []).filter((t) => !t.lockedByInvoiceNo);
-          if (!unbilledAll.length) {
-            return { ok: false, spokenReply: 'ما فيه سندات غير مفوترة حالياً طال عمرك.. صوّر السندات أول وأبشر بالفاتورة فوراً.' };
-          }
-          const matchedTrips = reqClient
-            ? unbilledAll.filter((t) => cleanClient(t.client || '').includes(cleanClient(reqClient)) || String(t.client || '').includes(reqClient))
-            : unbilledAll.filter((t) => cleanClient(t.client || '') === cleanClient(unbilledAll[0].client || ''));
-          if (!matchedTrips.length) {
-            return { ok: false, spokenReply: `ما لقيت سندات غير مفوترة باسم ${reqClient}.. تأكد من اسم العميل أو قل عطني ملخص السندات.` };
-          }
-          const missingPrice = matchedTrips.find((t) => Number(t.unitPrice || 0) <= 0 || !t.dest || t.dest === 'غير محدد');
-          if (missingPrice) {
-            const msg = `عندنا ${matchedTrips.length} سند للعميل بس السند رقم ${missingPrice.docNo || missingPrice.tripNo} ناقصه سعر الطن أو الوجهة.. قل لي مثلاً: خل سعر الطن 85 لوجهة عنيزة، وأطلّع لك الفاتورة فوراً.`;
-            return { ok: false, spokenReply: msg };
-          }
-          const displayClient = cleanClient(matchedTrips[0].client || reqClient || 'عميل نقل');
-          const invCode = `INV-${db.nextInvoiceNo++}`;
+          highlightDheebanAppIcon('invoicing');
+          const cliQ = String(args.clientName || '').trim();
+          const eligible = (db.trips || []).filter((t) => !t.lockedByInvoiceNo && Number(t.unitPrice || 0) > 0 && Number(t.netQty || 0) > 0);
+          const matchedTrips = cliQ ? eligible.filter((t) => String(t.client || '').includes(cliQ)) : (eligible.length ? eligible.filter((t) => t.client === eligible[0].client) : []);
+          if (!matchedTrips.length) return { ok: false, spokenReply: 'ما فيه سندات مسعّرة جاهزة للفوترة حالياً.' };
+          const displayClient = matchedTrips[0].client || cliQ || 'عميل';
+          const invCode = `INV-${new Date().getFullYear()}-${String((db.clientInvoices?.length || 0) + 1).padStart(4, '0')}`;
           const entryNo = db.nextEntryNo++;
           let sumTons = 0, sumNet = 0, sumComm = 0;
           const destParts = [];
-          matchedTrips.forEach((tr) => {
-            tr.auditStatus = 'approved';
-            tr.auditedBy = authSession?.userName || 'ذيبان (اعتماد وفوترة)';
-            tr.auditedAt = nowDate();
-            const rate = Number(tr.unitPrice || 0);
-            const qty = Number(tr.netQty || 0);
-            const net = Number((qty * rate).toFixed(2));
-            const vat = Number((net * 0.15).toFixed(2));
-            const gr = Number((net + vat).toFixed(2));
-            const cm = Number((net * 0.10).toFixed(2));
-            tr.netRevenue = net; tr.vatAmount = vat; tr.grossAmount = gr; tr.driverCommission = cm;
-            tr.lockedByInvoiceNo = invCode;
-            tr.billingStatus = `مفوترة وممرحلة (${invCode})`;
-            sumTons = Number((sumTons + qty).toFixed(3));
-            sumNet = Number((sumNet + net).toFixed(2));
-            sumComm = Number((sumComm + cm).toFixed(2));
-            destParts.push(`${tr.source || 'المصنع'} ⬅️ ${tr.dest}`);
+          matchedTrips.forEach((t) => {
+            t.auditStatus = 'approved';
+            t.auditedBy = authSession?.userName || 'ذيبان';
+            t.auditedAt = nowDate();
+            t.lockedByInvoiceNo = invCode;
+            const n = Number(t.netRevenue || (Number(t.netQty || 0) * Number(t.unitPrice || 0)) || 0);
+            sumTons = Number((sumTons + Number(t.netQty || 0)).toFixed(3));
+            sumNet = Number((sumNet + n).toFixed(2));
+            sumComm = Number((sumComm + Number(t.driverCommission || 0)).toFixed(2));
+            if (t.dest) destParts.push(t.dest);
           });
           const sumVat = Number((sumNet * 0.15).toFixed(2));
           const sumGross = Number((sumNet + sumVat).toFixed(2));
@@ -16883,265 +17356,277 @@ function doPost(e){
           const cliSel = document.getElementById('cinv-cli');
           if (cliSel) cliSel.value = displayClient;
           switchCfoSub('cinv');
+          recordDheebanAction('issue_invoice', `إصدار فاتورة ${invCode} لـ ${displayClient} (${money(sumGross)} ر.س)`, 'قسم المالية والفواتير');
           saveDB(); renderAll();
-          const r = `أبشر، أصدرت الفاتورة الضريبية رقم ${invCode} للعميل ${displayClient} بعدد ${matchedTrips.length} سند وإجمالي ${money(sumGross)} ريال شامل الضريبة.. وش تحب أسوي فيها الحين؟ أرسلها واتساب، ولا نطبعها PDF، ولا أنزلها إكسل؟`;
           renderDheebanStageCard(
-            `فاتورة ضريبية معتمدة ${invCode} — ${displayClient}`,
+            `فاتورة ضريبية ${invCode} — ${displayClient}`,
             `<div class="grid grid-cols-3 gap-2 text-center">
-              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">الأطنان (${matchedTrips.length} رد)<strong class="block text-base font-mono num text-amber-300">${qtyFmt(sumTons)} طن</strong></div>
-              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">الصافي + الضريبة 15%<strong class="block text-xs font-mono num">${money(sumNet)} + ${money(sumVat)}</strong></div>
-              <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">الإجمالي المستحق<strong class="block text-base font-mono num text-emerald-400">${money(sumGross)} ر.س</strong></div>
+              <div class="p-2 rounded-xl bg-[var(--secondary)]">الأطنان (${matchedTrips.length} رد)<strong class="block font-mono num">${qtyFmt(sumTons)} طن</strong></div>
+              <div class="p-2 rounded-xl bg-[var(--secondary)]">الصافي + 15%<strong class="block text-xs font-mono num">${money(sumNet)} + ${money(sumVat)}</strong></div>
+              <div class="p-2 rounded-xl bg-[var(--secondary)]">الإجمالي<strong class="block font-mono num text-emerald-600">${money(sumGross)} ر.س</strong></div>
             </div>`,
-            `🧾 *فاتورة ضريبية معتمدة (${invCode})*\n🏢 ${db.profile?.name || db.name}\n👤 العميل: ${displayClient}\n📦 عدد الردود: ${matchedTrips.length} (${qtyFmt(sumTons)} طن)\n💰 الإجمالي شامل ضريبة 15%: *${money(sumGross)} ر.س*`
+            `🧾 فاتورة ضريبية ${invCode} — ${displayClient}: ${money(sumGross)} ر.س`
           );
-          return { ok: true, invoiceNo: invCode, totalWithVat: sumGross, spokenReply: r };
+          return { ok: true, invoiceNo: invCode, clientName: displayClient, totalWithVat: sumGross, spokenReply: `تم، أصدرت فاتورة ${invCode} لـ ${displayClient} بمبلغ ${money(sumGross)} ريال.` };
         }
 
         if (toolName === 'export_or_share_action') {
           const act = String(args.actionType || 'excel').toLowerCase();
           if (act === 'excel') {
+            highlightDheebanAppIcon('sheets');
             downloadXlsx('full');
-            const r = 'أبشر طال عمرك، نزّلت لك مصنف الإكسل التنفيذي الشامل بجميع الأوراق والمعادلات الحية.';
-            return { ok: true, spokenReply: r };
+            recordDheebanAction('export_excel', 'تصدير مصنف الإكسل الشامل', 'ملف تنزيلات الجهاز (.xlsx)');
+            return { ok: true, spokenReply: 'تم، نزّلت لك ملف الإكسل.' };
           }
           if (act === 'pdf') {
             if (typeof window.print === 'function') window.print();
-            const r = 'أبشر، فتحت لك نافذة الطباعة وحفظ الـ PDF بمقاس A4 الرسمي.';
-            return { ok: true, spokenReply: r };
+            return { ok: true, spokenReply: 'تم، فتحت لك الطباعة وحفظ PDF.' };
           }
           if (act === 'whatsapp') {
             const snap = computeLiveSnapshotForDheeban();
-            const txt = dheebanLastWhatsAppText || `📊 *ملخص ${snap.companyName}*\n🚛 الشاحنات: ${snap.trucksCount} | الردود: ${snap.tripsCount}\n⚖️ الأطنان: ${qtyFmt(snap.totalTons)} طن\n💰 صافي الربح: ${money(snap.netProfit)} ر.س`;
-            if (typeof window.open === 'function') {
-              window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
-            }
-            const r = 'أبشر، جهّزت لك الرسالة وفتحت واتساب للإرسال فوراً.';
-            return { ok: true, spokenReply: r };
+            const txt = dheebanLastWhatsAppText || `📊 ${snap.companyName} | ردود اليوم: ${snap.todayTripsCount} | صافي الربح: ${money(snap.netProfit)} ر.س`;
+            if (typeof window.open === 'function') window.open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank', 'noopener');
+            return { ok: true, spokenReply: 'تم، فتحت واتساب وجاهز للإرسال.' };
           }
           if (act === 'switch_company') {
             const q = String(args.targetCompany || '').trim();
             const allT = Object.values(saasStore.tenants || {});
             const nextT = allT.find((t) => t.id !== saasStore.activeTenantId && (!q || String(t.name || '').includes(q) || String(t.companyCode || '').includes(q))) || allT.find((t) => t.id !== saasStore.activeTenantId);
-            if (!nextT) return { ok: false, spokenReply: 'ما فيه إلا شركة وحدة مسجلة حالياً طال عمرك.' };
+            if (!nextT) return { ok: false, spokenReply: 'ما فيه إلا شركة وحدة مسجلة حالياً.' };
             saasStore.activeTenantId = nextT.id;
             db = saasStore.tenants[nextT.id];
             saveDB(); renderAll(); syncDheebanHeaderIdentity();
-            const r = `أبشر، بدّلت لك الحين إلى ${db.profile?.name || db.name} بكود ${db.companyCode}.`;
-            return { ok: true, companyCode: db.companyCode, spokenReply: r };
+            return { ok: true, companyCode: db.companyCode, spokenReply: `تم، بدّلت لك إلى ${db.profile?.name || db.name}.` };
           }
         }
 
-        // Default / get_financial_and_fleet_summary
-        const s = computeLiveSnapshotForDheeban();
-        const bestTxt = s.bestTruck ? `، وأعلى شاحنة ربحاً ${s.bestTruck.plate} بصافي ${money(s.bestTruck.net)} ريال` : '';
-        const r = `أبشر طال عمرك.. عندنا ${s.tripsCount} رد بإجمالي ${qtyFmt(s.totalTons)} طن، وإيرادات ${money(s.totalRev)} ريال مقابل مصاريف ${money(s.totalExpenses)} ريال، يعني صافي ربحك الحي ${money(s.netProfit)} ريال${bestTxt}.. وش تحب أسوي بالملخص الحين؟ أرسله واتساب، ولا أنزله إكسل، ولا نطبعه PDF؟`;
-        renderDheebanStageCard(
-          `الملخص المالي والتشغيلي الحي — ${s.companyName}`,
-          `<div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
-            <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">صافي الربح الحي<strong class="block text-base font-mono num ${s.netProfit >= 0 ? 'text-emerald-400' : 'text-red-400'}">${money(s.netProfit)} ر.س</strong></div>
-            <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">الإيرادات<strong class="block text-base font-mono num text-amber-300">${money(s.totalRev)} ر.س</strong></div>
-            <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">الأطنان (${s.tripsCount} رد)<strong class="block text-base font-mono num">${qtyFmt(s.totalTons)} طن</strong></div>
-            <div class="p-2.5 rounded-xl bg-slate-900 border border-slate-700">الأسطول والتنبيهات<strong class="block text-xs font-bold">${s.trucksCount} شاحنة | ${s.fuelAlerts} تنبيه وقود</strong></div>
-          </div>`,
-          `📊 *الملخص التنفيذي الحي — ${s.companyName}*\n━━━━━━━━━━\n🚛 الشاحنات: ${s.trucksCount} | الردود: ${s.tripsCount}\n⚖️ إجمالي الأطنان: ${qtyFmt(s.totalTons)} طن\n💵 الإيرادات: ${money(s.totalRev)} ر.س\n🧾 المصروفات: ${money(s.totalExpenses)} ر.س\n💎 *صافي الربح الحي: ${money(s.netProfit)} ر.س*`
-        );
-        return { ok: true, snapshot: s, spokenReply: r };
+        return executeDheebanToolCall('query_today_and_live_metrics', { focus: 'all' });
       }
 
-      // Fast Deterministic Saudi Arabic Intent Router (Works <20ms Offline & Complements Gemini Function Calling!)
+      // Offline Deterministic Intent Router (Used ONLY if Gemini Cloud/Key is disconnected)
       function resolveLocalDheebanIntent(rawText) {
         const t = toAsciiDigits(String(rawText || '').trim());
         if (!t) return null;
-        if (/(وش تقدر|ماذا تستطيع|اشرح لي البرنامج|علمني عن البرنامج|قدراتك|خدماتك)/.test(t)) {
-          return { name: 'explain_zimam_capabilities', args: { topic: 'all' } };
+        if (/(وش تقدر|ماذا تستطيع|اشرح لي البرنامج|قدراتك|خدماتك)/.test(t)) return { name: 'explain_zimam_capabilities', args: { topic: 'all' } };
+        if (/(جوجل شيت|google sheet|سو لي صفحة|سوي لي صفحة|اعمل لي صفحة|صفحة في جوجل|ورقة جديدة|جدول جديد)/i.test(t)) {
+          const titleM = t.match(/(?:باسم|بعنوان|عن|لـ)\s+([\u0600-\u06FF0-9\s]{2,35})/);
+          const ds = /اليوم/.test(t) ? 'trips_today' : /(gps|تتبع|مخالف|ديزل)/.test(t) ? 'gps_alerts' : /(عملاء|فواتير|رصيد)/.test(t) ? 'client_balances' : /(شاحنات|ربحية)/.test(t) ? 'fleet_viability' : 'all_trips';
+          return { name: 'create_custom_google_sheet_page', args: { sheetName: titleM ? titleM[1].trim() : 'متابعة ذيبان المخصصة', dataSource: ds } };
         }
-        if (/(نزلها اكسل|نزله اكسل|ملف اكسل|تصدير اكسل|شيت اكسل|إكسل)/.test(t)) {
-          return { name: 'export_or_share_action', args: { actionType: 'excel' } };
+        if (/(الجي بي اس|جي بي اس|gps|مخطي|مضيع|مضيّع|منحرف|مشوار جانبي|شيك على الشاحنات|شيّك على الشاحنات)/i.test(t)) {
+          return { name: 'inspect_gps_and_fleet_anomalies', args: {} };
         }
-        if (/(اطبع|طباع|بي دي اف|pdf)/i.test(t)) {
-          return { name: 'export_or_share_action', args: { actionType: 'pdf' } };
+        if (/(ارفع صور|أرفع صور|مجموعة من الصور|مجموعة صور|ارفع شاش|أرفع شاش|لقطة شاشة|صور بوالص|كاميرا|ارفع ملف)/.test(t)) {
+          return { name: 'open_multi_photo_or_file_uploader', args: { uploadType: 'photos' } };
         }
-        if (/(ارسلها واتس|أرسلها واتس|واتساب|شاركها واتس)/.test(t)) {
-          return { name: 'export_or_share_action', args: { actionType: 'whatsapp' } };
+        if (/(سجل الاجراء|سجل الإجراء|وش سوينا|وين حطيت|الإجراءات السابقة)/.test(t)) {
+          return { name: 'get_action_history_memory', args: {} };
         }
-        if (/(بدل للشرك|الشركة الثاني|غير الشرك)/.test(t)) {
-          return { name: 'export_or_share_action', args: { actionType: 'switch_company' } };
+        if (/(صورة|معلومة عن|معلومات عن|ابحث عن|جب لي|ورني|بيان عن)/.test(t)) {
+          const qm = t.match(/(?:عن|رقم|صورة|سند|السائق|العميل|السيارة)\s+([\u0600-\u06FF0-9\s]{2,30})/);
+          return { name: 'search_entity_or_document_image', args: { query: qm ? qm[1].trim() : t, wantImage: /صورة/.test(t) } };
         }
-        if (/(اللوحة التفصيلي|الشاشة التفصيلي|الجداول الكامل)/.test(t)) {
-          return { name: 'navigate_or_show_section', args: { section: 'classic', openDetailedBoard: true } };
+        if (/(ردود اليوم|كم عدد ردود اليوم|شحنات اليوم|اليوم كم)/.test(t)) {
+          return { name: 'query_today_and_live_metrics', args: { focus: 'today' } };
         }
-        if (/(صور بوالص|نصوّر بوالص|تصوير سند|ارفع سند|رفع صور|كاميرا)/.test(t)) {
-          return { name: 'trigger_camera_or_upload', args: { uploadType: 'weighbridge' } };
-        }
-        if (/(صفر الجدول|صفّر الجدول|تفريغ الجدول|دفعة جديدة نظيفة)/.test(t)) {
-          return { name: 'update_trips_by_voice', args: { action: 'clear_batch' } };
-        }
-        if (/(احذف السند الاخير|احذف السند الأخير|امسح السند الاخير)/.test(t)) {
-          return { name: 'update_trips_by_voice', args: { action: 'delete_last' } };
-        }
+        if (/(نزلها اكسل|نزله اكسل|ملف اكسل|إكسل)/.test(t)) return { name: 'export_or_share_action', args: { actionType: 'excel' } };
+        if (/(اطبع|طباع|pdf)/i.test(t)) return { name: 'export_or_share_action', args: { actionType: 'pdf' } };
+        if (/(واتساب|ارسلها واتس|أرسلها واتس)/.test(t)) return { name: 'export_or_share_action', args: { actionType: 'whatsapp' } };
+        if (/(بدل للشرك|الشركة الثاني|غير الشرك)/.test(t)) return { name: 'export_or_share_action', args: { actionType: 'switch_company' } };
+        if (/(اللوحة التفصيلي|الجداول الكامل)/.test(t)) return { name: 'navigate_or_show_section', args: { section: 'classic', openDetailedBoard: true } };
+        if (/(صفر الجدول|صفّر الجدول)/.test(t)) return { name: 'update_trips_by_voice', args: { action: 'clear_batch' } };
+        if (/(احذف السند الاخير|احذف السند الأخير)/.test(t)) return { name: 'update_trips_by_voice', args: { action: 'delete_last' } };
         if (/(خل سعر الطن|سعر الطن|عدّل السعر|عدل السعر|اعتمد السندات)/.test(t)) {
           const pMatch = t.match(/(\d+(?:\.\d+)?)/);
           const dMatch = t.match(/(?:وجهة|الى|إلى|لموقع|لـ)\s+([\u0600-\u06FF]+)/);
-          return {
-            name: 'update_trips_by_voice',
-            args: {
-              action: pMatch ? 'set_price_or_dest' : 'approve_all',
-              unitPrice: pMatch ? Number(pMatch[1]) : 0,
-              destination: dMatch ? dMatch[1] : (t.includes('عنيزة') ? 'عنيزة' : t.includes('المدينة') ? 'المدينة المنورة' : t.includes('حائل') ? 'حائل' : '')
-            }
-          };
+          return { name: 'update_trips_by_voice', args: { action: pMatch ? 'set_price_or_dest' : 'approve_all', unitPrice: pMatch ? Number(pMatch[1]) : 0, destination: dMatch ? dMatch[1] : (t.includes('عنيزة') ? 'عنيزة' : '') } };
         }
         if (/(سجل ديزل|سجّل ديزل|تعبئة ديزل|عبينا ديزل)/.test(t)) {
           const litM = t.match(/(\d+(?:\.\d+)?)\s*لتر/);
           const sarM = t.match(/(?:بمبلغ|بقيمة)\s*(\d+(?:\.\d+)?)/);
           const pltM = t.match(/(?:سيارة|السيارة|شاحنة|لوحة)\s*([0-9\u0600-\u06FF]+)/);
           const drvM = t.match(/(?:للسائق|سائق)\s+([\u0600-\u06FF]+)/);
-          return {
-            name: 'add_expense_or_diesel_by_voice',
-            args: {
-              recordType: 'diesel',
-              liters: litM ? Number(litM[1]) : 0,
-              amountSar: sarM ? Number(sarM[1]) : 0,
-              plate: pltM ? pltM[1] : '',
-              driverName: drvM ? drvM[1] : ''
-            }
-          };
+          return { name: 'add_expense_or_diesel_by_voice', args: { recordType: 'diesel', liters: litM ? Number(litM[1]) : 0, amountSar: sarM ? Number(sarM[1]) : 0, plate: pltM ? pltM[1] : '', driverName: drvM ? drvM[1] : '' } };
         }
         if (/(سجل على السيار|سجّل على السيار|سجل مصروف|تغيير كفر|غيار زيت|صيانة)/.test(t)) {
           const pltM = t.match(/(?:السيارة|سيارة|شاحنة)\s*([0-9]+)/);
           const amtM = t.match(/(?:بمبلغ|بقيمة|مبلغ)\s*(\d+(?:\.\d+)?)/) || t.match(/(\d{3,6}(?:\.\d+)?)\s*ريال/);
           const vndM = t.match(/(?:عند|لدى|مورد)\s+([\u0600-\u06FF\s]{2,20})$/);
-          return {
-            name: 'add_expense_or_diesel_by_voice',
-            args: {
-              recordType: 'expense',
-              plate: pltM ? pltM[1] : '',
-              amountSar: amtM ? Number(amtM[1]) : 0,
-              vendor: vndM ? vndM[1].trim() : 'ورشة / مورد صيانة',
-              description: t.includes('كفر') ? 'تغيير إطارات شاحنة' : t.includes('زيت') ? 'غيار زيت وفلاتر' : 'صيانة وقطع غيار'
-            }
-          };
+          return { name: 'add_expense_or_diesel_by_voice', args: { recordType: 'expense', plate: pltM ? pltM[1] : '', amountSar: amtM ? Number(amtM[1]) : 0, vendor: vndM ? vndM[1].trim() : 'ورشة / مورد صيانة', description: t.includes('كفر') ? 'تغيير إطارات شاحنة' : t.includes('زيت') ? 'غيار زيت وفلاتر' : 'صيانة وقطع غيار' } };
         }
-        if (/(طلع فاتور|طلّع فاتور|إصدار فاتور|اصدر فاتور|نطلع فاتور)/.test(t)) {
+        if (/(طلع فاتور|طلّع فاتور|إصدار فاتور|اصدر فاتور)/.test(t)) {
           const cliM = t.match(/(?:للعميل|لعميل|لشركة)\s+([\u0600-\u06FF\s]{2,30})/);
           return { name: 'generate_client_invoice', args: { clientName: cliM ? cliM[1].trim() : '' } };
         }
-        if (/(صافي|ربح|ملخص|شاحنات|الأطنان|الاطنان|وضع الشرك|الديزل)/.test(t)) {
-          return { name: 'get_financial_and_fleet_summary', args: { focus: 'all' } };
+        if (/(صافي|ربح|ملخص|شاحنات|الأطنان|الاطنان|وضع الشرك)/.test(t)) {
+          return { name: 'query_today_and_live_metrics', args: { focus: 'all' } };
         }
         return null;
       }
 
-      async function processDheebanUserCommand(userText, audioInput = null) {
+      function buildDheebanConversationalSystemPrompt() {
+        const snap = computeLiveSnapshotForDheeban();
+        const recentActs = (db.dheebanActionLog || []).slice(0, 4).map((a) => `${a.title} (${a.locationNote})`).join(' | ');
+        return [
+          `أنت «ذيبان»، المساعد الصوتي التنفيذي لمنظومة «${snap.companyName}».`,
+          `قواعدك الصارمة:`,
+          `1) كلامك مقتضب جداً جداً ومباشر وواضح بلهجة سعودية بيضاء طبيعية (جملة قصيرة واحدة أو جملتين كحد أقصى).`,
+          `2) ممنوع تماماً الكلام المحفوظ أو المكرر أو التطويل أو سؤال «واتساب ولا إكسل ولا PDF» ما لم يطلبه المتحدث.`,
+          `3) تناغم مباشرة مع كلام المتحدث وسوالفه الحقيقية ورد على قدر سؤاله بالضبط.`,
+          `4) استخدم أدوات DHEEBAN_TOOLS فوراً لأي معلومة أو بحث أو صورة أو فحص GPS أو رفع صور أو إنشاء صفحة جوجل شيت مخصصة — ولا تخترع أي رقم.`,
+          `5) عند إنشاء صفحة جوجل شيت أو تنفيذ إجراء، اذكر بوضوح تام ومختصر أين وضعتها.`,
+          `البيانات الحية الآن (${snap.todayDate}): ردود اليوم ${snap.todayTripsCount}، إجمالي الردود ${snap.tripsCount}، الأطنان ${snap.totalTons}، الشاحنات ${snap.trucksCount}، صافي الربح ${snap.netProfit} ر.س، الصفحات المخصصة ${snap.customSheetsCount}.`,
+          recentActs ? `آخر إجراءاتك المحفوظة: ${recentActs}` : ''
+        ].filter(Boolean).join('\n');
+      }
+
+      async function callGeminiConversationalTurn(contentsArr, sysPrompt) {
+        const hasExt = hasExternalBrowserAddon() || Boolean(getConfiguredRelayUrl());
+        const localKey = getActiveGeminiKey();
+        if (hasExt) {
+          return callExternalAiGateway({
+            action: 'dheeban_agent',
+            systemText: sysPrompt,
+            contents: contentsArr,
+            tools: [{ functionDeclarations: DHEEBAN_TOOLS }]
+          }, 30000);
+        }
+        if (localKey) {
+          const cat = await discoverGeminiVoiceAndThinkingCatalog(localKey);
+          for (const mdl of cat.thinkingModels) {
+            for (const useThinking of [true, false]) {
+              const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-goog-api-key': localKey },
+                body: JSON.stringify({
+                  systemInstruction: { parts: [{ text: sysPrompt }] },
+                  tools: [{ functionDeclarations: DHEEBAN_TOOLS }],
+                  contents: contentsArr,
+                  generationConfig: useThinking
+                    ? { temperature: 0.45, thinkingConfig: { includeThoughts: true } }
+                    : { temperature: 0.4 }
+                })
+              });
+              if (r.ok) {
+                const rawTxt = await r.text();
+                const j = JSON.parse(rawTxt || '{}');
+                const modelContent = j?.candidates?.[0]?.content || null;
+                const parts = modelContent?.parts || [];
+                const thoughts = parts.filter((p) => p?.thought && p?.text).map((p) => p.text.trim()).join('\n').trim();
+                return {
+                  ok: true,
+                  modelUsed: mdl,
+                  thoughts,
+                  text: extractGeminiTextFromResponse(j),
+                  functionCalls: parts.filter((p) => p?.functionCall).map((p) => p.functionCall),
+                  modelContent
+                };
+              }
+              if (r.status !== 400) break;
+            }
+          }
+        }
+        return { ok: false };
+      }
+
+      async function processDheebanUserCommand(userText, audioInput = null, fromVoice = false) {
         const cleanTxt = String(userText || '').trim();
         const hasAudioIn = Boolean(audioInput && audioInput.audioBase64);
         if (!cleanTxt && !hasAudioIn) return null;
+        dheebanLastTurnWasVoice = Boolean(fromVoice || hasAudioIn);
         bargeInStopDheebanAudio();
-        updateDheebanCaption(hasAudioIn ? (cleanTxt || '🎙️ رسالة صوتية مباشرة إلى Gemini...') : cleanTxt, null);
-        setDheebanVisualState('thinking', '🧠 ذيبان يفكّر بعمق عبر Gemini Thinking...');
+        updateDheebanCaption(cleanTxt || '🎙️ صوتك وصل...', null);
+        setDheebanVisualState('thinking', '⏳ ثواني أشيّك لك...');
 
-        const hasExt = hasExternalBrowserAddon() || Boolean(getConfiguredRelayUrl());
-        const localKey = getActiveGeminiKey();
-        if (hasExt || localKey) {
-          const snap = computeLiveSnapshotForDheeban();
-          const sysPrompt = `أنت «ذيبان»، الذراع اليمين التنفيذي لإدارة «${snap.companyName}». فكّر بعمق في طلب المستخدم وحساباته، ثم تحدث دائماً بلهجة سعودية بيضاء طبيعية ومختصرة جداً ومباشرة (جملة أو جملتين فقط). استخدم أدوات DHEEBAN_TOOLS لتنفيذ طلب المستخدم فوراً ثم خيّره بين إرسال واتساب أو تنزيل إكسل أو طباعة PDF. بيانات الشركة الحية الآن: الشاحنات ${snap.trucksCount}، الردود ${snap.tripsCount}، الأطنان ${snap.totalTons}، الإيرادات ${snap.totalRev} ر.س، المصروفات ${snap.totalExpenses} ر.س، صافي الربح ${snap.netProfit} ر.س.`;
+        const connected = isDheebanGeminiConnected();
+        if (connected) {
+          const sysPrompt = buildDheebanConversationalSystemPrompt();
+          const uParts = [];
+          if (hasAudioIn) {
+            uParts.push({
+              inlineData: {
+                mimeType: audioInput.audioMimeType || 'audio/webm',
+                data: String(audioInput.audioBase64).replace(/^data:[\w/+.;=-]+;base64,/, '')
+              }
+            });
+          }
+          uParts.push({ text: cleanTxt || 'استمع لكلام المتحدث وتفاعل معه مباشرة باختصار شديد ونفّذ أي طلب يطلبه عبر الأدوات.' });
+
+          const turnContents = [...dheebanSessionHistory.slice(-10), { role: 'user', parts: uParts }];
+
           try {
-            let aiOut = null;
-            if (hasExt) {
-              aiOut = await callExternalAiGateway({
-                action: 'dheeban_agent',
-                systemText: sysPrompt,
-                prompt: cleanTxt || 'استمع لصوت المتحدث بدقة ونفّذ أمره وأجب بلهجة سعودية بيضاء مختصرة.',
-                ...(hasAudioIn ? { audioBase64: audioInput.audioBase64, audioMimeType: audioInput.audioMimeType || 'audio/webm' } : {}),
-                synthesizeAudio: true,
-                voiceName: getDheebanVoiceName(),
-                tools: [{ functionDeclarations: DHEEBAN_TOOLS }]
-              }, 30000);
-            } else if (localKey) {
-              const cat = await discoverGeminiVoiceAndThinkingCatalog(localKey);
-              const uParts = [];
-              if (hasAudioIn) {
-                uParts.push({
-                  inlineData: {
-                    mimeType: audioInput.audioMimeType || 'audio/webm',
-                    data: String(audioInput.audioBase64).replace(/^data:[\w/+.;=-]+;base64,/, '')
-                  }
-                });
-              }
-              uParts.push({ text: cleanTxt || 'استمع لصوت المتحدث بدقة ونفّذ أمره عبر الأدوات وأجب بلهجة سعودية بيضاء مختصرة.' });
+            const firstOut = await callGeminiConversationalTurn(turnContents, sysPrompt);
+            if (firstOut && firstOut.ok) {
+              if (firstOut.thoughts) updateDheebanThinkingTrace(firstOut.thoughts, firstOut.modelUsed || 'Gemini Thinking');
 
-              for (const mdl of cat.thinkingModels) {
-                let matched = false;
-                for (const useThinking of [true, false]) {
-                  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': localKey },
-                    body: JSON.stringify({
-                      systemInstruction: { parts: [{ text: sysPrompt }] },
-                      tools: [{ functionDeclarations: DHEEBAN_TOOLS }],
-                      contents: [{ role: 'user', parts: uParts }],
-                      generationConfig: useThinking
-                        ? { temperature: 0.35, thinkingConfig: { includeThoughts: true } }
-                        : { temperature: 0.3 }
-                    })
+              // Case A: Gemini called real live tool(s) -> execute -> send REAL results BACK to Gemini for spontaneous natural reply!
+              if (Array.isArray(firstOut.functionCalls) && firstOut.functionCalls.length) {
+                const fnResponses = [];
+                let lastToolResult = null;
+                for (const fc of firstOut.functionCalls) {
+                  lastToolResult = await executeDheebanToolCall(fc.name, fc.args || {});
+                  fnResponses.push({
+                    functionResponse: {
+                      name: fc.name,
+                      response: { result: lastToolResult }
+                    }
                   });
-                  if (r.ok) {
-                    const rawTxt = await r.text();
-                    const j = JSON.parse(rawTxt || '{}');
-                    const parts = j?.candidates?.[0]?.content?.parts || [];
-                    const thoughts = parts.filter((p) => p?.thought && p?.text).map((p) => p.text.trim()).join('\n').trim();
-                    aiOut = {
-                      ok: true,
-                      modelUsed: mdl,
-                      thoughts,
-                      text: extractGeminiTextFromResponse(j),
-                      functionCalls: parts.filter((p) => p?.functionCall).map((p) => p.functionCall)
-                    };
-                    matched = true;
-                    break;
-                  }
-                  if (r.status !== 400) break;
                 }
-                if (matched) break;
-              }
-            }
 
-            if (aiOut && aiOut.ok) {
-              if (aiOut.thoughts) {
-                updateDheebanThinkingTrace(aiOut.thoughts, aiOut.modelUsed || 'Gemini Thinking');
-              }
-              if (Array.isArray(aiOut.functionCalls) && aiOut.functionCalls.length) {
-                let lastRes = null;
-                for (const fc of aiOut.functionCalls) {
-                  lastRes = await executeDheebanToolCall(fc.name, fc.args || {});
+                const modelTurn = firstOut.modelContent || {
+                  role: 'model',
+                  parts: firstOut.functionCalls.map((fc) => ({ functionCall: fc }))
+                };
+                const secondContents = [
+                  ...turnContents,
+                  modelTurn,
+                  { role: 'user', parts: fnResponses }
+                ];
+                let spontaneousReply = '';
+                const secondOut = await callGeminiConversationalTurn(secondContents, sysPrompt).catch(() => null);
+                if (secondOut && secondOut.ok && secondOut.text) {
+                  spontaneousReply = secondOut.text.trim();
+                  if (secondOut.thoughts) updateDheebanThinkingTrace(secondOut.thoughts, secondOut.modelUsed || 'Gemini Thinking');
                 }
-                const finalSpeech = lastRes?.spokenReply || aiOut.text || 'أبشر طال عمرك، أنجزتها لك.';
-                await speakWithGeminiApiAudio(finalSpeech);
-                return { ...(lastRes || { ok: true }), thoughts: aiOut.thoughts || '', spokenReply: finalSpeech };
-              }
-              if (aiOut.text) {
-                const localCheck = cleanTxt ? resolveLocalDheebanIntent(cleanTxt) : null;
-                if (localCheck && localCheck.name !== 'explain_zimam_capabilities') {
-                  const resLocal = await executeDheebanToolCall(localCheck.name, localCheck.args);
-                  await speakWithGeminiApiAudio(resLocal.spokenReply);
-                  return { ...resLocal, thoughts: aiOut.thoughts || '' };
+                if (!spontaneousReply) {
+                  spontaneousReply = lastToolResult?.spokenReply || firstOut.text || 'تم، جاهز قدامك.';
                 }
-                await speakWithGeminiApiAudio(aiOut.text, aiOut.audioBase64 || '', aiOut.audioMimeType || '');
-                return { ok: true, thoughts: aiOut.thoughts || '', spokenReply: aiOut.text };
+
+                // Keep ephemeral turn ONLY in RAM (NEVER saved to localStorage!)
+                dheebanSessionHistory.push(
+                  { role: 'user', parts: [{ text: cleanTxt || '(طلب صوتي)' }] },
+                  { role: 'model', parts: [{ text: spontaneousReply }] }
+                );
+                if (dheebanSessionHistory.length > 16) dheebanSessionHistory.splice(0, dheebanSessionHistory.length - 16);
+
+                await speakWithGeminiApiAudio(spontaneousReply);
+                return { ...(lastToolResult || { ok: true }), thoughts: firstOut.thoughts || '', spokenReply: spontaneousReply };
+              }
+
+              // Case B: Pure conversational response from Gemini (100% spontaneous, NEVER overridden by canned scripts!)
+              if (firstOut.text) {
+                const naturalReply = firstOut.text.trim();
+                dheebanSessionHistory.push(
+                  { role: 'user', parts: [{ text: cleanTxt || '(كلام صوتي)' }] },
+                  { role: 'model', parts: [{ text: naturalReply }] }
+                );
+                if (dheebanSessionHistory.length > 16) dheebanSessionHistory.splice(0, dheebanSessionHistory.length - 16);
+                await speakWithGeminiApiAudio(naturalReply, firstOut.audioBase64 || '', firstOut.audioMimeType || '');
+                return { ok: true, thoughts: firstOut.thoughts || '', spokenReply: naturalReply };
               }
             }
           } catch (_) {}
         }
 
-        // Deterministic Saudi Command Router for Instant Tool Execution
-        const intent = resolveLocalDheebanIntent(cleanTxt) || { name: 'get_financial_and_fleet_summary', args: { focus: 'all' } };
+        // Offline fallback (only when Gemini API is disconnected)
+        const intent = resolveLocalDheebanIntent(cleanTxt) || { name: 'query_today_and_live_metrics', args: { focus: 'all' } };
         const toolRes = await executeDheebanToolCall(intent.name, intent.args);
         await speakWithGeminiApiAudio(toolRes.spokenReply);
         return toolRes;
       }
 
-      // Play incoming 16-bit PCM Base64 chunk via WebAudio (for Live Bidi Stream & headless fallback)
-      function playPcm24kBase64Chunk(b64Data, sampleRate = 24000) {
+      // Play incoming 16-bit PCM Base64 chunk via WebAudio
+      function playPcm24kBase64Chunk(b64Data, sampleRate = 24000, captionText = '') {
         try {
           unlockMobileAudioContext();
           if (!dheebanAudioCtx) return;
@@ -17165,48 +17650,67 @@ function doPost(e){
           src.start(startAt);
           dheebanNextPlayTime = startAt + audioBuf.duration;
           dheebanActiveAudioSources.push(src);
-          setDheebanVisualState('speaking', `🔊 ذيبان يتحدث بصوت Gemini (${getDheebanVoiceName()})...`);
+          setDheebanVisualState('speaking', `🔊 ذيبان يتكلم الآن (${getDheebanVoiceName()})...`);
+          if (captionText && audioBuf.duration > 0) {
+            const dur = audioBuf.duration;
+            startSyncedWordHighlight(captionText, () => (!dheebanAudioCtx ? 1 : (dheebanAudioCtx.currentTime - startAt) / dur));
+          }
           src.onended = () => {
             const idx = dheebanActiveAudioSources.indexOf(src);
             if (idx >= 0) dheebanActiveAudioSources.splice(idx, 1);
-            if (!dheebanActiveAudioSources.length) {
-              setDheebanVisualState(dheebanIsListening ? 'listening' : 'idle', dheebanIsListening ? '🎙️ أسمعك طال عمرك...' : '🐺 ذيبان جاهز عبر Gemini API');
-            }
+            if (!dheebanActiveAudioSources.length) onDheebanSpeechCompleted(captionText);
           };
         } catch (_) {}
       }
 
-      function stopDheebanVoiceSession(sendRecordedAudio = true) {
+      function stopInterimSpeechPreview() {
+        try {
+          if (dheebanInterimStt) {
+            dheebanInterimStt.onend = null;
+            dheebanInterimStt.onresult = null;
+            dheebanInterimStt.stop();
+            dheebanInterimStt = null;
+          }
+        } catch (_) {}
+      }
+
+      // Hard release of mic + timers -> Dheeban sleeps silently FOREVER until user taps the icon again!
+      function stopDheebanVoiceSession(sendRecordedAudio = false) {
         dheebanIsListening = false;
-        if (dheebanVadRaf && typeof cancelAnimationFrame === 'function') {
-          cancelAnimationFrame(dheebanVadRaf);
-          dheebanVadRaf = 0;
-        }
+        updateSilenceCountdownUI(false, 0, 0);
+        if (dheebanSilenceCountdownTimer) { clearInterval(dheebanSilenceCountdownTimer); dheebanSilenceCountdownTimer = null; }
+        if (dheebanVadRaf && typeof cancelAnimationFrame === 'function') { cancelAnimationFrame(dheebanVadRaf); dheebanVadRaf = 0; }
+        stopInterimSpeechPreview();
         try {
           if (dheebanMediaRecorder && dheebanMediaRecorder.state !== 'inactive') {
             dheebanMediaRecorder._shouldProcessOnStop = Boolean(sendRecordedAudio);
             dheebanMediaRecorder.stop();
             dheebanMediaRecorder = null;
+            if (!sendRecordedAudio) {
+              dheebanLastTurnWasVoice = false;
+              setDheebanVisualState('idle', '⏸️ ذيبان ساكت وينتظرك — اضغط الأيقونة وناده');
+            }
             return;
           }
         } catch (_) {}
         try { if (dheebanMicProcessor) { dheebanMicProcessor.disconnect(); dheebanMicProcessor = null; } } catch (_) {}
         try { if (dheebanMicStream) { dheebanMicStream.getTracks().forEach((t) => t.stop()); dheebanMicStream = null; } } catch (_) {}
         try { if (dheebanLiveWs) { dheebanLiveWs.close(); dheebanLiveWs = null; } } catch (_) {}
-        setDheebanVisualState('idle', '🐺 ذيبان جاهز عبر Gemini API — اضغط 🎙️ وتكلّم');
+        dheebanLastTurnWasVoice = false;
+        setDheebanVisualState('idle', '⏸️ ذيبان ساكت وينتظرك — اضغط الأيقونة وناده');
       }
 
-      // Mode 1 (Default & Works Everywhere incl. External Add-ons): Capture Real Voice -> Gemini Thinking + Tools -> Gemini Neural Voice!
-      async function startGeminiThinkingAudioCapture() {
+      // Mode 1: Real Mic Capture + Live User Caption + STRICT 5-Second Silence Auto-Sleep!
+      async function startGeminiThinkingAudioCapture(isFollowUpWindow = false) {
         if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-          toast('🎙️ يرجى السماح بالمايكروفون في المتصفح أو كتابة أمرك لذيبان بالأسفل');
           dheebanIsListening = false;
-          setDheebanVisualState('idle', '⌨️ اكتب أمرك لذيبان بالأسفل ليُجيبك بصوت Gemini');
+          setDheebanVisualState('idle', '⌨️ اكتب لذيبان بالأسفل');
           return;
         }
         try {
           const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
           dheebanMicStream = stream;
+          dheebanInterimTextBuf = '';
           const mimeCandidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac'];
           const chosenMime = mimeCandidates.find((m) => typeof MediaRecorder.isTypeSupported === 'function' && MediaRecorder.isTypeSupported(m)) || '';
           const rec = chosenMime ? new MediaRecorder(stream, { mimeType: chosenMime }) : new MediaRecorder(stream);
@@ -17215,8 +17719,36 @@ function doPost(e){
           const chunks = [];
           rec.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) chunks.push(ev.data); };
 
-          // Smart Silence VAD: Auto-send 1.4s after user finishes speaking!
+          // Live on-screen transcription preview of USER'S own words (visual caption only — NEVER device voice!)
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          let heardSpeech = false;
+          if (SR) {
+            try {
+              const stt = new SR();
+              stt.lang = 'ar-SA';
+              stt.continuous = true;
+              stt.interimResults = true;
+              dheebanInterimStt = stt;
+              stt.onresult = (ev) => {
+                let txt = '';
+                for (let i = 0; i < ev.results.length; i++) txt += ev.results[i][0]?.transcript || '';
+                if (txt.trim()) {
+                  heardSpeech = true;
+                  dheebanInterimTextBuf = txt.trim();
+                  updateDheebanCaption(dheebanInterimTextBuf, null);
+                }
+              };
+              stt.onerror = () => {};
+              stt.start();
+            } catch (_) {}
+          }
+
+          // Strict 5-Second Auto-Sleep Watchdog + 1.45s End-Of-Speech Detector
           unlockMobileAudioContext();
+          const listenStartAt = Date.now();
+          let silenceSince = 0;
+          updateSilenceCountdownUI(true, 100, 5);
+
           if (dheebanAudioCtx && typeof dheebanAudioCtx.createAnalyser === 'function') {
             try {
               const src = dheebanAudioCtx.createMediaStreamSource(stream);
@@ -17224,22 +17756,30 @@ function doPost(e){
               analyser.fftSize = 512;
               src.connect(analyser);
               const dataArr = new Uint8Array(analyser.frequencyBinCount);
-              let heardSpeech = false;
-              let silenceSince = 0;
-              const startedAt = Date.now();
               const checkVad = () => {
                 if (!dheebanIsListening || dheebanMediaRecorder !== rec) return;
                 analyser.getByteFrequencyData(dataArr);
                 let sum = 0;
                 for (let i = 0; i < dataArr.length; i++) sum += dataArr[i];
                 const avg = sum / (dataArr.length || 1);
-                if (avg > 16) {
+                const now = Date.now();
+
+                if (avg > 15) {
                   heardSpeech = true;
                   silenceSince = 0;
+                  updateSilenceCountdownUI(false, 100, 5);
                 } else if (heardSpeech) {
-                  if (!silenceSince) silenceSince = Date.now();
-                  else if (Date.now() - silenceSince > 1400 && Date.now() - startedAt > 1800) {
+                  if (!silenceSince) silenceSince = now;
+                  if (now - silenceSince >= DHEEBAN_AFTER_SPEECH_PAUSE_MS) {
                     stopDheebanVoiceSession(true);
+                    return;
+                  }
+                } else {
+                  const elapsed = now - listenStartAt;
+                  const remMs = Math.max(0, DHEEBAN_AUTO_SLEEP_MS - elapsed);
+                  updateSilenceCountdownUI(true, (remMs / DHEEBAN_AUTO_SLEEP_MS) * 100, Math.ceil(remMs / 1000));
+                  if (elapsed >= DHEEBAN_AUTO_SLEEP_MS) {
+                    stopDheebanVoiceSession(false);
                     return;
                   }
                 }
@@ -17247,14 +17787,26 @@ function doPost(e){
               };
               if (typeof requestAnimationFrame === 'function') dheebanVadRaf = requestAnimationFrame(checkVad);
             } catch (_) {}
+          } else {
+            dheebanSilenceCountdownTimer = setInterval(() => {
+              if (!dheebanIsListening || dheebanMediaRecorder !== rec) return;
+              if (!heardSpeech) {
+                const remMs = Math.max(0, DHEEBAN_AUTO_SLEEP_MS - (Date.now() - listenStartAt));
+                updateSilenceCountdownUI(true, (remMs / DHEEBAN_AUTO_SLEEP_MS) * 100, Math.ceil(remMs / 1000));
+                if (remMs <= 0) stopDheebanVoiceSession(false);
+              }
+            }, 200);
           }
 
           rec.onstop = async () => {
             const shouldSend = rec._shouldProcessOnStop;
+            const livePreviewText = dheebanInterimTextBuf;
+            stopInterimSpeechPreview();
             try { stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
             if (dheebanMicStream === stream) dheebanMicStream = null;
-            if (!shouldSend || !chunks.length) {
-              setDheebanVisualState('idle', '🐺 ذيبان جاهز عبر Gemini API');
+            if (!shouldSend || (!chunks.length && !livePreviewText)) {
+              dheebanLastTurnWasVoice = false;
+              setDheebanVisualState('idle', '⏸️ ذيبان ساكت وينتظرك — اضغط الأيقونة وناده');
               return;
             }
             const blob = new Blob(chunks, { type: rec.mimeType || chosenMime || 'audio/webm' });
@@ -17265,18 +17817,21 @@ function doPost(e){
               bin += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
             }
             const b64 = btoa(bin);
-            await processDheebanUserCommand('', { audioBase64: b64, audioMimeType: blob.type || 'audio/webm' });
+            await processDheebanUserCommand(livePreviewText, { audioBase64: b64, audioMimeType: blob.type || 'audio/webm' }, true);
           };
 
           rec.start(250);
-          setDheebanVisualState('listening', '🎙️ ذيبان يسمعك الآن.. تكلّم بحرية (أو اضغط ⏹️ للإرسال فوراً)');
+          setDheebanVisualState(
+            'listening',
+            isFollowUpWindow ? '🎙️ ينتظر ردك (يسكت تلقائياً بعد 5 ثوانٍ صمت)...' : '🎙️ أسمعك الآن — تكلّم بحرية'
+          );
         } catch (_) {
           dheebanIsListening = false;
-          setDheebanVisualState('idle', '⚠️ اسمح بالمايكروفون للتحدث الصوتي مع ذيبان');
+          setDheebanVisualState('idle', '⏸️ اسمح بالمايكروفون ثم اضغط للنداء');
         }
       }
 
-      // Mode 2: Stateful Bidirectional Gemini Multimodal Live WebSocket (Falls back to Mode 1 Thinking+Audio, NEVER device TTS!)
+      // Mode 2: Bidirectional Gemini Live WebSocket with Strict 5-Second Auto-Sleep Watchdog
       async function startGeminiLiveWebSocketOrThinkingAudio() {
         const engineMode = getDheebanEngineMode();
         const liveSecret = (hasExternalBrowserAddon() && typeof window.ZIMAM_EXTERNAL_AI_ADDON.getLiveSocketSecret === 'function'
@@ -17284,7 +17839,7 @@ function doPost(e){
           : '') || getActiveGeminiKey();
 
         if (engineMode !== 'bidi_live' || !liveSecret || typeof WebSocket === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
-          await startGeminiThinkingAudioCapture();
+          await startGeminiThinkingAudioCapture(false);
           return;
         }
 
@@ -17294,29 +17849,21 @@ function doPost(e){
 
         const tryConnectLiveModel = (modelIdx) => {
           if (modelIdx >= liveModels.length || !dheebanIsListening) {
-            startGeminiThinkingAudioCapture();
+            startGeminiThinkingAudioCapture(false);
             return;
           }
           let setupAcked = false;
+          let lastActivityAt = Date.now();
           const wsUrl = `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(liveSecret)}`;
           let ws;
-          try {
-            ws = new WebSocket(wsUrl);
-          } catch (_) {
-            startGeminiThinkingAudioCapture();
-            return;
-          }
+          try { ws = new WebSocket(wsUrl); } catch (_) { startGeminiThinkingAudioCapture(false); return; }
           dheebanLiveWs = ws;
 
           const fallbackTimer = setTimeout(() => {
-            if (!setupAcked) {
-              try { ws.close(); } catch (_) {}
-              tryConnectLiveModel(modelIdx + 1);
-            }
+            if (!setupAcked) { try { ws.close(); } catch (_) {} tryConnectLiveModel(modelIdx + 1); }
           }, 5000);
 
           ws.onopen = () => {
-            const snap = computeLiveSnapshotForDheeban();
             const fullMdl = liveModels[modelIdx].startsWith('models/') ? liveModels[modelIdx] : `models/${liveModels[modelIdx]}`;
             ws.send(JSON.stringify({
               setup: {
@@ -17327,11 +17874,7 @@ function doPost(e){
                 },
                 inputAudioTranscription: {},
                 outputAudioTranscription: {},
-                systemInstruction: {
-                  parts: [{
-                    text: `أنت «ذيبان»، المساعد الصوتي التنفيذي لمنظومة «${snap.companyName}». تتحدث بلهجة سعودية بيضاء لبقة ومختصرة جداً ومباشرة. استخدم أدوات DHEEBAN_TOOLS لتنفيذ طلبات المستخدم في الخلفية ثم لخّص النتيجة بجملة واحدة وخيّره بين إرسالها واتساب أو تنزيلها إكسل أو طباعتها PDF.`
-                  }]
-                },
+                systemInstruction: { parts: [{ text: buildDheebanConversationalSystemPrompt() }] },
                 tools: [{ functionDeclarations: DHEEBAN_TOOLS }]
               }
             }));
@@ -17344,16 +17887,8 @@ function doPost(e){
               if (msg.setupComplete !== undefined && !setupAcked) {
                 setupAcked = true;
                 clearTimeout(fallbackTimer);
-                setDheebanVisualState('listening', `🎙️ بث Gemini Live متصل (${voiceName}) — تكلّم بحرية`);
-                if (!dheebanHasGreeted) {
-                  dheebanHasGreeted = true;
-                  ws.send(JSON.stringify({
-                    clientContent: {
-                      turns: [{ role: 'user', parts: [{ text: `رحّب بي باختصار شديد كذيبان بهذا النص: ${buildDheebanGreetingText()}` }] }],
-                      turnComplete: true
-                    }
-                  }));
-                }
+                lastActivityAt = Date.now();
+                setDheebanVisualState('listening', `🎙️ بث Gemini الحي متصل (${voiceName}) — تكلّم بحرية`);
                 const stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, sampleRate: 16000, echoCancellation: true, noiseSuppression: true } });
                 dheebanMicStream = stream;
                 unlockMobileAudioContext();
@@ -17374,12 +17909,15 @@ function doPost(e){
                     pcmBytes[i * 2] = s16 & 0xFF;
                     pcmBytes[i * 2 + 1] = (s16 >> 8) & 0xFF;
                   }
+                  if (peak > 0.04) lastActivityAt = Date.now();
                   if (peak > 0.18 && dheebanActiveAudioSources.length) bargeInStopDheebanAudio();
+                  if (!dheebanActiveAudioSources.length && Date.now() - lastActivityAt >= DHEEBAN_AUTO_SLEEP_MS) {
+                    stopDheebanVoiceSession(false);
+                    return;
+                  }
                   let bin = '';
                   for (let b = 0; b < pcmBytes.length; b++) bin += String.fromCharCode(pcmBytes[b]);
-                  dheebanLiveWs.send(JSON.stringify({
-                    realtimeInput: { mediaChunks: [{ mimeType: 'audio/pcm;rate=16000', data: btoa(bin) }] }
-                  }));
+                  dheebanLiveWs.send(JSON.stringify({ realtimeInput: { mediaChunks: [{ mimeType: 'audio/pcm;rate=16000', data: btoa(bin) }] } }));
                 };
                 srcNode.connect(proc);
                 proc.connect(dheebanAudioCtx.destination);
@@ -17387,26 +17925,22 @@ function doPost(e){
               }
 
               if (msg.serverContent) {
+                lastActivityAt = Date.now();
                 if (msg.serverContent.interrupted) bargeInStopDheebanAudio();
-                if (msg.serverContent.inputTranscription?.text) {
-                  updateDheebanCaption(msg.serverContent.inputTranscription.text, null);
-                }
-                if (msg.serverContent.outputTranscription?.text) {
-                  updateDheebanCaption(null, msg.serverContent.outputTranscription.text);
-                }
+                if (msg.serverContent.inputTranscription?.text) updateDheebanCaption(msg.serverContent.inputTranscription.text, null);
+                if (msg.serverContent.outputTranscription?.text) updateDheebanCaption(null, msg.serverContent.outputTranscription.text);
                 const parts = msg.serverContent.modelTurn?.parts || [];
                 let liveThoughts = '';
                 for (const pt of parts) {
                   if (pt.thought && pt.text) liveThoughts += pt.text + '\n';
-                  if (pt.inlineData?.data && String(pt.inlineData.mimeType || '').includes('audio/pcm')) {
-                    playPcm24kBase64Chunk(pt.inlineData.data);
-                  }
+                  if (pt.inlineData?.data && String(pt.inlineData.mimeType || '').includes('audio/pcm')) playPcm24kBase64Chunk(pt.inlineData.data);
                   if (pt.text && !pt.thought) updateDheebanCaption(null, pt.text);
                 }
                 if (liveThoughts.trim()) updateDheebanThinkingTrace(liveThoughts.trim(), 'Gemini Live Thinking');
               }
 
               if (msg.toolCall?.functionCalls?.length) {
+                lastActivityAt = Date.now();
                 const functionResponses = [];
                 for (const fc of msg.toolCall.functionCalls) {
                   const out = await executeDheebanToolCall(fc.name, fc.args || {});
@@ -17418,23 +17952,13 @@ function doPost(e){
               }
             } catch (_) {}
           };
-
-          ws.onerror = () => {
-            clearTimeout(fallbackTimer);
-            if (!setupAcked && dheebanIsListening) tryConnectLiveModel(modelIdx + 1);
-          };
-
+          ws.onerror = () => { clearTimeout(fallbackTimer); if (!setupAcked && dheebanIsListening) tryConnectLiveModel(modelIdx + 1); };
           ws.onclose = () => {
             clearTimeout(fallbackTimer);
-            if (!setupAcked && dheebanIsListening) {
-              tryConnectLiveModel(modelIdx + 1);
-            } else if (dheebanIsListening) {
-              dheebanLiveWs = null;
-              startGeminiThinkingAudioCapture();
-            }
+            if (!setupAcked && dheebanIsListening) tryConnectLiveModel(modelIdx + 1);
+            else if (dheebanIsListening) { dheebanLiveWs = null; stopDheebanVoiceSession(false); }
           };
         };
-
         tryConnectLiveModel(0);
       }
 
@@ -17458,20 +17982,35 @@ function doPost(e){
 
       async function toggleDheebanVoiceMic() {
         unlockMobileAudioContext();
+        dheebanHasGreeted = true;
+        if (dheebanCurrentHtmlAudio || dheebanActiveAudioSources.length) {
+          bargeInStopDheebanAudio();
+          dheebanIsListening = true;
+          dheebanLastTurnWasVoice = true;
+          await startGeminiLiveWebSocketOrThinkingAudio();
+          return;
+        }
         if (dheebanIsListening) {
-          stopDheebanVoiceSession(true);
+          stopDheebanVoiceSession(Boolean(dheebanInterimTextBuf));
           return;
         }
         if (!isDheebanGeminiConnected()) {
           openDheebanConnectModal();
-          toast('🔌 الصق مفتاح Gemini أو رابط الإضافة الخارجية مرة واحدة لسماع صوت وتفكير ذيبان الأصيل');
+          toast('🔌 الصق مفتاح Gemini مرة واحدة لتفعيل صوت وتفكير ذيبان');
           return;
         }
         dheebanIsListening = true;
+        dheebanLastTurnWasVoice = true;
         await startGeminiLiveWebSocketOrThinkingAudio();
       }
 
-      // Wire Dheeban Live OS & Pure Gemini Voice Connection Modal Events
+      // Wire Calm Theme Toggle, Icons Strip & Dheeban Controls
+      document.getElementById('btn-dheeban-theme-toggle')?.addEventListener('click', () => {
+        const cur = document.documentElement.getAttribute('data-theme') || 'light';
+        const next = cur === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem(UI_THEME_KEY, next); } catch (_) {}
+      });
       document.getElementById('btn-switch-to-classic-erp')?.addEventListener('click', () => switchOsMode('classic'));
       document.getElementById('btn-return-to-dheeban')?.addEventListener('click', () => switchOsMode('dheeban'));
       document.getElementById('btn-dheeban-open-addon-cfg')?.addEventListener('click', openDheebanConnectModal);
@@ -17502,18 +18041,15 @@ function doPost(e){
         updateAiAndVaultBadges();
         if (msgEl) {
           msgEl.classList.remove('hidden');
-          msgEl.style.color = '#FDE68A';
-          msgEl.textContent = '⏳ جاري فحص التفكير وتوليد صوت ذيبان من Gemini API...';
+          msgEl.textContent = '⏳ جاري تجربة صوت ذيبان من Gemini...';
         }
+        dheebanLastTurnWasVoice = false;
         const okAudio = await speakWithGeminiApiAudio(buildDheebanGreetingText());
         dheebanHasGreeted = true;
         if (msgEl) {
-          msgEl.style.color = okAudio ? '#6EE7B7' : '#FCA5A5';
-          msgEl.textContent = okAudio
-            ? `✅ اشتغل صوت ذيبان الحقيقي من Gemini (${vVal}) بنجاح! يمكنك إغلاق النافذة والتحدث الآن.`
-            : '⚠️ لم يتم استلام الصوت — تأكد من صحة مفتاح Gemini API في Google AI Studio.';
+          msgEl.textContent = okAudio ? `✅ تم التفعيل بصوت ${vVal} — ذيبان جاهز معك الآن.` : '⚠️ تأكد من صحة مفتاح Gemini API.';
         }
-        if (okAudio) setTimeout(() => closeDheebanConnectModal(), 1400);
+        if (okAudio) setTimeout(() => closeDheebanConnectModal(), 1000);
       });
 
       document.getElementById('btn-dheeban-mic')?.addEventListener('click', toggleDheebanVoiceMic);
@@ -17526,7 +18062,7 @@ function doPost(e){
         if (!val) return;
         inp.value = '';
         dheebanHasGreeted = true;
-        processDheebanUserCommand(val);
+        processDheebanUserCommand(val, null, false);
       };
       document.getElementById('btn-dheeban-send')?.addEventListener('click', submitDheebanTextBar);
       document.getElementById('dheeban-text-in')?.addEventListener('keydown', (e) => {
@@ -17534,65 +18070,108 @@ function doPost(e){
       });
 
       document.getElementById('dheeban-live-shell')?.addEventListener('click', (e) => {
-        const askBtn = e.target.closest('[data-dheeban-ask]');
-        if (askBtn) {
+        const modBtn = e.target.closest('[data-dheeban-mod]');
+        if (modBtn) {
           unlockMobileAudioContext();
           dheebanHasGreeted = true;
-          processDheebanUserCommand(askBtn.dataset.dheebanAsk);
+          const m = modBtn.dataset.dheebanMod;
+          if (m === 'scan') executeDheebanToolCall('open_multi_photo_or_file_uploader', { uploadType: 'photos' });
+          else if (m === 'field') processDheebanUserCommand('شيّك لي على كل الشاحنات بالـ GPS، فيه أحد مخطي؟', null, false);
+          else if (m === 'invoicing') processDheebanUserCommand('عطني ملخص ردود اليوم وصافي الربح', null, false);
+          else if (m === 'fleet') { switchOsMode('classic'); switchStation('fleet'); }
+          else if (m === 'sheets') {
+            highlightDheebanAppIcon('sheets');
+            const sheets = db.customSheets || [];
+            renderDheebanStageCard(
+              `الصفحات والشيتات المخصصة (${sheets.length})`,
+              sheets.length
+                ? `<div class="space-y-1.5">${sheets.map((sh) => `<div class="p-2.5 rounded-xl bg-[var(--secondary)] border border-[var(--border)] flex flex-wrap justify-between items-center gap-2">
+                    <div><strong>📊 ${esc(sh.sheetName)}</strong><div class="text-xs text-[var(--muted-foreground)]">${sh.rowCount} صف | ${sh.createdAt}</div></div>
+                    ${sh.googleSheetTabUrl ? `<a href="${esc(sh.googleSheetTabUrl)}" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-600 text-white text-xs font-bold">فتح في Google Sheets</a>` : '<span class="text-xs font-bold text-amber-700">محفوظ بالموقع</span>'}
+                  </div>`).join('')}</div>`
+                : '<div class="text-xs text-[var(--muted-foreground)]">قل لذيبان: «سو لي صفحة متابعة في جوجل شيت» وسينشئها ويربطها هنا تلقائياً.</div>',
+              'الصفحات المخصصة'
+            );
+          } else if (m === 'actions') {
+            executeDheebanToolCall('get_action_history_memory', {});
+          }
           return;
         }
         const actBtn = e.target.closest('[data-dheeban-act]');
         if (actBtn) {
           const act = actBtn.dataset.dheebanAct;
           if (act === 'open_classic') switchOsMode('classic');
+          else if (act === 'open_scan_full') { switchOsMode('classic'); switchCfoSub('scan'); }
           else executeDheebanToolCall('export_or_share_action', { actionType: act }).then((r) => speakWithGeminiApiAudio(r.spokenReply));
         }
       });
 
-      // Universal Dheeban Attachment Handler (Images -> OCR Batch Queue | .xlsx/.csv/.kml -> Binary Telematics Importer + Gemini Voice Summary!)
+      // Universal Dheeban Multi-Photo / Screenshot / Excel Upload Handler
       document.getElementById('dheeban-file-in')?.addEventListener('change', async (e) => {
         const rawFiles = Array.from(e.target.files || []);
         e.target.value = '';
         if (!rawFiles.length) return;
         unlockMobileAudioContext();
         dheebanHasGreeted = true;
+        highlightDheebanAppIcon('scan');
 
         const imgFiles = rawFiles.filter((f) => /^image\//i.test(f.type || '') || /\.(jpe?g|png|webp|heic)$/i.test(f.name || ''));
         const dataFiles = rawFiles.filter((f) => !imgFiles.includes(f));
 
         if (dataFiles.length) {
-          setDheebanVisualState('thinking', '⚡ ذيبان يقرأ ملف البيانات ويفحص الأسطول...');
+          setDheebanVisualState('thinking', '📊 يقرأ ملف التتبع والأسطول...');
           let totalRows = 0;
           for (const df of dataFiles) {
             const buf = await df.arrayBuffer();
             const rows = await parseExportedStsArrayBufferLocal(buf, df.name);
             rows.forEach((r) => { if (runAutonomousTelematicsAuditLocal(r).ok) totalRows++; });
           }
+          recordDheebanAction('import_excel', `استيراد ${totalRows} مركبة من ملف إكسل/تتبع`, 'قسم الـ GPS والأسطول');
           saveDB(); renderAll(); renderSingleTruckQuickDigest();
-          const msg = totalRows > 0
-            ? `أبشر، قرأت ملف التتبع واستوردت ${totalRows} مركبة نظيفة وحدّثت الكيلومترات وفحص الديزل.. وش تحب أسوي بالنتيجة الحين؟ أرسلها واتساب، ولا أنزلها إكسل، ولا نطبعها PDF؟`
-            : 'فحصت الملف المرفق بس ما لقيت فيه صفوف مركبات صالحة للاستيراد طال عمرك.';
-          renderDheebanStageCard('استيراد ومطابقة ملف التتبع والأسطول', `<div>✅ تم استيراد ومطابقة <strong class="num text-emerald-400">${totalRows}</strong> سجل مركبة نظيف بنجاح 100%.</div>`, msg);
+          const msg = totalRows > 0 ? `تم، قرأت الملف واستوردت ${totalRows} مركبة نظيفة.` : 'ما لقيت صفوف مركبات صالحة داخل الملف.';
+          renderDheebanStageCard('استيراد ملف التتبع', `<div>✅ تم استيراد <strong class="num text-emerald-600">${totalRows}</strong> سجل نظيف.</div>`, msg);
           await speakWithGeminiApiAudio(msg);
         }
 
         if (imgFiles.length) {
-          setDheebanVisualState('thinking', `📷 ذيبان يقرأ ${imgFiles.length} صورة مستند الآن...`);
-          updateDheebanCaption(`إرفاق ${imgFiles.length} صورة مستند`, `أبشر، جاري قراءة وفرز ${imgFiles.length} صورة مستند في الخلفية...`);
+          setDheebanVisualState('thinking', `📷 يقرأ ${imgFiles.length} صورة الآن...`);
+          updateDheebanCaption(`رفع ${imgFiles.length} صورة`, `ثواني أفرز لك ${imgFiles.length} صورة...`);
           await processRealImageFilesBatch(imgFiles);
           const qStats = window.__ZIMAM_BATCH_ENGINE_V91__.getQueueStats();
-          const sum = `أبشر، خلصت قراءة الدفعة.. نجح ${qStats.done} من ${qStats.total} مستند ونزّلتها في السجلات.. وش تحب أسوي فيها الحين؟ نعتمد السعر ونطلّع فاتورة، ولا أنزلها إكسل، ولا أرسلها واتساب؟`;
-          renderDheebanStageCard(
-            `نتيجة قراءة المستندات (${qStats.done} / ${qStats.total})`,
-            `<div>📷 اكتملت قراءة <strong class="num text-emerald-400">${qStats.done}</strong> مستند من أصل <strong class="num">${qStats.total}</strong>. يمكنك قول: <em>«خل سعر الطن 85 لوجهة عنيزة»</em> ثم <em>«طلّع فاتورة للعميل»</em>!</div>`,
-            sum
-          );
+          recordDheebanAction('upload_photos', `رفع وقراءة ${qStats.done} من ${qStats.total} صورة مستند`, 'قسم الماسح وشيت التفريغ');
+          const sum = `تم، قرأت ${qStats.done} من ${qStats.total} صورة ونزّلتها في السجلات.`;
+          renderDheebanStageCard(`نتيجة رفع الصور (${qStats.done} / ${qStats.total})`, `<div>📷 تم فرز <strong class="num text-emerald-600">${qStats.done}</strong> مستند من أصل <strong class="num">${qStats.total}</strong>.</div>`, sum);
           await speakWithGeminiApiAudio(sum);
         }
       });
 
+      // Instant Auto-Greeting on Page Open: «آمر، كيف أخدمك؟»
+      function triggerOpeningAutoGreetingOnce() {
+        if (dheebanHasGreeted || document.body?.getAttribute('data-os-mode') === 'classic') return;
+        if (!isDheebanGeminiConnected()) return;
+        const attemptAutoGreet = async () => {
+          if (dheebanHasGreeted) return;
+          dheebanHasGreeted = true;
+          dheebanLastTurnWasVoice = false;
+          const ok = await speakWithGeminiApiAudio(buildDheebanGreetingText());
+          if (!ok) dheebanHasGreeted = false;
+        };
+        if (typeof Audio === 'function' && typeof document.addEventListener === 'function') {
+          attemptAutoGreet();
+          const onFirstGesture = (ev) => {
+            if (dheebanHasGreeted) return;
+            if (ev?.target?.closest?.('#btn-dheeban-mic, #dheeban-emblem-wrap, #btn-dheeban-send, #dheeban-connect-modal')) return;
+            unlockMobileAudioContext();
+            attemptAutoGreet();
+          };
+          document.addEventListener('pointerdown', onFirstGesture, { once: true });
+        }
+      }
+
       window.__ZIMAM_DHEEBAN_V11__ = {
         DHEEBAN_TOOLS,
+        DHEEBAN_AUTO_SLEEP_MS,
+        dheebanSessionHistory,
         executeDheebanToolCall,
         processDheebanUserCommand,
         resolveLocalDheebanIntent,
@@ -17600,7 +18179,8 @@ function doPost(e){
         buildDheebanGreetingText,
         speakWithGeminiApiAudio,
         pcm16Base64ToWavBlob,
-        discoverGeminiVoiceAndThinkingCatalog
+        discoverGeminiVoiceAndThinkingCatalog,
+        stopDheebanVoiceSession
       };
 
       renderAll();
@@ -17625,11 +18205,11 @@ function doPost(e){
           if (qp.get('ai') === '1') openAiBrainModal();
         }
         syncDheebanHeaderIdentity();
+        triggerOpeningAutoGreetingOnce();
       } catch (_) {}
       });
     })();
   </script>
 </body>
 </html>
-<!-- ZIMAM OS v11.1.0 | Pure Gemini API Thinking + Neural WAV Voice | Full Unified Build (1.25 MB) -->
-
+<!-- ZIMAM OS v11.2.0 | Interactive Conversational Dheeban Voice OS | 12 Real Tools + 5s Auto-Sleep Mic -->
