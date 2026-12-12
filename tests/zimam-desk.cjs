@@ -69,3 +69,45 @@ for(const version of ['6.1','9.0','18.0.0','21.0.0']){
  for(const [k,v] of frozen)if(k!=='schema')assert.equal(mock.get(k),v,k);
 }
 console.log('PASS: old v4.5/v5 stores retained verbatim; simulated existing local workspace reopened under v6.1/v9/v18/v21 with original profile, role, payroll, balances, opaque fields and locks intact.');
+
+// Drive the same entry point used by the original microphone and keyboard with no storage or external requests.
+assert.doesNotMatch(src,/z21dock|z21desk|mountZ21Desk|z21open|z21demo/);
+assert.match(src,/aria-label="المساعد — اضغط للتحدث مباشرة"/);
+assert.match(src,/<title>زِمام \|/);
+assert.equal((src.match(/id="dheeban-text-in"/g)||[]).length,1);
+assert.equal((src.match(/id="dheeban-emblem-wrap"/g)||[]).length,1);
+assert.equal((src.match(/id="zimam-single-upload-btn"/g)||[]).length,1);
+assert(src.split('\n').filter(line=>line.includes('ذيبان')).every(line=>line.includes('.replace(/')));
+let shown='',buttons=[],heard='',transfers=0;
+const input={value:'',addEventListener(){}};
+const controls={isConnected:true,append(b){buttons.push(b)}};
+const beforeReview=JSON.stringify(c.db);
+Object.assign(c,{
+ authSession:{role:'company_admin',tenantId:c.db.id},activeTurnId:0,awnVoiceVolumePct:80,
+ document:{getElementById:id=>id==='z21links'?controls:id==='dheeban-text-in'?input:null,createElement:()=>({}),addEventListener(){}},
+ window:{addEventListener(){},speechSynthesis:{cancel(){},getVoices:()=>[{lang:'ar-SA',localService:true}],speak:u=>{heard=u.text}},SpeechSynthesisUtterance:class{constructor(s){this.text=s}}},
+ getVoiceEngine:()=> 'instant',clearPeekingIdleRetreatTimer(){},setAwnSpotlightActive(){},setWorkspaceControlState(){},bargeInStopDheebanAudio(){},
+ updateDheebanCaption(){},setDheebanVisualState(){},esc:x=>String(x),openSectionView(){transfers++},
+ clearDheebanResultStage(){c.z21Release();shown='';buttons=[]},
+ renderDheebanStageCard(title,body){shown=title+body;buttons=[]}
+});
+vm.runInContext(form,c);
+const lead=src.indexOf('      async function processDheebanUserCommand(');
+vm.runInContext(src.slice(lead,src.indexOf('\n      }',lead)+8),c);
+(async()=>{
+ const ask=async(s,speech=false)=>assert.equal((await c.processDheebanUserCommand(s,null,speech)).reviewOnly,true);
+ assert.equal(c.z21Route('افتح الصيانة',false,false),null);
+ await ask('يا المساعد، جرب بيانات وهمية',true);
+ assert.match(shown,/4,960/);assert.match(heard,/4,960/);
+ await ask('افتح السند ١٨٤١');assert.match(shown,/2,400/);
+ await ask('جهز سلفة لسالم ٣٠٠ ريال');assert.match(shown,/لم يُصرف/);
+ assert(!buttons.some(b=>b.textContent.includes('النقل إلى')));
+ await ask('أرسل الفاتورة للعميل');assert.match(shown,/غير متاح/);
+ await ask('إنهاء التجربة');assert.equal(c.z21Session,null);assert.equal(shown,'');
+ await ask('ذيبان كم الربح');assert.match(shown,/4,684.09/);assert(!shown.includes('ذيبان'));
+ const previous=buttons.find(b=>b.textContent==='فتح دفتر الأستاذ');
+ assert(previous);c.authSession={role:'driver'};previous.onclick();assert.equal(transfers,0);
+ await ask('كم الربح');assert(!shown.includes('4,684.09'));
+ assert.equal(JSON.stringify(c.db),beforeReview);
+ console.log('PASS: original assistant text and simulated voice entry, sample isolation, readback, active role recheck, no separate UI.');
+})().catch(e=>{console.error(e);process.exitCode=1});
