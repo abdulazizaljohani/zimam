@@ -7,15 +7,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="شركة زِمَام — المنظومة الذكية">
+  <meta name="apple-mobile-web-app-title" content="زِمام">
   <meta name="theme-color" content="#F8FAFC">
-  <meta property="og:title" content="شركة زِمَام للنقليات والخدمات اللوجستية | المنظومة الذكية v21.0">
+  <meta property="og:title" content="زِمام | المنظومة الذكية للنقليات والخدمات اللوجستية">
   <meta property="og:description" content="منظومة شركة زِمَام للنقليات والخدمات اللوجستية — ساحة عمل ذكية فورية، هندسة ودمج الملفات، الفوترة الضريبية ZATCA، وربط قيود وجوجل شيت">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23F8FAFC'/%3E%3Ccircle cx='32' cy='32' r='23' fill='%23ECFDF5' stroke='%23059669' stroke-width='3.2'/%3E%3Ccircle cx='32' cy='32' r='18.5' fill='none' stroke='%23D4AF37' stroke-width='1.2' stroke-dasharray='8 4'/%3E%3Cpath d='M12 29 C20 28 24 29.5 26.5 31.5 M52 29 C44 28 40 29.5 37.5 31.5 M32 38 L32 54' stroke='%23065F46' stroke-width='3.6' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='32' cy='32' r='6.5' fill='%23059669' stroke='%23D4AF37' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='2.3' fill='%23FFFFFF'/%3E%3C/svg%3E">
   <link rel="manifest" href="manifest.json?v=21.0.0">
   <link rel="apple-touch-icon" href="zimam-logo.jpg">
   <meta property="og:image" content="https://abdulazizaljohani.github.io/zimam/zimam-logo.jpg">
-  <title>شركة زِمَام للنقليات والخدمات اللوجستية | المنظومة الذكية v21.0</title>
+  <title>زِمام | المنظومة الذكية للنقليات والخدمات اللوجستية</title>
   <link rel="stylesheet" href="./fonts/zimam-fonts.css?v=21.0.0">
   <link rel="stylesheet" href="./dist/zimam-ui.min.css?v=21.0.0">
   <!-- ZIMAM_INLINE_TAILWIND_START -->
@@ -24782,8 +24782,8 @@ const ZIMAM_VOICE_OS = {
           <div id="zimam-morph-voice-slot" class="zimam-three-choice-card">
             <div id="dheeban-emblem-wrap" data-dheeban-state="idle"
               class="relative flex items-center justify-center cursor-pointer active:scale-95 select-none"
-              role="button" tabindex="0" aria-label="المايك للصوت — اضغط للتحدث مباشرة"
-              title="اضغط للتحدث بالصوت واستلام رد كتابي فوري">
+              role="button" tabindex="0" aria-label="المساعد — اضغط للتحدث مباشرة"
+              title="قد يعالج مزوّد المتصفح الصوت. استخدم الكتابة للتفاصيل الخاصة.">
               <div class="dheeban-ring-1 absolute inset-0 rounded-full border-2 pointer-events-none opacity-0" style="border-color:rgba(16,185,129,0.5);"></div>
               <div class="dheeban-ring-2 absolute inset-2.5 rounded-full border-2 pointer-events-none opacity-0" style="border-color:rgba(180,138,44,0.4);"></div>
               <div class="awn-silky-orb absolute inset-2.5 rounded-full pointer-events-none"></div>
@@ -24806,8 +24806,8 @@ const ZIMAM_VOICE_OS = {
                 <path d="M53 56 V64 M60 50 V70 M67 56 V64" stroke="#059669" stroke-width="3.4" stroke-linecap="round"/>
               </svg>
             </div>
-            <span class="zimam-choice-label text-base font-extrabold text-[var(--foreground)]">المايك للصوت</span>
-            <span class="zimam-choice-sub text-xs font-bold text-[var(--muted-foreground)]">تحدث بصوتك واستلم رداً كتابياً فورياً</span>
+            <span class="zimam-choice-label text-base font-extrabold text-[var(--foreground)]">المساعد</span>
+            <span class="zimam-choice-sub text-xs font-bold text-[var(--muted-foreground)]">قل «ملخص اليوم» أو «جرّب بيانات وهمية»</span>
 
             <!-- High-Clarity Real-Time Audio Level Meter & 16-Bar Frequency Waveform -->
             <div id="zimam-live-audio-meter-wrap" aria-label="مقياس تردد ومستوى الصوت الحي">
@@ -24836,7 +24836,7 @@ const ZIMAM_VOICE_OS = {
           <div id="zimam-morph-text-slot">
             <button type="button" id="btn-return-to-mic" class="hidden" aria-hidden="true">🎙️</button>
             <input id="dheeban-text-in" type="text" autocomplete="off"
-              placeholder="اكتب أمرك أو ابحث أو اطلب دمج/تعديل ملف..."
+              placeholder="اكتب أمرك، مثل: جرّب بيانات وهمية"
               class="flex-1 px-3 py-2 rounded-xl bg-transparent text-sm sm:text-base font-bold focus:outline-none select-text text-[var(--foreground)]"
               style="min-width:0;">
             <button type="button" id="btn-dheeban-send"
@@ -34418,6 +34418,7 @@ const ZIMAM_VOICE_OS = {
 
       // Multi-Tenant SaaS Switcher & Persistent Profile Handlers (Strict Role Isolation)
       function activateTenantById(tid) {
+        z21Reset();
         if (!saasStore.tenants[tid]) return;
         if (authSession && !authSession.canSwitchCompany && authSession.tenantId && tid !== authSession.tenantId) {
           toast('🔒 صلاحية حسابك مقيدة بشركتك فقط — للتبديل بين الشركات سجّل الدخول بحساب المالك العام.');
@@ -40215,6 +40216,7 @@ const ZIMAM_VOICE_OS = {
       }
 
       function applyAuthRoleUi() {
+        if(z21Session&&!z21Allowed(z21Session))z21Reset();
         const badge = document.getElementById('hdr-auth-badge');
         if (badge) {
           if (authSession.role === 'super_admin') badge.textContent = 'المالك العام';
@@ -44465,8 +44467,8 @@ const ZIMAM_VOICE_OS = {
         const cfgBtn = document.getElementById('btn-dheeban-open-addon-cfg');
         const txtIn = document.getElementById('dheeban-text-in');
         if (titleEl) titleEl.textContent = db?.profile?.name || db?.name || 'شركة زِمَام للنقليات والخدمات اللوجستية';
-        if (nameEl) nameEl.textContent = '';
-        if (txtIn) txtIn.placeholder = 'اكتب أمرك أو ابحث أو اطلب دمج/تعديل ملف...';
+        if (nameEl) nameEl.textContent = 'المساعد';
+        if (txtIn) txtIn.placeholder = 'اكتب أمرك، مثل: جرّب بيانات وهمية';
         const hasExt = hasExternalBrowserAddon() || Boolean(getConfiguredRelayUrl());
         const hasKey = Boolean(getActiveGeminiKey());
         if (connDot) connDot.className = `inline-block w-2.5 h-2.5 rounded-full shrink-0 ${(hasExt || hasKey) ? 'bg-emerald-500' : 'bg-amber-500'}`;
@@ -44699,6 +44701,7 @@ const ZIMAM_VOICE_OS = {
       }
 
       function clearDheebanResultStage() {
+        z21Release();
         const stg = document.getElementById('dheeban-result-stage');
         const actionEl = document.getElementById('awn-action-stage');
         if (actionEl) actionEl.innerHTML = '';
@@ -50204,6 +50207,8 @@ const ZIMAM_VOICE_OS = {
         setAwnSpotlightActive(true);
         setWorkspaceControlState('dock');
         bargeInStopDheebanAudio();
+        const review = z21Route(cleanTxt, hasAudioIn, fromVoice);
+        if (review) return review;
         if (cleanTxt) updateDheebanCaption(cleanTxt, null);
         setDheebanVisualState('thinking', '⚡ جاري التنفيذ الفوري...');
         inspectAndShowHonestSearchBar(cleanTxt, 'searching');
@@ -50638,6 +50643,10 @@ const ZIMAM_VOICE_OS = {
 
       // Chrome iPhone (CriOS) & Universal Fallback: MediaRecorder + WebAudio VAD + Real-Time 16-Bar Frequency Meter
       async function startMediaRecorderWithAutoVad() {
+        if(z21Session?.sample || !window.confirm('تعذّر تعرّف المتصفح. هل تسمح بتسجيل الصوت ومعالجته عبر خدمة الذكاء المتصلة؟ لا تسجّل أي تفاصيل حساسة.')){
+          dheebanIsListening=false;stopLiveMicFrequencyMeter();setWorkspaceControlState('dock');
+          setDheebanVisualState('idle','استخدم الكتابة');updateDheebanCaption('','لم يُرسل صوت. اكتب أمرك من هنا.');return false;
+        }
         if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
           dheebanIsListening = false;
           setWorkspaceControlState('dock');
@@ -50730,6 +50739,9 @@ const ZIMAM_VOICE_OS = {
 
       // CHROME-FIRST FAST VOICE CAPTURE (webkitSpeechRecognition ar-SA + Instant Dispatch + 3s In-Section Peeking Retreat!)
       async function startGeminiThinkingAudioCapture() {
+        if (!window.confirm('قد يُعالَج الصوت عبر مزوّد المتصفح. لا تنطق بيانات حساسة. بدء الاستماع؟')){
+          dheebanIsListening=false;setWorkspaceControlState('dock');setDheebanVisualState('idle','اكتب أمرك');return;
+        }
         clearPeekingIdleRetreatTimer();
         setAwnSpotlightActive(true);
         setWorkspaceControlState('mic');
@@ -51981,7 +51993,7 @@ const ZIMAM_VOICE_OS = {
         const norm=x=>String(x??'').normalize('NFKC').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').replace(/[؟!،.]+$/,'').trim().toLowerCase();
         const cash=x=>{if(!Number.isFinite(Number(x)))throw Error('راجع قيمة غير رقمية في السجل.');return Number(x).toLocaleString('en-US',{maximumFractionDigits:2})+' ر.س';};
         const ref=x=>norm(x).replace(/دبليو\s*بي/g,'wb').replace(/[^\p{L}\p{N}]/gu,'');
-        const q=norm(raw).replace(/^(?:يا )?(?:ذيبان|زمام)[،,: ]+/,''), trips=t.trips||[];
+        const q=norm(raw).replace(/^(?:يا )?(?:ذيبان|زمام|المساعد)[،,: ]+/,''), trips=t.trips||[];
         const answer=(title,items,tip,station=null,draft=null)=>({title,items,tip,station,draft});
         if(/^(?:ملخص اليوم|ملخص التشغيل|وش عندي اليوم|اقفال اليوم|تقرير اليوم|الرحلات)$/.test(q)){
           const items=zimamDailyTrips(t,day);
@@ -52037,100 +52049,102 @@ const ZIMAM_VOICE_OS = {
         }
         throw Error('جرّب: ملخص اليوم، كم الربح، افتح السند ١٨٤١، كشف حساب ثم الاسم، أو جهز سلفة لسالم ٣٠٠ ريال.');
       }
-      function mountZ21Desk(){
-        const by=id=>document.getElementById(id);
-        const base=by('awn-spotlight-panel');
-        if(!base||by('z21dock'))return;
-        const dock=document.createElement('div');
-        dock.id='z21dock'; dock.dir='rtl';dock.className='no-print';
-        dock.innerHTML='<button type="button" id="z21open"><span>◉</span> ذيبان · موجز صوتي</button><button type="button" id="z21demo">جرّب بيانات وهمية</button>';
-        const box=document.createElement('dialog');box.id='z21desk';box.dir='rtl';box.className='no-print';
-        box.setAttribute('aria-labelledby','z21title');
-        box.innerHTML='<div class="zhead"><h2 id="z21title"></h2><button type="button" id="z21exit" aria-label="إغلاق الموجز">×</button></div><div id="z21scope"></div><form id="z21ask"><button id="z21mic" type="button" aria-pressed="false">تكلّم</button><input id="z21text" aria-label="أمر الموجز" autocomplete="off" maxlength="145" placeholder="مثلاً: كم الربح؟"><button type="submit">اعرض</button></form><nav id="z21quick" aria-label="اختصارات المراجعة"></nav><small id="z21state" role="status"></small><section id="z21result" aria-live="polite"></section><div class="zfoot"><button type="button" id="z21read">اقرأ النتيجة</button><button type="button" id="z21go" hidden></button></div><details><summary>وش أقدر أقول؟</summary><p>افتح السند ثم رقمه • كشف حساب ثم الاسم الكامل • جهز سلفة لسالم ٣٠٠ ريال. المراجعة لا تنفذ صرفاً أو إقفالاً. زر التكلّم يستخدم تعرّف المتصفح وقد يعالج الصوت عبر خدمته؛ استخدم الكتابة للبيانات الحساسة. القراءة تعتمد على وجود صوت عربي محلي.</p></details>';
-        const css=document.createElement('style');
-        css.textContent='#z21dock,#z21desk{font:600 15px/1.65 Tahoma,Arial,sans-serif;color:#14352e;box-sizing:border-box}#z21dock[hidden],#z21desk [hidden],#z21desk:not([open]){display:none!important}#z21dock{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}#z21dock button,#z21desk button{font:inherit;font-size:14px;line-height:1.5;cursor:pointer;color:#114937;background:#eef7f3;border:1px solid #c1ded1;padding:8px 12px;border-radius:13px;min-height:42px}#z21dock #z21open,#z21ask #z21mic,#z21desk #z21go{color:white;background:#075e48;border-color:#075e48}#z21ask #z21mic[aria-pressed=true]{background:#913617}#z21desk{margin:auto;inset:0;padding:21px;max-width:calc(100vw - 20px);width:620px;max-height:92dvh;overflow:auto;background:white;border-radius:22px;border:1px solid #c1dad5;box-shadow:0 24px 90px #03161140}#z21desk::backdrop{background:#0a222cb0}#z21desk .zhead,#z21desk .zfoot,#z21quick,#z21ask{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 12px;justify-content:space-between}#z21ask{flex-wrap:nowrap}#z21quick{justify-content:flex-start}#z21desk #z21quick button{background:white;border-radius:20px;font-size:13px;padding:5px 11px;min-height:34px}#z21desk h2,#z21desk h3{font:inherit;font-size:20px;font-weight:800;color:#123e35;margin:0}#z21desk h3{font-size:17px}#z21desk #z21text{font:inherit;min-width:0;flex:1;background:white;color:#123e35;border-radius:12px;border:1px solid #bacbc5;padding:9px 10px}#z21scope,#z21state,#z21desk p,#z21desk summary{display:block;color:#486259;font-size:13px;line-height:1.8;margin:9px 0}#z21desk summary{cursor:pointer;text-decoration:underline}#z21desk.sample #z21scope{color:#8a5315;background:#fff1d9;border-radius:11px;padding:8px}#z21result dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}#z21result dl div{background:#eff6f4;border-radius:12px;padding:11px;min-width:0;overflow-wrap:anywhere}#z21result dt{color:#41695c;font-size:12px}#z21result dd{color:#123e35;font-size:18px;font-weight:bold;margin:0}#z21desk button:hover{filter:brightness(.94)}#z21desk :focus-visible,#z21dock :focus-visible{outline:3px solid #c9a149;outline-offset:2px}@media(max-width:490px){#z21desk{padding:13px}#z21dock button,#z21desk button{font-size:12px;padding:7px 9px}#z21desk #z21text{width:80px;font-size:14px}#z21result dd{font-size:16px}}';
-        document.head.append(css);document.body.append(box);
-        (by('zimam-controls-center-wrap')||base.firstElementChild).after(dock);
-        const state=by('z21state'),input=by('z21text'),result=by('z21result'),go=by('z21go'),mic=by('z21mic');
-        let scope=null,request='',current=null,capture=null,talk=null;
-        const authorized=()=>z21DeskAccess(authSession,db,saasStore.activeTenantId);
-        const valid=()=>box.open&&authorized()&&scope?.auth===authSession&&scope?.tenant===db&&scope?.day===zimamRiyadhDay();
-        function stop(){
-          const c=capture;capture=null;if(c)try{c.abort()}catch{}
-          mic.textContent='تكلّم';mic.setAttribute('aria-pressed','false');
-          if(talk){talk=null;window.speechSynthesis?.cancel()}
-        }
-        function reset(){stop();current=null;request='';input.value='';result.replaceChildren();state.textContent='';go.hidden=true;}
-        function close(){reset();scope=null;if(box.open)box.close()}
-        function sync(){dock.hidden=!authorized();if(box.open&&!valid())close()}
-        function query(text){
-          stop();current=null;go.hidden=true;result.replaceChildren();request=String(text).trim();input.value=request;
-          if(!valid())return close();
-          try{
-            const item=z21DeskQuery(scope.sample||scope.tenant,request,scope.day);
-            const h=document.createElement('h3');h.textContent=item.title;const dl=document.createElement('dl');
-            item.items.forEach(([label,value])=>{const div=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;div.append(dt,dd);dl.append(div)});
-            const p=document.createElement('p');p.textContent=item.tip;result.append(h,dl,p);current=item;
-            state.textContent='';
-            go.hidden=!!scope.sample||!item.station;
-            go.textContent=item.draft?'تأكيد النقل إلى نموذج السلفة فقط':({scan:'فتح السندات',board:'فتح دفتر الأستاذ',hrgov:'فتح المسير',invoicing:'فتح العملاء'})[item.station];
-          }catch(e){state.textContent=e.message||'تعذرت المراجعة.'}
-        }
-        function open(sample){
-          if(!authorized())return;
-          reset();const day=zimamRiyadhDay();scope={auth:authSession,tenant:db,day,sample:sample?z21DeskSample(day):null};
-          box.classList.toggle('sample',sample);by('z21title').textContent=sample?'تجربة ذيبان':'ذيبان · مراجعة السجل';
-          by('z21scope').textContent=sample?'عينة وهمية مؤقتة فقط. لا تُحفظ ولا تختلط بحساباتك.':('قراءة من الشركة الحالية · '+String(db.profile?.name||db.name||db.companyCode||''));
-          const quick=by('z21quick');quick.replaceChildren();
-          ['ملخص اليوم','النقد والربح','فرق الديزل','الموظفين',...(sample?['افتح السند ١٨٤١','كشف حساب المسار التجريبي','جهز سلفة لسالم ٣٠٠ ريال']:[])].forEach(cmd=>{const b=document.createElement('button');b.type='button';b.textContent=cmd;b.onclick=()=>query(cmd);quick.append(b)});
-          box.showModal();query('ملخص اليوم');
-        }
-        go.onclick=()=>{
-          if(!valid()||scope.sample||!current||!current.station)return close();
-          let fresh;try{fresh=z21DeskQuery(db,request,scope.day)}catch(e){go.hidden=true;current=null;result.replaceChildren();state.textContent=e.message;return}
-          if(JSON.stringify(fresh)!==JSON.stringify(current)||input.value!==request){query(input.value);state.textContent='تغيّر السجل؛ راجع النتيجة مجدداً.';return}
-          if(fresh.draft){
-            const a=by('v10-pv-drv'),b=by('v10-pv-amt'),plate=by('v10-pv-plt');
-            if(!a||!b||!plate||a.value.trim()||b.value||plate.value.trim()){state.textContent='النموذج غير متاح أو به إدخال سابق. لم أغيّر شيئاً.';return}
-            close();openSectionView('board');switchReportsSub('board');switchV10Workbook('wb5');
-            if(by('v10-pv-drv')!==a||by('v10-pv-amt')!==b||!authorized())return;
-            a.value=fresh.draft.name;b.value=String(fresh.draft.amount);a.scrollIntoView({block:'center'});b.focus();return;
-          }
-          close();openSectionView(fresh.station);
-          if(fresh.station==='board')switchReportsSub('ledger');
-          if(fresh.station==='hrgov')switchHrSub('payroll');
-        };
-        by('z21read').onclick=()=>{
-          if(!valid())return close();
-          stop();if(!current)return;
-          const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^ar[-_]/i.test(v.lang));
-          if(!voice||!window.SpeechSynthesisUtterance){state.textContent='ما توفر صوت عربي محلي. النتيجة ظاهرة أمامك.';return}
-          const u=new SpeechSynthesisUtterance([current.title,...current.items.map(x=>x.join(' ')),current.tip].join('. ').replace(/ر\.س/g,'ريال'));talk=u;u.voice=voice;u.lang=voice.lang;
-          u.onend=()=>{if(talk===u)talk=null};u.onerror=()=>{if(talk===u){state.textContent='تعذرت القراءة الصوتية.';talk=null}};window.speechSynthesis.speak(u);
-        };
-        mic.onclick=()=>{
-          if(!valid())return close();if(capture){stop();state.textContent='توقف الاستماع.';return}
-          reset();const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
-          if(!Speech){state.textContent='التعرّف غير متاح. استخدم الكتابة أو الاختصارات.';return}
-          if(!window.confirm('يستخدم الميكروفون تعرّف المتصفح وقد يعالج الصوت عبر خدمته. لا تنطق بيانات حساسة. بدء الاستماع؟'))return;
-          try{
-            const r=new Speech();capture=r;r.lang='ar-SA';r.continuous=false;r.interimResults=false;r.maxAlternatives=1;
-            r.onresult=e=>{if(capture===r)query(e.results[e.resultIndex][0].transcript)};
-            r.onend=r.onerror=()=>{if(capture===r){stop();state.textContent='ما وصل أمر واضح. جرّب الكتابة أو راجع إذن المايك.'}};
-            r.start();mic.textContent='إيقاف';mic.setAttribute('aria-pressed','true');state.textContent='أسمعك الآن…';
-            setTimeout(()=>{if(capture===r){stop();state.textContent='انتهى الاستماع.'}},13000);
-          }catch{stop();state.textContent='ما قدر المتصفح يفتح المايك. اكتب أمرك هنا.'}
-        };
-        by('z21open').onclick=()=>open(false);by('z21demo').onclick=()=>open(true);by('z21exit').onclick=close;
-        by('z21ask').onsubmit=e=>{e.preventDefault();e.stopPropagation();query(input.value)};
-        input.oninput=()=>{stop();current=null;go.hidden=true;result.replaceChildren();state.textContent=''};
-        box.addEventListener('close',()=>{if(!box.open)close()});
-        box.addEventListener('keydown',e=>e.stopPropagation());
-        window.addEventListener('pagehide',close);window.addEventListener('storage',e=>{if(!e.key||[AUTH_SESSION_STORAGE_KEY,SAAS_STORE_KEY].includes(e.key)){close();dock.hidden=true}});
-        document.addEventListener('visibilitychange',()=>{if(document.hidden)close()});
-        new MutationObserver(sync).observe(by('hdr-auth-badge')||base,{childList:true,subtree:true});sync();
+      // One assistant uses the original mic, text input and native result stage.
+      var z21Session=null,z21ExternalChange=false;
+      function z21Allowed(scope){
+        return !!(scope&&!z21ExternalChange&&scope.auth===authSession&&scope.tenant===db&&scope.day===zimamRiyadhDay()&&
+          z21DeskAccess(authSession,db,saasStore.activeTenantId));
       }
-      try{mountZ21Desk()}catch(e){console.warn('لم يتهيأ موجز ذيبان المحلي')}
+      function z21Release(){
+        if(!z21Session)return;
+        z21Session=null;window.speechSynthesis?.cancel();updateDheebanCaption('','');dheebanLastWhatsAppText='';
+      }
+      function z21Reset(){if(z21Session)clearDheebanResultStage()}
+      function z21Read(scope,item,auto=false){
+        if(z21Session!==scope||!z21Allowed(scope)||!item||(auto&&getVoiceEngine()==='text_only'))return;
+        const synth=window.speechSynthesis;
+        const voice=synth?.getVoices?.().find(v=>v.localService&&/^ar[-_]/i.test(v.lang));
+        if(!voice||!window.SpeechSynthesisUtterance){if(!auto)toast('ما توفر صوت عربي محلي. النتيجة مكتوبة أمامك.');return}
+        synth.cancel();
+        const msg=[scope.sample?'مثال فقط':'مراجعة محلية',item.title,...item.items.map(x=>x.join(' '))].join('. ').replace(/ر\.س/g,'ريال');
+        const u=new window.SpeechSynthesisUtterance(msg);u.lang=voice.lang;u.voice=voice;
+        u.volume=Math.max(0,Math.min(1,awnVoiceVolumePct/100));synth.speak(u);
+      }
+      function z21Transfer(scope,current,request){
+        if(scope!==z21Session||scope.sample||!current||!current.station||!z21Allowed(scope))return;
+        const by=id=>document.getElementById(id),input=by('dheeban-text-in');
+        if(!input||input.value.trim()||dheebanIsListening||scope.changed){z21Reset();toast('أعد الأمر بعد مراجعة التغيير.');return}
+        let fresh;try{fresh=z21DeskQuery(db,request,scope.day)}catch(e){z21Reset();toast(e.message);return}
+        if(JSON.stringify(fresh)!==JSON.stringify(current)){z21Reset();toast('تغيّر السجل. أعد المراجعة.');return}
+        if(fresh.draft){
+          const a=by('v10-pv-drv'),b=by('v10-pv-amt'),plate=by('v10-pv-plt');
+          const blank=()=>a&&b&&plate&&!a.value.trim()&&!b.value&&!plate.value.trim();
+          if(!blank()){toast('نموذج السلفة غير متاح أو به إدخال سابق. لم أغيّر شيئاً.');return}
+          z21Reset();openSectionView('board');switchReportsSub('board');switchV10Workbook('wb5');
+          if(by('v10-pv-drv')!==a||by('v10-pv-amt')!==b||by('v10-pv-plt')!==plate||!blank()||!z21Allowed(scope))return;
+          a.value=fresh.draft.name;b.value=String(fresh.draft.amount);a.scrollIntoView({block:'center'});b.focus();return;
+        }
+        z21Reset();openSectionView(fresh.station);
+        if(fresh.station==='board')switchReportsSub('ledger');
+        if(fresh.station==='hrgov')switchHrSub('payroll');
+      }
+      function z21Command(raw){
+        return String(raw||'').normalize('NFKC').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآٱ]/g,'ا')
+          .replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().replace(/[؟!،.]+$/,'')
+          .replace(/^(?:يا )?(?:ذيبان|زمام|المساعد)(?:[،,: ]+|$)/,'').trim();
+      }
+      function z21Route(raw,hasAudio,fromVoice){
+        const q=z21Command(raw),prior=z21Session;
+        const begin=/^(?:جرب بيانات وهميه|بيانات تجريبيه|تجربه زمام|جرب المثال|افتح التجربه|جرب بيانات تجريبيه)$/.test(q);
+        const leave=/^(?:انهاء التجربه|اغلق التجربه|خروج|الغاء|انهاء المراجعه|اغلاق|ارجع لسجلي)$/.test(q);
+        const summary=/^(?:ملخص اليوم|ملخص التشغيل|وش عندي اليوم|اقفال اليوم|تقرير اليوم|الرحلات|موجز اليوم|الموجز|كم الربح|كم ربحنا|دفتر الاستاذ|القيود|النقد والربح|ميزان المراجعه|اقرا الميزان|ملخص الموظفين|الموظفين|الحضور|المسير|الرواتب|كم الرواتب|مسير الرواتب|شؤون الموظفين|الديزل|فرق الديزل|اقرا فرق الديزل|اشرح فرق الديزل|كم فرق الديزل)$/.test(q);
+        const specific=/^(?:(?:افتح |ورني |اقرا )?(?:السند|سند)|كشف حساب|رصيد العميل|كم رصيد العميل|(?:جهز|سجل|حضر) سلفه)(?: |$)/.test(q);
+        const done=msg=>{setDheebanVisualState('idle','ساحة العمل جاهزة');updateDheebanCaption('',msg);return {reviewOnly:true,spokenReply:msg}};
+        const example=begin||!!prior?.sample;
+        if(prior&&!z21Allowed(prior)){z21Reset();return done('تغيّرت الجلسة، أعد فتح السجل قبل المتابعة.')}
+        if(prior&&leave){z21Reset();return done(example?'انتهت التجربة. لم تتغير سجلاتك.':'أُغلقت المراجعة.')}
+        if(!example&&!summary&&!specific){z21Reset();return null}
+        z21Reset();
+        const scope={auth:authSession,tenant:db,day:zimamRiyadhDay()};
+        if(!z21Allowed(scope))return done(z21ExternalChange?'حدّث الصفحة لتستعيد بيانات الجلسة.':'المراجعة متاحة للمالك أو مدير الشركة المخوّل فقط.');
+        scope.sample=example?(prior?.sample||z21DeskSample(scope.day)):null;
+        z21Session=scope;
+        const request=begin||q==='موجز اليوم'||q==='الموجز'?'ملخص اليوم':q;
+        let item=null,notice='';
+        try{
+          if(hasAudio)notice='التجربة تقبل الأوامر المكتوبة أو تعرّف المتصفح فقط.';
+          else if(!begin&&!summary&&!specific)notice='هذا الأمر غير متاح في التجربة. اختر مثالاً أو قل إنهاء التجربة.';
+          else item=z21DeskQuery(scope.sample||db,request,scope.day);
+        }catch(e){notice=e.message||'تعذرت المراجعة.'}
+        const title=example?'المساعد · بيانات وهمية مؤقتة':'المساعد · مراجعة محلية';
+        const tip=item?.draft&&example?'معاينة فقط. لم يُصرف أو يُحفظ أي مبلغ.':item?.tip;
+        const rows=(item?.items||[]).map(([k,v])=>'<div class="flex flex-wrap items-center justify-between gap-2"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join('');
+        const body='<div id="z21local" aria-live="polite"><p class="font-extrabold">'+esc(item?.title||notice)+'</p>'+rows+
+          (tip?'<p class="text-xs font-bold text-[var(--muted-foreground)]">'+esc(tip)+'</p>':'')+
+          '<div class="flex flex-wrap gap-2" id="z21links"></div></div>';
+        renderDheebanStageCard(title,body,title);
+        const links=document.getElementById('z21links');
+        const action=(label,fn)=>{
+          const btn=document.createElement('button');btn.type='button';btn.className='zimam-action-link-green';btn.textContent=label;
+          btn.onclick=()=>{if(z21Session!==scope||!links.isConnected)return;if(!z21Allowed(scope))return z21Reset();fn()};
+          links.append(btn);
+        };
+        if(links){
+          if(item)action('اقرأ النتيجة',()=>z21Read(scope,item));
+          if(item?.station&&!example){
+            const label=item.draft?'تأكيد النقل إلى نموذج السلفة فقط':({scan:'فتح السندات',board:'فتح دفتر الأستاذ',hrgov:'فتح المسير',invoicing:'فتح العملاء'})[item.station];
+            action(label,()=>z21Transfer(scope,item,request));
+          }
+          const shortcuts=example?['ملخص اليوم','النقد والربح','فرق الديزل','الموظفين','افتح السند ١٨٤١','كشف حساب المسار التجريبي','جهز سلفة لسالم ٣٠٠ ريال','إنهاء التجربة']:['جرّب بيانات وهمية'];
+          shortcuts.filter(cmd=>z21Command(cmd)!==request).forEach(cmd=>action(cmd,()=>z21Route(cmd,false,false)));
+        }
+        if(item&&fromVoice)z21Read(scope,item,true);
+        return done(example?'تجربة معزولة. قل «إنهاء التجربة» للعودة.':'للمراجعة فقط. لا يترتب على الأمر أي صرف.');
+      }
+      document.getElementById('dheeban-text-in')?.addEventListener('input',()=>{if(z21Session)z21Session.changed=true});
+      window.addEventListener('storage',e=>{if(!e.key||[AUTH_SESSION_STORAGE_KEY,SAAS_STORE_KEY].includes(e.key)){z21ExternalChange=true;z21Reset()}});
+      window.addEventListener('pagehide',z21Reset);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)z21Reset()});
       // ZIMAM LOCAL DESK v21.1 END
       // Wire Command Palette Listeners
       document.getElementById('btn-open-cmd-palette')?.addEventListener('click', () => openV17CommandPalette());
