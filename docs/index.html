@@ -27798,6 +27798,7 @@ const ZIMAM_VOICE_OS = {
           if ('caches' in window) {
             caches.keys().then((keys) => {
               keys.forEach((k) => {
+                if (!/^zimam-os-v/i.test(k)) return;
                 if (k !== 'zimam-os-v20-0-0-offline') caches.delete(k);
               });
             }).catch(() => {});
@@ -27806,6 +27807,8 @@ const ZIMAM_VOICE_OS = {
             if (prevSwVer !== '20.0.0') {
               localStorage.setItem(swVerKey, '20.0.0');
               navigator.serviceWorker.getRegistrations().then((regs) => {
+                // Never unregister another GitHub Pages project's worker on this origin.
+                regs = regs.filter(reg => reg.scope === new URL('./', location.href).href);
                 Promise.all(regs.map((reg) => reg.unregister())).finally(() => {
                   if (/^https?:$/i.test(location.protocol)) {
                     navigator.serviceWorker.register('./sw.js?v=20.0.0').catch(() => {});
@@ -30361,7 +30364,10 @@ const ZIMAM_VOICE_OS = {
                 }
               }
             } catch (_) {}
+            // Only discard empty placeholders. A historic store may be the sole recoverable copy.
+            if (localStorage.getItem(LEGACY_STORE_KEY) === '')
             localStorage.removeItem(LEGACY_STORE_KEY);
+            if (localStorage.getItem(PREV_SAAS_STORE_KEY) === '')
             localStorage.removeItem(PREV_SAAS_STORE_KEY);
             const existingClean = localStorage.getItem(SAAS_STORE_KEY);
             if (!existingClean) {
@@ -38680,6 +38686,8 @@ const ZIMAM_VOICE_OS = {
         try {
           if ('caches' in window) {
             const ks = await caches.keys();
+            // Restrict this project's explicit refresh to its own cache names.
+            ks.splice(0, ks.length, ...ks.filter(k => /^zimam-os-v/i.test(k)));
             await Promise.all(ks.map((k) => caches.delete(k)));
           }
         } catch (_) {}
@@ -51949,6 +51957,181 @@ const ZIMAM_VOICE_OS = {
         version: '21.0.0'
       };
 
+      // ZIMAM LOCAL DESK v21.1 BEGIN — no database migration; native forms retain authority.
+      function z21DeskAccess(auth,tenant,active){
+        return !!(auth && tenant && tenant.id && tenant.id===active &&
+          !auth.focusedAccountant && auth.rolePreset!=='focused_accountant' &&
+          !['driver','client','driver_field'].includes(auth.portalRole) &&
+          (auth.role==='super_admin'||(auth.role==='company_admin'&&auth.tenantId===active)) &&
+          (!auth.allowedStations||['board','hrgov','scan','invoicing'].every(k=>auth.allowedStations.includes(k))));
+      }
+      function z21DeskSample(day){
+        const clientName='المسار التجريبي';
+        const trip=(n,qty,liters)=>({docNo:'WB-'+n,loadingDate:day,unloadingDate:day,delivered:true,auditStatus:'approved',netQty:qty,unitPrice:80,netRevenue:qty*80,dieselLiters:liters,dieselPricePerLiter:1.79,client:clientName});
+        const entry=(accountCode,debit,credit)=>({accountCode,debit,credit,date:day});
+        return {trips:[trip(1841,30,55),trip(1842,32,55),{...trip(1843,28,55),isDraft:true,delivered:false}],
+          clientInvoices:[{date:day,clientName,invoiceNo:'DEMO-01',totalWithVat:5704}],clientPayments:[{date:day,clientName,amountSar:1000}],
+          dieselPayments:[{date:day,amountSar:230.91,pricePerLiter:1.79}],
+          employees:[{name:'سالم',baseSalary:3500},{name:'راشد',baseSalary:3800,tripBonus:90}],
+          drivers:[{name:'سالم'},{name:'راشد'}],
+          journalEntries:[entry('11030155',5704,0),entry('601010002',0,4960),entry('23050002',0,744),
+          entry('11010001',1000,0),entry('11030155',0,1000),entry('53020008',230.91,0),entry('603010002',45,0),entry('11010001',0,275.91)]};
+      }
+      function z21DeskQuery(t,raw,day){
+        const norm=x=>String(x??'').normalize('NFKC').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').replace(/[؟!،.]+$/,'').trim().toLowerCase();
+        const cash=x=>{if(!Number.isFinite(Number(x)))throw Error('راجع قيمة غير رقمية في السجل.');return Number(x).toLocaleString('en-US',{maximumFractionDigits:2})+' ر.س';};
+        const ref=x=>norm(x).replace(/دبليو\s*بي/g,'wb').replace(/[^\p{L}\p{N}]/gu,'');
+        const q=norm(raw).replace(/^(?:يا )?(?:ذيبان|زمام)[،,: ]+/,''), trips=t.trips||[];
+        const answer=(title,items,tip,station=null,draft=null)=>({title,items,tip,station,draft});
+        if(/^(?:ملخص اليوم|ملخص التشغيل|وش عندي اليوم|اقفال اليوم|تقرير اليوم|الرحلات)$/.test(q)){
+          const items=zimamDailyTrips(t,day);
+          const sum=items.reduce((a,x)=>a+Math.round(Number(x.netQty)*Number(x.unitPrice)*100),0);
+          const ready=items.filter(x=>Number(x.unitPrice)>0&&!x.lockedByInvoiceNo&&!x.billed&&!String(x.billingStatus||'').includes('مفوترة')).length;
+          return answer('متابعة التسليم · '+day,[['تسليم معتمد',items.length],['قبل الضريبة',cash(sum/100)],['جاهز مبدئياً للمطالبة',ready],['غير مؤهل بكامل السجل',trips.filter(x=>!zimamApprovedTrip(x)).length]],'المسودة والرحلة بلا تسليم معتمد لا تدخل في إيراد اليوم. هذه مراجعة وليست إقفالاً.','scan');
+        }
+        if(/^(?:كم الربح|كم ربحنا|دفتر الاستاذ|القيود|النقد والربح|ميزان المراجعه|اقرا الميزان)$/.test(q)){
+          const lines=t.journalEntries||[];
+          if(!lines.length)return answer('دفتر الأستاذ',[],'لا توجد قيود في سجل الشركة الحالي.','board');
+          const malformed=lines.some(j=>!String(j.accountCode||'').trim()||[j.debit??0,j.credit??0].some(x=>!Number.isFinite(Number(x))||Number(x)<0)||Number(j.debit)>0&&Number(j.credit)>0);
+          const tb=computeTrialBalanceAndIncomeStatementLocal(t).trialBalance;
+          if(malformed||!tb.isBalanced)return answer('أوقف المراجعة',[['فرق الحركة',cash(tb.totalsDiff)],['فرق الأرصدة',cash(tb.balanceDiff)]],'توجد أسطر ناقصة أو قيود غير متوازنة. راجع الدفتر قبل اعتماد النتيجة.','board');
+          const b=getV17Modules().ledger.computeOwnerCashVsProfitBridge(t);
+          return answer('ميزان المراجعة · كل الفترات',[['المدين',cash(tb.sumTotalDebit)],['الدائن',cash(tb.sumTotalCredit)],['نتيجة القيود',cash(b.bookProfit)],['النقد والبنك',cash(b.cashAndBankTotal)],['ذمم العملاء',cash(b.uncollectedAR)],['سلف قائمة',cash(b.driverAdvancesTotal)]],'تساوي الطرفين لا يثبت صحة كل مستند. الذمم ليست تحصيلاً نقدياً.','board');
+        }
+        if(/^(?:ملخص الموظفين|الموظفين|الحضور|المسير|الرواتب|كم الرواتب|مسير الرواتب|شؤون الموظفين)$/.test(q)){
+          const p=computePayrollSummary(t),a=p.totals;
+          const attendance=(t.attendanceLogs||[]).filter(x=>x.verified&&zimamRiyadhDay(String(x.timestamp||'').split(' ')[0])===day);
+          return answer('مسير تقديري · الموظفون',[['الموظفون',p.rows.length],['حركات حضور موثّقة اليوم',attendance.length],['الأجر والبدلات الثابتة',cash(a.fullWage)],['بدلات الرحلات',cash(a.tripAllow)],['السلف والاستقطاعات بالمسير',cash(a.advancesDed)],['صافي المسير',cash(a.netPayable)]],'حسب حقول المسير الحالية. لا تُخصم السلفة مرتين ولا يُسجل حضور من الصوت بديلاً عن التحقق الميداني.','hrgov');
+        }
+        if(/^(?:الديزل|فرق الديزل|اقرا فرق الديزل|اشرح فرق الديزل|كم فرق الديزل)$/.test(q)){
+          const m=day.slice(0,7),d=computeDieselRec(t,m);
+          const tracked=(t.dieselPayments||[]).some(x=>zimamRiyadhDay(x.date||'').startsWith(m+'-'))&&trips.some(x=>zimamApprovedTrip(x)&&zimamDeliveryDay(x).startsWith(m+'-'));
+          return answer('مطابقة الديزل · '+m,[['معيار الرحلات',d.tripLiters+' لتر'],['مدفوع موثق',cash(d.totalPaidSar)],['المقدّر من الدفعات',tracked?d.paidLiters+' لتر':'غير محسوم'],['الفرق التقديري',tracked?d.varianceLiters+' لتر':'غير محسوم']],d.status+' · تجميع شهري وليس قراءة حساس أو إثبات نقص.','scan');
+        }
+        const slip=q.match(/^(?:افتح |ورني |اقرا )?(?:السند|سند)(?: رقم)? (.+)$/);
+        if(slip){
+          const id=ref(slip[1]),key=x=>ref(x.sourceDocNo||x.docNo);
+          const hit=trips.filter(x=>id&&(key(x)===id||(/^\d{3,}$/.test(id)&&key(x).match(/\d+$/)?.[0]===id)));
+          if(hit.length!==1)throw Error(hit.length?'أكثر من سند يطابق الرقم. اختر المصنع ورقم السند من سجل الرحلات.':'ما لقيت سنداً بهذا الرقم.');
+          const tr=hit[0];return answer('السند '+String(tr.sourceDocNo||tr.docNo),[['حالة التسليم',zimamApprovedTrip(tr)?'معتمد':'للمراجعة'],['تاريخ التسليم',zimamDeliveryDay(tr)||'غير مؤكد'],['قبل الضريبة',cash(Number(tr.unitPrice||0)*Number(tr.netQty||0))],['ديزل مقدّر',cash(zimamFuelEstimate(tr))]],'القيمة المحسوبة ليست مطالبة ولا تحصيلاً.','scan');
+        }
+        const client=q.match(/^(?:كشف حساب|رصيد العميل|كم رصيد العميل) (.+)$/);
+        if(client){
+          const data=[...Object.values(t.clientOpeningBalances||{}),...t.clientInvoices||[],...t.creditNotes||[],...t.clientPayments||[]];
+          const match=data.filter(x=>norm(x.clientName)===client[1]),name=match[0]?.clientName;
+          if(!name||!cleanClient(name))throw Error('اكتب اسم العميل كاملاً كما يظهر بالكشف.');
+          const group=data.filter(x=>cleanClient(x.clientName||'')===cleanClient(name));
+          if(new Set(group.map(x=>String(x.clientId||'')+'|'+String(x.clientName||'').trim())).size!==1||new Set(match.map(x=>x.clientName)).size!==1)throw Error('هوية العميل غير فريدة. اختر العميل بالرمز من الكشف.');
+          const st=computeClientStmt(t,name);
+          return answer('كشف '+name,[['مدين',cash(st.totalDebit)],['دائن',cash(st.totalCredit)],['الرصيد',cash(st.netBalance)]],'كامل السجل لهذا الاسم، دون مطابقة جزئية.','invoicing');
+        }
+        const pv=q.match(/^(?:جهز|سجل|حضّر|حضر) سلفه (?:للسائق |للموظف |ل)?(.+?) (?:بمبلغ |ب)?(\d+(?:[.٫]\d{1,2})?)(?: ريال)?$/);
+        if(pv){
+          if(t.dailyJournals?.[day]?.closed)throw Error('اليوم مقفل. لا يمكن تجهيز سلفة.');
+          const matches=(t.drivers||[]).filter(x=>norm(x.name)===pv[1]);
+          const amount=Number(pv[2].replace('٫','.'));
+          if(matches.length!==1||!amount||amount>100000)throw Error('يلزم اسم سائق واحد مطابق ومبلغ واضح وموجب.');
+          const name=matches[0].name;
+          if((t.driverAdvances||[]).some(x=>norm(x.driverName)===pv[1]&&Number(x.amount)===amount&&zimamRiyadhDay(x.date||'')===day))throw Error('سلفة مماثلة اليوم. راجع سجل السلف قبل التكرار.');
+          return answer('مراجعة · لم يُصرف شيء',[['السائق',name],['المبلغ',cash(amount)],['مدين','سلف السائقين'],['دائن','الصندوق']],'نقل البيانات يعبئ نموذج السلفة فقط. تأكد من المبلغ والسائق قبل الصرف في النموذج الأصلي.','board',{name,amount,day});
+        }
+        throw Error('جرّب: ملخص اليوم، كم الربح، افتح السند ١٨٤١، كشف حساب ثم الاسم، أو جهز سلفة لسالم ٣٠٠ ريال.');
+      }
+      function mountZ21Desk(){
+        const by=id=>document.getElementById(id);
+        const base=by('awn-spotlight-panel');
+        if(!base||by('z21dock'))return;
+        const dock=document.createElement('div');
+        dock.id='z21dock'; dock.dir='rtl';dock.className='no-print';
+        dock.innerHTML='<button type="button" id="z21open"><span>◉</span> ذيبان · موجز صوتي</button><button type="button" id="z21demo">جرّب بيانات وهمية</button>';
+        const box=document.createElement('dialog');box.id='z21desk';box.dir='rtl';box.className='no-print';
+        box.setAttribute('aria-labelledby','z21title');
+        box.innerHTML='<div class="zhead"><h2 id="z21title"></h2><button type="button" id="z21exit" aria-label="إغلاق الموجز">×</button></div><div id="z21scope"></div><form id="z21ask"><button id="z21mic" type="button" aria-pressed="false">تكلّم</button><input id="z21text" aria-label="أمر الموجز" autocomplete="off" maxlength="145" placeholder="مثلاً: كم الربح؟"><button type="submit">اعرض</button></form><nav id="z21quick" aria-label="اختصارات المراجعة"></nav><small id="z21state" role="status"></small><section id="z21result" aria-live="polite"></section><div class="zfoot"><button type="button" id="z21read">اقرأ النتيجة</button><button type="button" id="z21go" hidden></button></div><details><summary>وش أقدر أقول؟</summary><p>افتح السند ثم رقمه • كشف حساب ثم الاسم الكامل • جهز سلفة لسالم ٣٠٠ ريال. المراجعة لا تنفذ صرفاً أو إقفالاً. زر التكلّم يستخدم تعرّف المتصفح وقد يعالج الصوت عبر خدمته؛ استخدم الكتابة للبيانات الحساسة. القراءة تعتمد على وجود صوت عربي محلي.</p></details>';
+        const css=document.createElement('style');
+        css.textContent='#z21dock,#z21desk{font:600 15px/1.65 Tahoma,Arial,sans-serif;color:#14352e;box-sizing:border-box}#z21dock[hidden],#z21desk [hidden],#z21desk:not([open]){display:none!important}#z21dock{display:flex;gap:7px;flex-wrap:wrap;justify-content:center}#z21dock button,#z21desk button{font:inherit;font-size:14px;line-height:1.5;cursor:pointer;color:#114937;background:#eef7f3;border:1px solid #c1ded1;padding:8px 12px;border-radius:13px;min-height:42px}#z21dock #z21open,#z21ask #z21mic,#z21desk #z21go{color:white;background:#075e48;border-color:#075e48}#z21ask #z21mic[aria-pressed=true]{background:#913617}#z21desk{margin:auto;inset:0;padding:21px;max-width:calc(100vw - 20px);width:620px;max-height:92dvh;overflow:auto;background:white;border-radius:22px;border:1px solid #c1dad5;box-shadow:0 24px 90px #03161140}#z21desk::backdrop{background:#0a222cb0}#z21desk .zhead,#z21desk .zfoot,#z21quick,#z21ask{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 12px;justify-content:space-between}#z21ask{flex-wrap:nowrap}#z21quick{justify-content:flex-start}#z21desk #z21quick button{background:white;border-radius:20px;font-size:13px;padding:5px 11px;min-height:34px}#z21desk h2,#z21desk h3{font:inherit;font-size:20px;font-weight:800;color:#123e35;margin:0}#z21desk h3{font-size:17px}#z21desk #z21text{font:inherit;min-width:0;flex:1;background:white;color:#123e35;border-radius:12px;border:1px solid #bacbc5;padding:9px 10px}#z21scope,#z21state,#z21desk p,#z21desk summary{display:block;color:#486259;font-size:13px;line-height:1.8;margin:9px 0}#z21desk summary{cursor:pointer;text-decoration:underline}#z21desk.sample #z21scope{color:#8a5315;background:#fff1d9;border-radius:11px;padding:8px}#z21result dl{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}#z21result dl div{background:#eff6f4;border-radius:12px;padding:11px;min-width:0;overflow-wrap:anywhere}#z21result dt{color:#41695c;font-size:12px}#z21result dd{color:#123e35;font-size:18px;font-weight:bold;margin:0}#z21desk button:hover{filter:brightness(.94)}#z21desk :focus-visible,#z21dock :focus-visible{outline:3px solid #c9a149;outline-offset:2px}@media(max-width:490px){#z21desk{padding:13px}#z21dock button,#z21desk button{font-size:12px;padding:7px 9px}#z21desk #z21text{width:80px;font-size:14px}#z21result dd{font-size:16px}}';
+        document.head.append(css);document.body.append(box);
+        (by('zimam-controls-center-wrap')||base.firstElementChild).after(dock);
+        const state=by('z21state'),input=by('z21text'),result=by('z21result'),go=by('z21go'),mic=by('z21mic');
+        let scope=null,request='',current=null,capture=null,talk=null;
+        const authorized=()=>z21DeskAccess(authSession,db,saasStore.activeTenantId);
+        const valid=()=>box.open&&authorized()&&scope?.auth===authSession&&scope?.tenant===db&&scope?.day===zimamRiyadhDay();
+        function stop(){
+          const c=capture;capture=null;if(c)try{c.abort()}catch{}
+          mic.textContent='تكلّم';mic.setAttribute('aria-pressed','false');
+          if(talk){talk=null;window.speechSynthesis?.cancel()}
+        }
+        function reset(){stop();current=null;request='';input.value='';result.replaceChildren();state.textContent='';go.hidden=true;}
+        function close(){reset();scope=null;if(box.open)box.close()}
+        function sync(){dock.hidden=!authorized();if(box.open&&!valid())close()}
+        function query(text){
+          stop();current=null;go.hidden=true;result.replaceChildren();request=String(text).trim();input.value=request;
+          if(!valid())return close();
+          try{
+            const item=z21DeskQuery(scope.sample||scope.tenant,request,scope.day);
+            const h=document.createElement('h3');h.textContent=item.title;const dl=document.createElement('dl');
+            item.items.forEach(([label,value])=>{const div=document.createElement('div'),dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=label;dd.textContent=value;div.append(dt,dd);dl.append(div)});
+            const p=document.createElement('p');p.textContent=item.tip;result.append(h,dl,p);current=item;
+            state.textContent='';
+            go.hidden=!!scope.sample||!item.station;
+            go.textContent=item.draft?'تأكيد النقل إلى نموذج السلفة فقط':({scan:'فتح السندات',board:'فتح دفتر الأستاذ',hrgov:'فتح المسير',invoicing:'فتح العملاء'})[item.station];
+          }catch(e){state.textContent=e.message||'تعذرت المراجعة.'}
+        }
+        function open(sample){
+          if(!authorized())return;
+          reset();const day=zimamRiyadhDay();scope={auth:authSession,tenant:db,day,sample:sample?z21DeskSample(day):null};
+          box.classList.toggle('sample',sample);by('z21title').textContent=sample?'تجربة ذيبان':'ذيبان · مراجعة السجل';
+          by('z21scope').textContent=sample?'عينة وهمية مؤقتة فقط. لا تُحفظ ولا تختلط بحساباتك.':('قراءة من الشركة الحالية · '+String(db.profile?.name||db.name||db.companyCode||''));
+          const quick=by('z21quick');quick.replaceChildren();
+          ['ملخص اليوم','النقد والربح','فرق الديزل','الموظفين',...(sample?['افتح السند ١٨٤١','كشف حساب المسار التجريبي','جهز سلفة لسالم ٣٠٠ ريال']:[])].forEach(cmd=>{const b=document.createElement('button');b.type='button';b.textContent=cmd;b.onclick=()=>query(cmd);quick.append(b)});
+          box.showModal();query('ملخص اليوم');
+        }
+        go.onclick=()=>{
+          if(!valid()||scope.sample||!current||!current.station)return close();
+          let fresh;try{fresh=z21DeskQuery(db,request,scope.day)}catch(e){go.hidden=true;current=null;result.replaceChildren();state.textContent=e.message;return}
+          if(JSON.stringify(fresh)!==JSON.stringify(current)||input.value!==request){query(input.value);state.textContent='تغيّر السجل؛ راجع النتيجة مجدداً.';return}
+          if(fresh.draft){
+            const a=by('v10-pv-drv'),b=by('v10-pv-amt'),plate=by('v10-pv-plt');
+            if(!a||!b||!plate||a.value.trim()||b.value||plate.value.trim()){state.textContent='النموذج غير متاح أو به إدخال سابق. لم أغيّر شيئاً.';return}
+            close();openSectionView('board');switchReportsSub('board');switchV10Workbook('wb5');
+            if(by('v10-pv-drv')!==a||by('v10-pv-amt')!==b||!authorized())return;
+            a.value=fresh.draft.name;b.value=String(fresh.draft.amount);a.scrollIntoView({block:'center'});b.focus();return;
+          }
+          close();openSectionView(fresh.station);
+          if(fresh.station==='board')switchReportsSub('ledger');
+          if(fresh.station==='hrgov')switchHrSub('payroll');
+        };
+        by('z21read').onclick=()=>{
+          if(!valid())return close();
+          stop();if(!current)return;
+          const voice=window.speechSynthesis?.getVoices().find(v=>v.localService&&/^ar[-_]/i.test(v.lang));
+          if(!voice||!window.SpeechSynthesisUtterance){state.textContent='ما توفر صوت عربي محلي. النتيجة ظاهرة أمامك.';return}
+          const u=new SpeechSynthesisUtterance([current.title,...current.items.map(x=>x.join(' ')),current.tip].join('. ').replace(/ر\.س/g,'ريال'));talk=u;u.voice=voice;u.lang=voice.lang;
+          u.onend=()=>{if(talk===u)talk=null};u.onerror=()=>{if(talk===u){state.textContent='تعذرت القراءة الصوتية.';talk=null}};window.speechSynthesis.speak(u);
+        };
+        mic.onclick=()=>{
+          if(!valid())return close();if(capture){stop();state.textContent='توقف الاستماع.';return}
+          reset();const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+          if(!Speech){state.textContent='التعرّف غير متاح. استخدم الكتابة أو الاختصارات.';return}
+          if(!window.confirm('يستخدم الميكروفون تعرّف المتصفح وقد يعالج الصوت عبر خدمته. لا تنطق بيانات حساسة. بدء الاستماع؟'))return;
+          try{
+            const r=new Speech();capture=r;r.lang='ar-SA';r.continuous=false;r.interimResults=false;r.maxAlternatives=1;
+            r.onresult=e=>{if(capture===r)query(e.results[e.resultIndex][0].transcript)};
+            r.onend=r.onerror=()=>{if(capture===r){stop();state.textContent='ما وصل أمر واضح. جرّب الكتابة أو راجع إذن المايك.'}};
+            r.start();mic.textContent='إيقاف';mic.setAttribute('aria-pressed','true');state.textContent='أسمعك الآن…';
+            setTimeout(()=>{if(capture===r){stop();state.textContent='انتهى الاستماع.'}},13000);
+          }catch{stop();state.textContent='ما قدر المتصفح يفتح المايك. اكتب أمرك هنا.'}
+        };
+        by('z21open').onclick=()=>open(false);by('z21demo').onclick=()=>open(true);by('z21exit').onclick=close;
+        by('z21ask').onsubmit=e=>{e.preventDefault();e.stopPropagation();query(input.value)};
+        input.oninput=()=>{stop();current=null;go.hidden=true;result.replaceChildren();state.textContent=''};
+        box.addEventListener('close',()=>{if(!box.open)close()});
+        box.addEventListener('keydown',e=>e.stopPropagation());
+        window.addEventListener('pagehide',close);window.addEventListener('storage',e=>{if(!e.key||[AUTH_SESSION_STORAGE_KEY,SAAS_STORE_KEY].includes(e.key)){close();dock.hidden=true}});
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)close()});
+        new MutationObserver(sync).observe(by('hdr-auth-badge')||base,{childList:true,subtree:true});sync();
+      }
+      try{mountZ21Desk()}catch(e){console.warn('لم يتهيأ موجز ذيبان المحلي')}
+      // ZIMAM LOCAL DESK v21.1 END
       // Wire Command Palette Listeners
       document.getElementById('btn-open-cmd-palette')?.addEventListener('click', () => openV17CommandPalette());
       document.getElementById('btn-close-cmd-palette')?.addEventListener('click', closeV17CommandPalette);
