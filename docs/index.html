@@ -25434,8 +25434,8 @@ const ZIMAM_VOICE_OS = {
         </div>
 
         <div class="sovereign-card bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4">
-          <div class="text-xs text-[var(--muted-foreground)] font-bold">🛡️ مؤشر الرقابة</div>
-          <div id="brd-control-score" class="text-xl sm:text-2xl font-extrabold mt-1.5 text-[var(--success)] num">100% ✓</div>
+          <div class="text-xs text-[var(--muted-foreground)] font-bold">🛡️ توازن القيود</div>
+          <div id="brd-control-score" class="text-xl sm:text-2xl font-extrabold mt-1.5 text-[var(--success)] num">لا توجد قيود</div>
           <div class="text-xs text-[var(--muted-foreground)] mt-1 truncate">توازن القيود: <span id="brd-debit" class="num">0.00</span></div>
         </div>
       </div>
@@ -25910,6 +25910,8 @@ const ZIMAM_VOICE_OS = {
             <div class="print-paper rounded-2xl overflow-hidden shadow-sm" style="background:#FFFFFF;color:#0F172A;border:2px solid #08121B;">
               <div class="px-4 py-3 flex flex-wrap justify-between items-center gap-2" style="background:#08121B;color:#E5C158;border-bottom:3px solid #D4AF37;">
                 <div id="dly-comp-hdr" class="text-sm sm:text-base font-extrabold">تقرير يومي وحركة ديزل الأسطول — شركة زِمَام للنقليات والخدمات اللوجستية</div>
+                <label for="zimam-daily-date" class="text-xs text-white">تاريخ التفريغ بتوقيت السعودية</label>
+                <input type="date" id="zimam-daily-date" class="rounded px-2 text-slate-900 bg-white">
                 <div id="dly-date-lbl" class="text-xs text-white font-mono num"></div>
               </div>
               <div class="overflow-x-auto">
@@ -27972,13 +27974,56 @@ const ZIMAM_VOICE_OS = {
         };
       }
 
-      function computeDieselRec(t) {
-        const trips = t.trips || [];
-        const pays = t.dieselPayments || [];
+      // Explicit dates are evaluated in the Saudi business timezone.
+      function zimamRiyadhDay(value = new Date()) {
+        const raw = value instanceof Date ? '' : toAsciiDigits(String(value ?? '')).trim();
+        if (!(value instanceof Date) && !raw) return '';
+        const isoDay = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+        const arabicDay = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+        const local = isoDay || (arabicDay && [arabicDay[0], arabicDay[3], arabicDay[2], arabicDay[1]]);
+        if (local) {
+          const [y, m, d] = local.slice(1).map(Number);
+          const date = new Date(Date.UTC(y, m - 1, d));
+          if (date.getUTCFullYear() !== y || date.getUTCMonth() + 1 !== m || date.getUTCDate() !== d) return '';
+          return [String(y).padStart(4, '0'), String(m).padStart(2, '0'), String(d).padStart(2, '0')].join('-');
+        }
+        if (!(value instanceof Date) && !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/i.test(raw)) return '';
+        if (raw && !zimamRiyadhDay(raw.slice(0, 10))) return '';
+        const date = value instanceof Date ? value : new Date(raw);
+        if (!Number.isFinite(date.getTime())) return '';
+        const parts = new Intl.DateTimeFormat('en-GB', {timeZone:'Asia/Riyadh', year:'numeric', month:'2-digit', day:'2-digit'}).formatToParts(date);
+        const part = (type) => parts.find((p) => p.type === type).value;
+        return [part('year'), part('month'), part('day')].join('-');
+      }
+      function zimamDeliveryDay(tr) {
+        const loaded = zimamRiyadhDay(tr.loadingDate || tr.date || '');
+        const delivered = zimamRiyadhDay(tr.unloadingDate || '');
+        return tr.delivered === true && loaded && delivered && delivered >= loaded ? delivered : '';
+      }
+      function zimamApprovedTrip(tr) {
+        const docNo = String(tr.sourceDocNo ?? tr.docNo ?? '').trim();
+        return !tr.isDraft && docNo && !/^WB-\d{1,6}-\d+$/.test(docNo) &&
+          tr.auditStatus === 'approved' && Boolean(zimamDeliveryDay(tr));
+      }
+      function zimamDailyTrips(t, day) {
+        return (t.trips || []).filter((tr) => zimamApprovedTrip(tr) && zimamDeliveryDay(tr) === day);
+      }
+      function zimamDailyDate() {
+        return zimamRiyadhDay(typeof document === 'undefined' ? '' : document.getElementById('zimam-daily-date')?.value || '') || zimamRiyadhDay();
+      }
+      function zimamFuelEstimate(tr) {
+        const price = Number(tr.dieselPricePerLiter || DEFAULT_DIESEL_PRICE_2026);
+        const liters = Number(tr.dieselLiters || 0);
+        return Number((Math.max(0, price) * Math.max(0, liters)).toFixed(2));
+      }
+
+      function computeDieselRec(t, month = '') {
+        const trips = (t.trips || []).filter((tr) => !month || (zimamApprovedTrip(tr) && zimamDeliveryDay(tr).startsWith(month + '-')));
+        const pays = (t.dieselPayments || []).filter((p) => !month || zimamRiyadhDay(p.date || '').startsWith(month + '-'));
         let tripLiters = 0, tripDieselSar = 0;
         trips.forEach((tr) => {
           tripLiters += Number(tr.dieselLiters || 0);
-          tripDieselSar += Number(tr.dieselTripCost || 0);
+          tripDieselSar += zimamFuelEstimate(tr);
         });
         let bankSar = 0, cashSar = 0, paidLiters = 0;
         pays.forEach((p) => {
@@ -28000,7 +28045,9 @@ const ZIMAM_VOICE_OS = {
           paidLiters: Number(paidLiters.toFixed(2)),
           varianceSar,
           varianceLiters,
-          status: varianceSar > 50 ? 'هدر / زيادة صرف يحتاج مراجعة!' : (varianceSar < -50 ? 'وفر تشغيلي لصالح الشركة ✓' : 'متطابق ضمن النطاق الطبيعي ✓')
+          status: !pays.length ? 'لا توجد دفعات موثقة في الفترة' :
+            !trips.length ? 'لا توجد رحلات مؤهلة للمطابقة' :
+            Math.abs(varianceSar) > 50 ? 'فرق يحتاج مراجعة' : 'فرق ضمن الهامش؛ تحقق من ربط الإيصالات'
         };
       }
 
@@ -28193,7 +28240,7 @@ const ZIMAM_VOICE_OS = {
         const pricedVouchers = trips.filter((tr) => Number(tr.unitPrice || 0) > 0);
         const unpricedVouchers = trips.filter((tr) => !(Number(tr.unitPrice || 0) > 0));
         const missingDestVouchers = trips.filter((tr) => !tr.dest || String(tr.dest).trim() === '' || String(tr.dest).trim() === 'غير محدد');
-        const readyToInvoiceVouchers = trips.filter((tr) => Number(tr.unitPrice || 0) > 0 && !tr.lockedByInvoiceNo && !String(tr.billingStatus || '').includes('مفوترة'));
+        const readyToInvoiceVouchers = trips.filter((tr) => zimamApprovedTrip(tr) && Number(tr.unitPrice || 0) > 0 && !tr.lockedByInvoiceNo && !String(tr.billingStatus || '').includes('مفوترة'));
         const invoicedVouchers = trips.filter((tr) => Boolean(tr.lockedByInvoiceNo) || String(tr.billingStatus || '').includes('مفوترة'));
 
         const calcTripRev = (tr) => {
@@ -28207,12 +28254,12 @@ const ZIMAM_VOICE_OS = {
 
         const todayTrips = trips.filter((tr) => normalizeDdMmYyyy(tr.loadingDate || tr.date || '') === todayStr);
         const todayTons = Number(todayTrips.reduce((s, tr) => s + Number(tr.netQty || 0), 0).toFixed(3));
-        const todayRev = Number(todayTrips.reduce((s, tr) => s + calcTripRev(tr), 0).toFixed(2));
+        const todayRev = Number(todayTrips.filter(zimamApprovedTrip).reduce((s, tr) => s + calcTripRev(tr), 0).toFixed(2));
         const totalTons = Number(trips.reduce((s, tr) => s + Number(tr.netQty || 0), 0).toFixed(3));
 
         const tb = computeTrialBalanceAndIncomeStatementLocal(t);
         const is = tb.incomeStatement;
-        const tripsRevExVat = Number(pricedVouchers.reduce((s, tr) => s + calcTripRev(tr), 0).toFixed(2));
+        const tripsRevExVat = Number(pricedVouchers.filter(zimamApprovedTrip).reduce((s, tr) => s + calcTripRev(tr), 0).toFixed(2));
         const invRevExVat = Number((t.clientInvoices || []).filter((iv) => iv.lifecycleStage !== 'CANCELLED_BY_CN' && iv.status !== 'ملغاة').reduce((s, iv) => s + Number(iv.cargoValueNet || 0), 0).toFixed(2));
         const grossRevenueExVat = Math.max(0, tripsRevExVat > 0 ? tripsRevExVat : (invRevExVat > 0 ? invRevExVat : Math.max(0, Number(is.netRevenue || 0))));
         const totalVat15 = Number((grossRevenueExVat * 0.15).toFixed(2));
@@ -28324,32 +28371,34 @@ const ZIMAM_VOICE_OS = {
 
       function computeClientStmt(t, clientName, filters = {}) {
         const target = cleanClient(clientName || '');
-        const matchCli = (nm) => {
+        const matchCli = (rec) => {
+          if (filters.clientId) return String(rec.clientId || '') === String(filters.clientId);
           if (!target) return true;
-          const cn = cleanClient(nm || '');
-          return cn === target || (cn && target && (cn.includes(target) || target.includes(cn)));
+          const cn = cleanClient(rec.clientName || '');
+          return cn === target;
         };
-        const fromMs = parseAnyDateMsLocal(filters.fromDate);
-        const toMs = parseAnyDateMsLocal(filters.toDate);
+        const dateMs = (date) => { const day = zimamRiyadhDay(date || ''); return day ? Date.parse(day + 'T00:00:00Z') : null; };
+        const fromMs = dateMs(filters.fromDate);
+        const toMs = dateMs(filters.toDate);
         const inRange = (dt) => {
           if (fromMs === null && toMs === null) return true;
-          const ms = parseAnyDateMsLocal(dt);
-          if (ms === null) return true;
-          if (fromMs !== null && ms < fromMs) return false;
+          const ms = dateMs(dt);
+          if (ms === null) return false;
+
           if (toMs !== null && ms > toMs) return false;
           return true;
         };
         const ledger = [];
         let totDebit = 0, totCredit = 0;
         Object.values(t.clientOpeningBalances || {}).forEach((ob) => {
-          if (!ob || !matchCli(ob.clientName) || !inRange(ob.date)) return;
+          if (!ob || !matchCli(ob) || !inRange(ob.date || '01/01/2026')) return;
           const amt = Number(ob.amount || 0);
           if (!amt) return;
           const dr = amt > 0 ? amt : 0, cr = amt < 0 ? Math.abs(amt) : 0;
           totDebit += dr; totCredit += cr;
           ledger.push({ date: ob.date || '01/01/2026', ref: ob.entryNo || 'OPEN-BAL', type: 'رصيد افتتاحي مرحّل', details: ob.notes || 'رصيد افتتاحي للعميل', debit: dr, credit: cr, status: 'معتمد ✓' });
         });
-        const invs = (t.clientInvoices || []).filter((ci) => matchCli(ci.clientName));
+        const invs = (t.clientInvoices || []).filter((ci) => matchCli(ci));
         invs.forEach((ci) => {
           if (!inRange(ci.date)) return;
           const amt = Number(ci.totalWithVat || 0);
@@ -28357,23 +28406,29 @@ const ZIMAM_VOICE_OS = {
           const pStat = ci.lifecycleStage === 'CANCELLED_BY_CN' ? 'ملغاة بإشعار دائن' : (ci.paymentStatus || 'غير مسددة');
           ledger.push({ date: ci.date, ref: ci.invoiceNo, type: 'فاتورة مبيعات ضريبية ZATCA', details: (ci.destinationsSummary || '-') + ' [' + pStat + ']', debit: amt, credit: 0, status: pStat });
         });
-        (t.creditNotes || []).filter((cn) => matchCli(cn.clientName)).forEach((cn) => {
+        (t.creditNotes || []).filter((cn) => matchCli(cn)).forEach((cn) => {
           if (!inRange(cn.date)) return;
           const amt = Number(cn.totalWithVat || 0);
           const isDn = cn.noteType === 'DEBIT_NOTE';
           if (isDn) totDebit += amt; else totCredit += amt;
           ledger.push({ date: cn.date, ref: cn.noteNo, type: isDn ? 'إشعار مدين ضريبي (DN)' : 'إشعار دائن ضريبي (CN)', details: 'للفاتورة ' + cn.originalInvoiceNo + ' — ' + (cn.reason || ''), debit: isDn ? amt : 0, credit: isDn ? 0 : amt, status: 'موثق ZATCA ✓' });
         });
-        (t.clientPayments || []).filter((cp) => matchCli(cp.clientName)).forEach((cp) => {
+        (t.clientPayments || []).filter((cp) => matchCli(cp)).forEach((cp) => {
           if (!inRange(cp.date)) return;
           const amt = Number(cp.amountSar ?? cp.amount ?? 0);
           totCredit += amt;
           const allocTxt = Array.isArray(cp.allocations) && cp.allocations.length ? ' [تخصيص: ' + cp.allocations.map((a) => a.invoiceNo + ': ' + money(a.amount)).join('، ') + ']' : '';
           ledger.push({ date: cp.date, ref: cp.refNo || cp.referenceNo || cp.id, type: cp.method || 'سند قبض وتحصيل', details: (cp.notes || 'دفعة مسددة من العميل') + allocTxt, debit: 0, credit: amt, status: 'محصّل ✓' });
         });
-        ledger.sort((a, b) => (parseAnyDateMsLocal(a.date) || 0) - (parseAnyDateMsLocal(b.date) || 0));
-        let runBal = 0;
-        ledger.forEach((r) => { runBal = Number((runBal + r.debit - r.credit).toFixed(2)); r.balance = runBal; });
+        const before = (r) => fromMs !== null && dateMs(r.date) !== null && dateMs(r.date) < fromMs;
+        const prior = ledger.filter(before);
+        const openingBalance = Number(prior.reduce((a, r) => a + r.debit - r.credit, 0).toFixed(2));
+        const movements = ledger.filter((r) => !before(r));
+        movements.sort((a, b) => (dateMs(a.date) ?? 0) - (dateMs(b.date) ?? 0));
+        const debitInPeriod = Number(movements.reduce((a, r) => a + r.debit, 0).toFixed(2));
+        const creditInPeriod = Number(movements.reduce((a, r) => a + r.credit, 0).toFixed(2));
+        let runBal = openingBalance;
+        movements.forEach((r) => { runBal = Number((runBal + r.debit - r.credit).toFixed(2)); r.balance = runBal; });
         const aging = { b0_30: 0, b31_60: 0, b61_90: 0, b90_plus: 0 };
         const nowMs = parseAnyDateMsLocal(nowDate()) || Date.now();
         invs.forEach((ci) => {
@@ -28387,7 +28442,7 @@ const ZIMAM_VOICE_OS = {
           else aging.b90_plus = Number((aging.b90_plus + rem).toFixed(2));
         });
         const openInvoices = invs.filter((ci) => ci.lifecycleStage !== 'CANCELLED_BY_CN' && (ci.remainingBalance !== undefined ? Number(ci.remainingBalance) : Number(ci.totalWithVat || 0)) > 0.009);
-        return { totalDebit: Number(totDebit.toFixed(2)), totalCredit: Number(totCredit.toFixed(2)), netBalance: Number((totDebit - totCredit).toFixed(2)), ledger, aging, openInvoices, isEmptyPosted: ledger.length === 0, emptyGuidance: 'لا توجد فواتير مرحّلة لهذا العميل بعد — تبدأ حركة الكشف تلقائياً فور اعتماد أول فاتورة ضريبية' };
+        return { openingBalance, totalDebit: debitInPeriod, totalCredit: creditInPeriod, netBalance: runBal, ledger: movements, aging, openInvoices, isEmptyPosted: !movements.length && !openingBalance, emptyGuidance: 'لا توجد فواتير مرحّلة لهذا العميل بعد — تبدأ حركة الكشف تلقائياً فور اعتماد أول فاتورة ضريبية' };
       }
 
       // ================= 1. 10-SHEET EXECUTIVE BOARDROOM .XLSX ENGINE (v6.1 Clean Zero-Mock) =================
@@ -28478,7 +28533,7 @@ const ZIMAM_VOICE_OS = {
         { num: 17, scope: 'trial_balance', title: '١٧- ميزان المراجعة والدخل' }
       ];
 
-      function generateZimamBoardWorkbook(t, rawScope) {
+      function generateZimamBoardWorkbook(t, rawScope, { day = zimamDailyDate() } = {}) {
         const sheets = [];
         const prof = t.profile || {};
         const compTitle = prof.name || t.name || 'شركة زِمَام للنقليات والخدمات اللوجستية';
@@ -28611,7 +28666,7 @@ const ZIMAM_VOICE_OS = {
         if (all || scope === 'daily') {
           const sRow = 4;
           let dQty = 0, dNet = 0, dLit = 0, dDsl = 0;
-          const dRows = trips.map((tr, idx) => {
+          const dRows = zimamDailyTrips(t, day).map((tr, idx) => {
             const r = sRow + idx;
             const isL = String(tr.unit || '').includes('لتر') || String(tr.pricingBasis || '').includes('رد');
             const tare = Number(tr.tareWt || 0);
@@ -28623,7 +28678,8 @@ const ZIMAM_VOICE_OS = {
             const net = isL ? Number(rate.toFixed(2)) : Number((cargoTons * rate).toFixed(2));
             const dPr = Number(tr.dieselPricePerLiter || DEFAULT_DIESEL_PRICE_2026);
             const dLt = Number(tr.dieselLiters || 0);
-            const dCt = Number(tr.dieselTripCost || Number((dPr * dLt).toFixed(2)));
+            const dCt = zimamFuelEstimate(tr);
+            const receipt = tr.dieselReceiptSar == null ? null : Number(tr.dieselReceiptSar);
             dQty += cargoTons; dNet += net; dLit += dLt; dDsl += dCt;
             const destCol = (!tr.dest || tr.dest === 'متجه للتنزيل') ? 'غير محدد' : tr.dest;
             return [
@@ -28645,15 +28701,19 @@ const ZIMAM_VOICE_OS = {
               dPr,
               dLt,
               { f: `ROUND(P${r}*Q${r},2)`, v: dCt, k: 'cur' },
-              tr.notes || d45.statusAr
+              tr.notes || d45.statusAr,
+              tr.customerCode || '',
+              receipt ?? '',
+              receipt === null ? '' : { f: `ROUND(U${r}-R${r},2)`, v: Number((receipt-dCt).toFixed(2)), k: 'cur' },
+              tr.dieselReceiptSar == null && Math.abs(Number(tr.dieselTripCost || dCt) - dCt) >= 0.01 ? Number(tr.dieselTripCost) : ''
             ];
           });
           const last = Math.max(sRow, sRow + dRows.length - 1);
           sheets.push({
             name: all ? '٣- التقرير اليومي والديزل' : 'التقرير اليومي والديزل',
-            title: 'التقرير اليومي الموسّع وحساب ديزل الرد الواحد',
-            cols: ['رقم السند (D.V)', 'رقم الطلبية', 'اسم العميل', 'نوع الأسمنت / الصنف', 'رقم السيارة', 'السائق', 'تاريخ التحميل', 'تاريخ التنزيل', 'المسار (التحميل ⬅️ التنزيل)', 'الوزن فارغ', 'الوزن ممتلئ', 'مؤشر 45 طن (-/+)', 'وزن البضاعة', 'السعر (ق ض)', 'قيمة الحمولة', 'سعر لتر الديزل', 'عدد اللترات للرد', 'قيمة الديزل للرد', 'ملاحظات'],
-            kinds: ['', '', '', '', '', '', '', '', '', 'qty', 'qty', '', 'qty', 'cur', 'cur', 'cur', 'qty', 'cur', ''],
+            title: `التقرير اليومي المعتمد حسب تاريخ التفريغ ${day} بتوقيت السعودية`,
+            cols: ['رقم السند (D.V)', 'رقم الطلبية', 'اسم العميل', 'نوع الأسمنت / الصنف', 'رقم السيارة', 'السائق', 'تاريخ التحميل', 'تاريخ التنزيل', 'المسار (التحميل ⬅️ التنزيل)', 'الوزن فارغ', 'الوزن ممتلئ', 'مؤشر 45 طن (-/+)', 'وزن البضاعة', 'السعر (ق ض)', 'قيمة الحمولة', 'سعر لتر الديزل', 'عدد اللترات للرد', 'تكلفة الديزل المقدّرة', 'ملاحظات', 'كود العميل', 'مبلغ إيصال الوقود', 'الفرق عن التقدير', 'قيمة سابقة غير مصنفة للمراجعة'],
+            kinds: ['', '', '', '', '', '', '', '', '', 'qty', 'qty', '', 'qty', 'cur', 'cur', 'cur', 'qty', 'cur', '', '', 'cur', 'cur', 'cur'],
             rows: dRows,
             totRow: dRows.length ? [
               'الإجمالي', `${dRows.length} ردود`, '', '', '', '', '', '', 'إجمالي التقرير اليومي وديزل الردود', '', '', '',
@@ -28667,7 +28727,9 @@ const ZIMAM_VOICE_OS = {
 
         // Sheet 4: ٤- مطابقة الديزل الشهرية
         if (all || scope === 'diesel') {
-          const pays = t.dieselPayments || [];
+          const month = day.slice(0,7);
+          const dsl = computeDieselRec(t, month);
+          const pays = (t.dieselPayments || []).filter((p) => zimamRiyadhDay(p.date || '').startsWith(month + '-'));
           const pRows = pays.map((p, i) => {
             const pr = Number(p.pricePerLiter || DEFAULT_DIESEL_PRICE_2026) || DEFAULT_DIESEL_PRICE_2026;
             const amt = Number(p.amountSar || 0);
@@ -28677,11 +28739,11 @@ const ZIMAM_VOICE_OS = {
             ['—', 'ملخص المطابقة', 'حوالات بنكية للوقود', 'إجمالي الحوالات البنكية', '-', DEFAULT_DIESEL_PRICE_2026, Number((dsl.bankSar / DEFAULT_DIESEL_PRICE_2026).toFixed(2)), dsl.bankSar, 'حوالات شركات الوقود والمحطات'],
             ['—', 'ملخص المطابقة', 'مدفوعات كاش نقدية', 'إجمالي الكاش اليدوي', '-', DEFAULT_DIESEL_PRICE_2026, Number((dsl.cashSar / DEFAULT_DIESEL_PRICE_2026).toFixed(2)), dsl.cashSar, 'مدفوعات نقدية للسائقين/المحطات'],
             ['—', 'مقابل الردود', 'ديزل الردود المحسوب', 'من التقرير اليومي', '-', DEFAULT_DIESEL_PRICE_2026, dsl.tripLiters, dsl.tripDieselSar, 'مجموع (عدد اللترات × سعر اللتر) لكل رد'],
-            ['⚖️', 'نتيجة الرقابة', 'الفارق الشهري (المدفوع - المحسوب)', dsl.status, '-', DEFAULT_DIESEL_PRICE_2026, dsl.varianceLiters, dsl.varianceSar, dsl.varianceSar > 0 ? 'زيادة صرف تحتاج مراجعة' : 'وفر تشغيلي ممتاز ✓']
+            ['⚖️', 'نتيجة الرقابة', 'الفارق الشهري (المدفوع - المحسوب)', dsl.status, '-', DEFAULT_DIESEL_PRICE_2026, dsl.varianceLiters, dsl.varianceSar, dsl.status]
           );
           sheets.push({
             name: all ? '٤- مطابقة الديزل الشهرية' : 'مطابقة الديزل الشهرية',
-            title: 'سجل حوالات وكاش الديزل ولوحة المطابقة والرقابة الشهرية',
+            title: `مطابقة الديزل لشهر ${month}`,
             cols: ['م', 'التاريخ', 'نوع الدفعة', 'المحطة / شركة الوقود', 'رقم المرجع', 'سعر اللتر', 'اللترات المعادلة', 'المبلغ (ريال)', 'البيان والحالة الرقابية'],
             kinds: ['', '', '', '', '', 'cur', 'qty', 'cur', ''],
             rows: pRows,
@@ -29122,7 +29184,7 @@ const ZIMAM_VOICE_OS = {
           board: `${cleanComp}_ملخص_الإدارة_والأرباح.xlsx`,
           trips: `${cleanComp}_شيت_التفريغ_التفصيلي.xlsx`,
           unloading: `${cleanComp}_شيت_التفريغ_التفصيلي.xlsx`,
-          daily: `${cleanComp}_التقرير_اليومي_والديزل.xlsx`,
+          daily: `${cleanComp}_التقرير_اليومي_والديزل_${zimamDailyDate()}.xlsx`,
           diesel: `${cleanComp}_مطابقة_الديزل_الشهرية.xlsx`,
           client_invoices: `${cleanComp}_فواتير_وكشف_حساب_العملاء.xlsx`,
           statement: `${cleanComp}_فواتير_وكشف_حساب_العملاء.xlsx`,
@@ -29159,7 +29221,7 @@ const ZIMAM_VOICE_OS = {
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
-        toast('تم تجهيز وتنزيل مصنف الإكسل العربي (16 ورقة مترابطة — Excel & Google Sheets) ✓');
+        toast('تم تجهيز ملف Excel للتنزيل ✓');
       }
 
       async function shareBoardXlsxViaWhatsApp() {
@@ -31510,8 +31572,15 @@ const ZIMAM_VOICE_OS = {
         const paperType = String(d.paperType || d.paper_type || '').toUpperCase();
         const isDeliverySlip = paperType === 'DELIVERY_RECEIPT' || docTypeStr === 'DELIVERY_RECEIPT';
         const isWB = isDeliverySlip || docTypeStr === 'WB' || docTypeStr.includes('WEIGH') || (tot <= 0 && (qty > 0 || gross > 0 || tare > 0));
-        const rawLoadDate = normalizeDdMmYyyy(d.loadingDate || d.loading_date || d.date || '') || nowDate();
-        const rawUnloadDate = normalizeDdMmYyyy(d.unloadingDate || d.unloading_date || (isDeliverySlip ? (d.date || '') : ''));
+        const loadInput = d.loadingDate || d.loading_date || d.date || '';
+        const unloadInput = d.unloadingDate || d.unloading_date || (isDeliverySlip ? (d.date || '') : '');
+        const rawLoadDate = isWB ? (loadInput || zimamRiyadhDay()) : normalizeDdMmYyyy(loadInput) || nowDate();
+        const rawUnloadDate = isWB ? unloadInput : normalizeDdMmYyyy(unloadInput);
+        const loadDay = zimamRiyadhDay(rawLoadDate);
+        const unloadDay = zimamRiyadhDay(rawUnloadDate);
+        if (isWB && (!loadDay || (unloadInput && !unloadDay) || (unloadDay && !isDeliverySlip && unloadDay < loadDay))) {
+          return {ok: false, msg: 'تاريخ التحميل أو التفريغ غير صالح. يجب ألا يسبق التفريغ التحميل.'};
+        }
         const loadingTime = String(d.loadingTime || d.loading_time || '').trim();
 
         // Innovation 2: Smart Two-Slip Pairing (Merges standalone DELIVERY_RECEIPT with matching SCALE_TICKET within 0-5 days!)
@@ -31520,23 +31589,17 @@ const ZIMAM_VOICE_OS = {
           const slipPlateKey = plateComparisonKey(d.plt || d.plate_or_truck || d.plate || truckOv || '');
           const slipDriver = sanitizeDriverName(d.drv || d.driver_name || d.driver || '');
           const slipDocNo = toAsciiDigits(d.dno || d.doc_no || d.dv_no || '').trim();
-          const slipEpoch = parseDateToEpochDays(rawUnloadDate || rawLoadDate);
 
-          const candidate = db.trips.find((tr) => {
-            if (slipDocNo && String(tr.docNo) === slipDocNo) return true;
-            if (slipDocNo && tr.docNo && !String(tr.docNo).startsWith('WB-') && String(tr.docNo) !== slipDocNo) return false;
-            const trPlateKey = plateComparisonKey(tr.plateNo || tr.plate || '');
-            const plateMatch = slipPlateKey && trPlateKey && slipPlateKey === trPlateKey;
-            const drvMatch = slipDriver && tr.driver && (tr.driver.includes(slipDriver) || slipDriver.includes(tr.driver));
-            if (!plateMatch && !drvMatch) return false;
-            if (tr.pairedReceiptUrl && tr.dest && tr.dest !== 'غير محدد') return false;
-            const trEpoch = parseDateToEpochDays(tr.loadingDate || tr.date);
-            if (slipEpoch !== null && trEpoch !== null) {
-              const diff = slipEpoch - trEpoch;
-              if (diff < -1 || diff > 5) return false;
-            }
-            return true;
+          const slipSource = normalizePlantNameAr(d.vendor || d.source_plant || d.source || d.sourcePlant || '');
+          const hits = db.trips.filter((tr) => {
+            if (!slipDocNo || String(tr.sourceDocNo ?? tr.docNo ?? '') !== slipDocNo) return false;
+            if (slipSource && slipSource !== 'غير محدد' && normalizePlantNameAr(tr.source || '') !== slipSource) return false;
+            if (slipPlateKey && slipPlateKey !== plateComparisonKey(tr.plateNo || tr.plate || '')) return false;
+            const load = zimamRiyadhDay(tr.loadingDate || tr.date || '');
+            const unload = zimamRiyadhDay(rawUnloadDate || rawLoadDate);
+            return Boolean(load && unload && unload >= load && !tr.pairedReceiptUrl);
           });
+          const candidate = hits.length === 1 ? hits[0] : null;
 
           if (candidate) {
             if (normDestSlip && normDestSlip !== 'غير محدد') {
@@ -31574,6 +31637,7 @@ const ZIMAM_VOICE_OS = {
           db.pendingDeliveryReceipts = Array.isArray(db.pendingDeliveryReceipts) ? db.pendingDeliveryReceipts : [];
           db.pendingDeliveryReceipts.unshift({
             docNo: slipDocNo,
+            source: slipSource,
             plateKey: slipPlateKey,
             driver: slipDriver,
             dest: normDestSlip,
@@ -31618,8 +31682,13 @@ const ZIMAM_VOICE_OS = {
           const factoryVehicleCode = toAsciiDigits(d.factoryVehicleCode || d.factory_vehicle_code || '').trim();
           const rawDocNo = toAsciiDigits(d.dno || d.doc_no || d.dv_no || '').trim();
           const docNo = rawDocNo || ('WB-' + Date.now().toString().slice(-6) + '-' + db.nextTripNo);
-          const fp = rawDocNo ? `DV-${rawDocNo}` : `WB-${docNo}-${gross}-${tare}-${qty}`;
-          if (rawDocNo && db.trips.some((x) => String(x.docNo) === rawDocNo || x.fingerprint === fp)) {
+          const sourcePlant = normalizePlantNameAr(d.vendor || d.source_plant || d.source || d.sourcePlant || '');
+          const sourceKey = (x) => String(normalizePlantNameAr(x || '')).trim().toLowerCase();
+          const fp = rawDocNo ? JSON.stringify(['DV', sourceKey(sourcePlant), rawDocNo]) : `WB-${docNo}-${gross}-${tare}-${qty}`;
+          if (rawDocNo && db.trips.some((x) => (
+            toAsciiDigits(String(x.sourceDocNo ?? x.docNo ?? '')).trim() === rawDocNo &&
+            sourceKey(x.source) === sourceKey(sourcePlant)
+          ))) {
             return { ok: false, msg: `سند ميزان مكرر محجوب تلقائياً (D.V. ${rawDocNo})` };
           }
 
@@ -31642,12 +31711,14 @@ const ZIMAM_VOICE_OS = {
           db.pendingDeliveryReceipts = Array.isArray(db.pendingDeliveryReceipts) ? db.pendingDeliveryReceipts : [];
           if (db.pendingDeliveryReceipts.length) {
             const curPlateKey = plateComparisonKey(rawPlateInput);
-            const curCleanDrv = sanitizeDriverName(rawDriverInput);
-            const pIdx = db.pendingDeliveryReceipts.findIndex((pr) => {
-              if (rawDocNo && pr.docNo) return pr.docNo === rawDocNo;
-              return (curPlateKey && pr.plateKey && pr.plateKey === curPlateKey) ||
-                (curCleanDrv && pr.driver && (pr.driver.includes(curCleanDrv) || curCleanDrv.includes(pr.driver)));
-            });
+            const matches = db.pendingDeliveryReceipts.map((pr, i) => {
+              const knownSource = pr.source && pr.source !== 'غير محدد';
+              if (!rawDocNo || pr.docNo !== rawDocNo || !knownSource || sourceKey(pr.source) !== sourceKey(sourcePlant)) return -1;
+              if (pr.plateKey && pr.plateKey !== curPlateKey) return -1;
+              const day = zimamRiyadhDay(pr.unloadingDate || '');
+              return day && day >= loadDay ? i : -1;
+            }).filter((i) => i >= 0);
+            const pIdx = matches.length === 1 ? matches[0] : -1;
             if (pIdx >= 0) {
               const pr = db.pendingDeliveryReceipts.splice(pIdx, 1)[0];
               if ((!normDest || normDest === 'غير محدد') && pr.dest && pr.dest !== 'غير محدد') normDest = pr.dest;
@@ -31666,9 +31737,10 @@ const ZIMAM_VOICE_OS = {
           const hasValidDest = normDest && normDest !== 'غير محدد';
           if (!hasValidDest) needsReview = true;
 
-          const isDelivered = Boolean(hasValidDest && (effectiveUnloadDate || d.delivered === true));
+          const effectiveDay = zimamRiyadhDay(effectiveUnloadDate || '');
+          const isDelivered = Boolean(hasValidDest && effectiveDay && effectiveDay >= loadDay);
+          if (!rawDocNo || !isDelivered) needsReview = true;
           const clientName = cleanClient(rawCustomerStr);
-          const sourcePlant = normalizePlantNameAr(d.vendor || d.source_plant || d.source || d.sourcePlant || '');
           let rcNum = Number(d.routeCode || 0);
           if (!rcNum) {
             rcNum = normDest === 'المدينة المنورة' ? 2 : normDest === 'الرس' ? 3 : normDest === 'حائل' ? 4 : normDest === 'الرياض' ? 5 : normDest === 'عنيزة' ? 6 : 1;
@@ -31712,6 +31784,8 @@ const ZIMAM_VOICE_OS = {
             customerCode,
             cementType,
             docNo,
+            sourceDocNo: rawDocNo,
+            isDraft: !rawDocNo,
             line: isLiters ? 'محروقات' : 'أسمنت وبضائع سائبة',
             contractModel: 'ناقل فقط (Carrier Only)',
             client: clientName || 'غير محدد',
@@ -32116,6 +32190,12 @@ const ZIMAM_VOICE_OS = {
         const smartEng = globalThis.__ZIMAM_SMART_ENGINE__;
         for (const tr of tripsList) {
           const docRef = tr.docNo || tr.tripNo || tr.id;
+          if (tr.isDraft || !String(tr.sourceDocNo ?? tr.docNo ?? '').trim() || /^WB-\d{1,6}-\d+$/.test(tr.docNo || '')) {
+            return {ok:false, status:'missing_document', tripId:tr.id, docNo:docRef, msg:'المسودة بدون رقم سند لا تدخل الفوترة.'};
+          }
+          if (!zimamDeliveryDay(tr)) {
+            return {ok:false, status:'missing_delivery', tripId:tr.id, docNo:docRef, msg:'السند غير مسلّم أو تاريخ تفريغه غير صالح.'};
+          }
           const cli = cleanClient(tr.client || fallbackClientName || '');
           if (cli && smartEng?.isCorruptedEntityName?.(cli)) {
             return { ok: false, status: 'corrupted_client', tripId: tr.id, docNo: docRef, msg: '🔒 منع تلوث الفوترة: السجل (' + docRef + ') يحمل اسماً غير صالح (' + cli + ') كعميل!' };
@@ -32683,17 +32763,22 @@ const ZIMAM_VOICE_OS = {
       }
 
       // Render Upgraded 18-Column Daily Report + Per-Trip 1.79 SAR/L Diesel + Monthly Diesel Reconciliation
+      document.getElementById('zimam-daily-date')?.addEventListener('change', () => renderDailyReportView());
       function renderDailyReportView() {
+        const dateField = document.getElementById('zimam-daily-date');
+        const day = zimamDailyDate();
+        if (dateField && !dateField.value) dateField.value = day;
+        const dailyTrips = zimamDailyTrips(db, day);
         const lbl = document.getElementById('dly-date-lbl');
         const tbody = document.getElementById('dly-table-body');
         const strip = document.getElementById('dly-summary-strip');
         const dslCards = document.getElementById('dsl-rec-cards');
         const dslList = document.getElementById('dsl-pay-list');
         if (!tbody) return;
-        if (lbl) lbl.textContent = `التاريخ: ${nowDate()}  |  إجمالي الردود: ${db.trips.length}`;
+        if (lbl) lbl.textContent = `تاريخ التفريغ: ${day} | السندات المعتمدة: ${dailyTrips.length}`;
 
         let sumTons = 0, sumNet = 0, sumLit = 0, sumDslSar = 0, unspecDestCnt = 0;
-        tbody.innerHTML = db.trips.map((tr) => {
+        tbody.innerHTML = dailyTrips.map((tr) => {
           const isL = String(tr.unit || '').includes('لتر') || String(tr.pricingBasis || '').includes('رد');
           const tare = Number(tr.tareWt || 0);
           const gross = Number(tr.grossWt || 0);
@@ -32703,7 +32788,7 @@ const ZIMAM_VOICE_OS = {
           const val = isL ? Number(rate.toFixed(2)) : Number((cargoTons * rate).toFixed(2));
           const dPr = Number(tr.dieselPricePerLiter || DEFAULT_DIESEL_PRICE_2026);
           const dLt = Number(tr.dieselLiters || 0);
-          const dCt = Number(tr.dieselTripCost || Number((dPr * dLt).toFixed(2)));
+          const dCt = zimamFuelEstimate(tr);
 
           sumTons += cargoTons; sumNet += val; sumLit += dLt; sumDslSar += dCt;
           const destLabel = (!tr.dest || tr.dest === 'متجه للتنزيل') ? 'غير محدد' : tr.dest;
@@ -32753,7 +32838,10 @@ const ZIMAM_VOICE_OS = {
                 <input type="number" step="5" data-dsl-lt="${esc(tr.id)}" value="${dLt}" class="w-16 px-1 py-1 rounded border border-slate-300 text-center font-mono font-bold num bg-sky-50 text-slate-900">
               </td>
               <td class="p-2 border border-slate-200 text-center">
-                <input type="number" step="1" data-dsl-ct="${esc(tr.id)}" value="${dCt.toFixed(2)}" class="w-20 px-1 py-1 rounded border border-slate-300 text-center font-mono font-extrabold num bg-amber-50 text-slate-900">
+                <div>مقدّر: ${money(dCt)} ر.س</div>
+                <input type="number" min="0" step="0.01" aria-label="مبلغ إيصال الوقود" placeholder="مبلغ الإيصال" data-dsl-ct="${esc(tr.id)}" value="${esc(tr.dieselReceiptSar ?? '')}" class="w-24 px-1 py-1 rounded border border-slate-300 text-center font-mono num">
+                ${tr.dieselReceiptSar == null ? '<div>الإيصال غير مسجل</div>' : `<div>الفرق: ${money(Number(tr.dieselReceiptSar) - dCt)} ر.س</div>` }
+                ${tr.dieselReceiptSar == null && Math.abs(Number(tr.dieselTripCost || dCt) - dCt) >= 0.01 ? `<div>قيمة سابقة للمراجعة: ${money(tr.dieselTripCost)} ر.س</div>` : ''}
               </td>
               <td class="p-2 border border-slate-200 min-w-[130px]">
                 <input type="text" data-dly-note="${esc(tr.id)}" value="${esc(tr.notes || '')}" placeholder="ملاحظات..." class="w-full px-2 py-1 rounded border border-slate-300 text-xs bg-white text-slate-900">
@@ -32777,7 +32865,7 @@ const ZIMAM_VOICE_OS = {
           `;
         }
 
-        const dsl = computeDieselRec(db);
+        const dsl = computeDieselRec(db, day.slice(0, 7));
         if (dslCards) {
           const isOver = dsl.varianceSar > 50;
           dslCards.innerHTML = `
@@ -33357,7 +33445,7 @@ const ZIMAM_VOICE_OS = {
           }
           stmtCards.innerHTML = `
             <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]">
-              <div class="text-[var(--muted-foreground)]">إجمالي المدين (رصيد افتتاحي + فواتير مرحّلة)</div>
+              <div class="text-[var(--muted-foreground)]">مدين الفترة | رصيد البداية: ${money(st.openingBalance)} ر.س</div>
               <div class="text-base font-extrabold font-mono num text-[var(--foreground)] mt-0.5">${money(st.totalDebit)} ر.س</div>
             </div>
             <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--background)]">
@@ -33904,7 +33992,7 @@ const ZIMAM_VOICE_OS = {
         setTxt('brd-assets', money(totalAst));
         setTxt('brd-dep', money(totalDep));
         setTxt('brd-debit', money(deb));
-        setTxt('brd-control-score', Math.abs(deb - cred) < 0.01 ? '100% متوازن ✓' : 'قيد مراجعة');
+        setTxt('brd-control-score', !(db.journalEntries || []).length ? 'لا توجد قيود' : Math.abs(deb - cred) < 0.01 ? 'متوازن ✓' : 'قيد مراجعة');
         setTxt('brd-alerts-pill', alerts.length + ' تنبيه');
         setTxt('nav-cfo-cnt', unbilled.length + pendBank.length);
         setTxt('sub-trips-cnt', db.trips.length);
@@ -34513,6 +34601,7 @@ const ZIMAM_VOICE_OS = {
           `🧾 *رقم الفاتورة:* ${invNo}`,
           `📅 *التاريخ:* ${nowDate()}`,
           `👤 *العميل:* ${displayClient}`,
+          `رصيد بداية الفترة: ${money(st.openingBalance)} ر.س`,
           `📦 *عدد السندات:* ${chosen.length} سند`,
           ``,
           `━━━━━━━━━━`,
@@ -35372,10 +35461,11 @@ const ZIMAM_VOICE_OS = {
         if (dslCt) {
           const tr = db.trips.find((x) => x.id === dslCt.dataset.dslCt);
           if (tr) {
-            tr.dieselTripCost = toNum(dslCt.value);
-            const pLit = Number(tr.dieselPricePerLiter || DEFAULT_DIESEL_PRICE_2026) || DEFAULT_DIESEL_PRICE_2026;
-            tr.dieselLiters = Number((tr.dieselTripCost / pLit).toFixed(2));
-            saveDB(); renderAll(); toast('تم استنتاج عدد لترات الرد عكسياً من مبلغ الديزل ✓');
+            const raw = dslCt.value.trim();
+            const amount = raw === '' ? null : Number(raw);
+            if (amount !== null && (!Number.isFinite(amount) || amount < 0)) { toast('مبلغ الإيصال غير صالح'); return; }
+            tr.dieselReceiptSar = amount === null ? null : Number(amount.toFixed(2));
+            saveDB(); renderAll(); toast('تم حفظ مبلغ الإيصال دون تغيير عدد اللترات');
           }
           return;
         }
@@ -35524,7 +35614,7 @@ const ZIMAM_VOICE_OS = {
         const qty = Number((gross - tare).toFixed(3));
         const dst = (document.getElementById('qwb-dst')?.value || '').trim();
         const client = (document.getElementById('qwb-client')?.value || '').trim();
-        const ldt = (document.getElementById('qwb-load-dt')?.value || '').trim() || nowDate();
+        const ldt = (document.getElementById('qwb-load-dt')?.value || '').trim() || zimamRiyadhDay();
         const udt = (document.getElementById('qwb-unload-dt')?.value || '').trim();
         const rc = Number(document.getElementById('qwb-route-code')?.value || 1);
         const flNo = (document.getElementById('qwb-fleet-no')?.value || '').trim();
@@ -35533,6 +35623,8 @@ const ZIMAM_VOICE_OS = {
         const out = ingestDoc({
           type: 'WB',
           dno,
+          salesOrderNo: document.getElementById('qwb-sales-order')?.value.trim() || '',
+          customerCode: document.getElementById('qwb-cust-code')?.value.trim() || '',
           client,
           loadingDate: ldt,
           unloadingDate: udt,

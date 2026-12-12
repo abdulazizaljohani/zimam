@@ -1,0 +1,61 @@
+const fs = require('node:fs');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const src = fs.readFileSync(process.argv[2] || path.join(__dirname,'..','index.html'),'utf8');
+const fixture = require('./zimam-fixture.json');
+const b = {console, TextEncoder, nowDate:()=> '12/12/2026', db:{}, DEFAULT_DIESEL_PRICE_2026:1.79};
+vm.createContext(b);
+function part(name) {
+ const i=src.indexOf('      function '+name+'(');
+ assert(i>=0,name);
+ const start=src.indexOf('\n      }',i)+8;
+ vm.runInContext(src.slice(i,start),b,{filename:name+'.js'});
+}
+for(const name of ['calcDefect45','computePayrollSummary','computeGovSummary','zimamRiyadhDay','zimamDeliveryDay','zimamApprovedTrip','zimamDailyTrips','zimamDailyDate','zimamFuelEstimate','computeDieselRec','parseAnyDateMsLocal','computeTrialBalanceAndIncomeStatementLocal','getUnifiedCompanyMetrics','computeTruePL','normalizeDdMmYyyy','normalizeArabicLogisticsEntity','cleanClient','computeClientStmt','validateTripsHardLockLocal','submitQuickStudioToSheet','ingestDoc'])part(name);
+const start=src.indexOf('      const CRC_TABLE =');
+const end=src.indexOf('      function getExcelFilename',start);
+vm.runInContext(src.slice(start,end),b,{filename:'xlsx-engine.js'});
+b.DEFAULT_DIESEL_PRICE_2026 = 1.79;
+b.toAsciiDigits=x=>String(x??'').replace(/[٠-٩]/g,d=>String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));
+b.toNum=x=>Number(x)||0;
+assert.equal(b.zimamRiyadhDay('31/02/2026'),'');
+assert.equal(b.zimamRiyadhDay('29/02/2024'),'2024-02-29');
+assert.equal(b.zimamRiyadhDay('١٢/١٢/٢٠٢٦'),'2026-12-12');
+assert.equal(b.zimamRiyadhDay('2026-12-12T20:59:00Z'),'2026-12-12');
+assert.equal(b.zimamRiyadhDay('2026-12-12T21:01:00Z'),'2026-12-13');
+const make=(r)=>({docNo:r.ticket,salesOrderNo:r.order,customerCode:'0008',loadingDate:r.load,unloadingDate:r.delivery,unit:'طن',netQty:r.qty,tareWt:15,grossWt:r.qty+15,unitPrice:r.rate,netRevenue:r.qty*r.rate,dest:'حائل',driver:r.truck,source:r.factory,delivered:!!r.delivery,auditStatus:r.status==='approved'?'approved':'pending_audit',isDraft:r.status==='draft'});
+const trips=fixture.rows.map(make);
+Object.assign(trips[0],{dieselLiters:100,dieselPricePerLiter:1.79,dieselTripCost:190,dieselReceiptSar:190});
+const tenant={trips};
+for(const [day,exp] of Object.entries(fixture.summary)){
+ const rows=b.zimamDailyTrips(tenant,day);
+ assert.equal(rows.length,exp.rows);
+ assert.equal(rows.reduce((x,t)=>x+t.netQty*t.unitPrice,0),exp.net);
+ if(process.env.EXPORT_DIR)fs.writeFileSync(path.join(process.env.EXPORT_DIR,day+'.xlsx'),b.generateZimamBoardWorkbook(tenant,'daily',{day}));
+}
+assert.equal(b.getUnifiedCompanyMetrics(tenant).grossRevenueExVat,58200);
+const led=b.computeClientStmt({clientInvoices:[{clientName:'النور',date:'12/12/2026',totalWithVat:100},{clientName:'النور للنقل',date:'12/12/2026',totalWithVat:900}]},'النور');
+assert.equal(led.netBalance,100);
+const carry=b.computeClientStmt({clientOpeningBalances:{one:{clientName:'النور',date:'30/11/2026',amount:100}},clientPayments:[{clientName:'النور',date:'12/12/2026',amount:25}]},'النور',{fromDate:'01/12/2026',toDate:'31/12/2026'});
+assert.equal(carry.openingBalance,100);
+assert.equal(carry.totalCredit,25);
+assert.equal(carry.netBalance,75);
+assert.match(b.computeDieselRec(tenant,'2026-12').status,/لا توجد دفعات/);
+assert.equal(b.computeDieselRec({...tenant,dieselPayments:[{date:'30/11/2026',amountSar:500}]},'2026-12').totalPaidSar,0);
+assert.equal(b.zimamFuelEstimate(trips[0]),179);
+assert.equal(b.validateTripsHardLockLocal([trips[28]],'اختبار').ok,false);
+assert.equal(b.validateTripsHardLockLocal([trips[29]],'اختبار').ok,false);
+let data={}, toast='';
+Object.assign(b, { db:{trips:[],nextTripNo:1}, latestCapturedDocUrl:'', document:{getElementById:id=>({get value(){return data[id]||''},set value(v){data[id]=v}})},toast:x=>{toast=x;},renderAll:()=>{},switchCfoSub:()=>{},updateQuickWbFormulaPreview:()=>{},normalizeDestinationCity:x=>x||'غير محدد',autoRegisterVehicleAndDriver:()=>({effectivePlateNo:'TEST-01',effectiveDriver:'سائق اختبار'}),normalizePlantNameAr:x=>x,findContractRate:()=>null,recordContractRate:()=>{},cleanIqamaOrEmpty:x=>x||'',logAuditEntry:()=>{},saveDB:()=>{}});
+function manual(changes={}){toast='';data={'qwb-dno':'00077','qwb-sales-order':'00042','qwb-cust-code':'00017','qwb-tare':'15','qwb-gross':'45','qwb-rate':'80','qwb-client':'عميل اختبار','qwb-src':'FACT-A','qwb-dst':'حائل','qwb-load-dt':'12/12/2026','qwb-unload-dt':'13/12/2026',...changes};b.submitQuickStudioToSheet(false);}
+manual();
+assert.equal(b.db.trips[0].salesOrderNo,'00042');
+assert.equal(b.db.trips[0].customerCode,'00017');
+manual(); assert.equal(b.db.trips.length,1); assert.match(toast,/مكرر/);
+manual({'qwb-src':'FACT-B'}); assert.equal(b.db.trips.length,2);
+manual({'qwb-dno':'00078','qwb-unload-dt':'31/02/2026'}); assert.equal(b.db.trips.length,2);
+manual({'qwb-dno':'00078','qwb-unload-dt':'11/12/2026'}); assert.equal(b.db.trips.length,2);
+manual({'qwb-dno':''}); assert.equal(b.db.trips[0].isDraft,true);
+manual({'qwb-dno':'00079','qwb-gross':'10'}); assert.equal(b.db.trips.length,3);
+console.log('PASS: manual voucher, date/timezone, duplicate scope, client statement, draft eligibility, diesel, and 30-row totals.');
