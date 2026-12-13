@@ -137,7 +137,18 @@ const point = (seconds, props = {}) => ({...sample,observedAt:iso(seconds),...pr
     assert.equal(await trail.count(),0);
     pass('An initial observation is a single fix, without fabricated history');
 
+    await p.waitForFunction(()=>{
+      const map=document.getElementById('zo-map').getBoundingClientRect();
+      const layer=document.querySelector('#zo-map svg').getBoundingClientRect();
+      return map.top>=55&&map.top<=110&&layer.bottom<innerHeight;
+    });
+    pass('The first authorized synthetic position brings the map and status into the phone viewport');
+    await el('zo-control').evaluate(n=>n.scrollIntoView({block:'start',behavior:'instant'}));
+    const beforePoll=await el('zo-control').evaluate(n=>n.getBoundingClientRect().top);
     await refresh(15,[first],'repeat');
+    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    assert(Math.abs((await el('zo-control').evaluate(n=>n.getBoundingClientRect().top))-beforePoll)<3);
+    pass('A poll leaves the user at the controls instead of scrolling back to the map');
     assert.equal(await trail.count(),0);
     assert.equal(await points.count(),1);
     pass('A newer server fetch timestamp cannot turn a repeated observation into a fresh fix');

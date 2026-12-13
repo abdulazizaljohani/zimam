@@ -8,5 +8,26 @@
   "scope": "./",
   "background_color": "#F8FAFC",
   "theme_color": "#F8FAFC",
-  "icons": [{"src":"zimam.svg","type":"image/svg+xml","sizes":"any"}]
+  "icons": [
+    {
+      "src": "zimam.svg",
+      "type": "image/svg+xml",
+      "sizes": "any"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "تتبّع المركبات",
+      "short_name": "التتبّع",
+      "description": "فتح شاشة التتبّع في زِمام",
+      "url": "./?view=fleet-map",
+      "icons": [
+        {
+          "src": "zimam.svg",
+          "type": "image/svg+xml",
+          "sizes": "any"
+        }
+      ]
+    }
+  ]
 }
