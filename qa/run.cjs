@@ -5,12 +5,14 @@ const { chromium }=require('playwright');
 const [file='index.html',filter='',output]=process.argv.slice(2);
 const groups=['capture','edits','desk','finance','playback','commands'];
 const selected=filter.split(',');
-const cases=groups.filter(g=>!filter||selected.includes(g)||Number(selected[0])).flatMap(g=>{
+if(filter)groups.push('boundary','roster','editguard');
+const all=filter==='all';
+const cases=groups.filter(g=>!filter||all||selected.includes(g)||selected.some(x=>Number(x))).flatMap(g=>{
   if(filter && !fs.existsSync(path.join(__dirname,g+'.cjs')))return [];
   return require('./'+g+'.cjs').map(t=>({...t,group:g}));
-}).filter(t=>!filter||selected.includes(t.group)||selected.includes(String(t.id)));
+}).filter(t=>!filter||all||selected.includes(t.group)||selected.includes(String(t.id)));
 if(!cases.length||new Set(cases.map(t=>t.id)).size!==cases.length||
-  (!filter&&(cases.length!==100||cases.some((t,i)=>t.id!==i+1))))throw Error('Check case IDs and groups');
+  ((!filter||all)&&(cases.length!==(all?160:100)||cases.some((t,i)=>t.id!==i+1))))throw Error('Check case IDs and groups');
 const source=fs.readFileSync(file,'utf8');
 const anchor='      // Wire Command Palette Listeners';
 if(source.split(anchor).length!==2)throw Error('Missing or duplicated test hook anchor');

@@ -25,7 +25,7 @@ function scenario(id, title, expected, fix, run, verify) {
       });
       window.review = async (utterance, topic='trips') => {
         const proposal = prepareVoiceEditProposal(utterance,topic);
-        if (!proposal?.applyFn) return false;
+        if (!directEditProposals.has(proposal)) return false;
         return !!(await presentVoiceEditProposalCard(proposal)).proposalPending;
       };
       window.persisted = () => JSON.parse(localStorage.getItem(SAAS_STORE_KEY)).tenants[db.id];

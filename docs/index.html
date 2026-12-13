@@ -9,6 +9,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="زِمام">
   <meta name="theme-color" content="#F8FAFC">
+  <link rel="canonical" href="https://abdulazizaljohani.github.io/zimam/">
+  <meta property="og:url" content="https://abdulazizaljohani.github.io/zimam/">
   <meta property="og:title" content="زِمام | المنظومة الذكية للنقليات والخدمات اللوجستية">
   <meta property="og:description" content="منظومة شركة زِمَام للنقليات والخدمات اللوجستية — ساحة عمل ذكية فورية، هندسة ودمج الملفات، الفوترة الضريبية ZATCA، وربط قيود وجوجل شيت">
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%23F8FAFC'/%3E%3Ccircle cx='32' cy='32' r='23' fill='%23ECFDF5' stroke='%23059669' stroke-width='3.2'/%3E%3Ccircle cx='32' cy='32' r='18.5' fill='none' stroke='%23D4AF37' stroke-width='1.2' stroke-dasharray='8 4'/%3E%3Cpath d='M12 29 C20 28 24 29.5 26.5 31.5 M52 29 C44 28 40 29.5 37.5 31.5 M32 38 L32 54' stroke='%23065F46' stroke-width='3.6' stroke-linecap='round' fill='none'/%3E%3Ccircle cx='32' cy='32' r='6.5' fill='%23059669' stroke='%23D4AF37' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='2.3' fill='%23FFFFFF'/%3E%3C/svg%3E">
@@ -24272,6 +24274,18 @@ const ZIMAM_VOICE_OS = {
       pointer-events: auto !important;
     }
     [data-theme="dark"] .zimam-action-link-green { color: #34D399 !important; }
+    #z21links { margin-top: 10px; }
+    #z21links button { min-height: 44px !important; justify-content: center; }
+    #z21links .trial-choice {
+      flex: 1 1 42%; min-height: 48px; border-radius: 12px;
+      font-weight: 800; border: 1px solid var(--border); padding: 8px;
+      color: var(--foreground); background: var(--card);
+    }
+    #z21links .trial-approve { background: #047857; color: white; border-color: #047857; }
+    @media (max-width: 520px) {
+      #zimam-morph-text-slot #dheeban-text-in { padding-inline: 3px; font-size: 16px; }
+      #zimam-morph-text-slot #btn-dheeban-send { padding-inline: 8px; }
+    }
     .zimam-action-link-red {
       display: inline-flex !important;
       align-items: center !important;
@@ -30535,15 +30549,34 @@ const ZIMAM_VOICE_OS = {
         try { localStorage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify(authSession)); } catch (_) {}
       }
 
+      function activeSyncScope() {
+        const tenant = db, auth = authSession, id = tenant?.id, code = tenant?.companyCode;
+        const config = () => ['googleSheetWebAppUrl','supabaseUrl','supabaseAnonKey']
+          .map(k => String(tenant?.syncConfig?.[k] || '').trim());
+        const [syncUrl, sbUrl, sbKey] = config();
+        const current = () => !!id && db === tenant && auth === authSession && tenant.id === id &&
+          tenant.companyCode === code && saasStore.activeTenantId === id && saasStore.tenants[id] === tenant &&
+          !z21ExternalChange && !z21TrialActive && config().every((v,i) => v === [syncUrl,sbUrl,sbKey][i]);
+        return {tenant, id, code, syncUrl, sbUrl, sbKey, current};
+      }
+
+      function syncIdentityMatches(data, requireIdentity = true) {
+        if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+        const ids = [data.id, data.tenantId, data.tenant_id].filter(v => v != null && v !== '');
+        const code = data.companyCode;
+        return (!requireIdentity || ids.length > 0 || !!code) &&
+          ids.every(v => v === db.id) && (!code || code === db.companyCode);
+      }
+
       function triggerBackgroundCloudSync() {
-        // STRICT PER-COMPANY ISOLATION: Sync ONLY to THIS active company's own dedicated Google Sheet / Supabase URL!
-        const syncUrl = String(db?.syncConfig?.googleSheetWebAppUrl || '').trim();
-        const sbUrl = String(db?.syncConfig?.supabaseUrl || '').trim();
-        const sbKey = String(db?.syncConfig?.supabaseAnonKey || '').trim();
-        if (!syncUrl && !(sbUrl && sbKey)) return;
         clearTimeout(cloudSyncTimer);
-        cloudSyncTimer = setTimeout(async () => {
-          const isolatedTenant = stripHeavyImagesFromTenant(db);
+        cloudSyncTimer = null;
+        const {tenant, id, code, syncUrl, sbUrl, sbKey, current} = activeSyncScope();
+        if (!current() || (!syncUrl && !(sbUrl && sbKey))) return;
+        const isolatedTenant = stripHeavyImagesFromTenant(tenant);
+        const valid = () => cloudSyncTimer === timer && current();
+        const timer = cloudSyncTimer = setTimeout(async () => {
+          if (!valid()) return;
           if (syncUrl) {
             try {
               const r = await fetch(syncUrl, {
@@ -30552,24 +30585,24 @@ const ZIMAM_VOICE_OS = {
                 headers: { 'Content-Type': 'text/plain;charset=utf-8' },
                 body: JSON.stringify({
                   action: 'sync_zimam_company',
-                  companyCode: db.companyCode || 'ZMM-1001',
-                  tenantId: db.id,
-                  companyName: db.profile?.name || db.name,
+                  companyCode: code || 'ZMM-1001',
+                  tenantId: id,
+                  companyName: isolatedTenant.profile?.name || isolatedTenant.name,
                   updatedAt: new Date().toISOString(),
                   tenantData: isolatedTenant
                 })
               });
-              if (r && r.ok) {
-                const j = await r.json().catch(() => null);
-                if (j && j.ok === true) {
-                  db.lastCloudSyncConfirmedAt = new Date().toISOString();
+              if (r?.ok && valid()) {
+                const j = await r.json();
+                if (valid() && j?.ok === true && syncIdentityMatches(j, false)) {
+                  tenant.lastCloudSyncConfirmedAt = new Date().toISOString();
                 }
               }
             } catch (_) {}
           }
-          if (sbUrl && sbKey && globalThis.__ZIMAM_SYNC__?.SupabaseCloudSync) {
+          if (valid() && sbUrl && sbKey && globalThis.__ZIMAM_SYNC__?.SupabaseCloudSync) {
             try {
-              const sb = new globalThis.__ZIMAM_SYNC__.SupabaseCloudSync({ supabaseUrl: sbUrl, supabaseAnonKey: sbKey, tenantId: db.id });
+              const sb = new globalThis.__ZIMAM_SYNC__.SupabaseCloudSync({ supabaseUrl: sbUrl, supabaseAnonKey: sbKey, tenantId: id });
               await sb.pushRecords?.(isolatedTenant);
             } catch (_) {}
           }
@@ -41283,76 +41316,167 @@ const ZIMAM_VOICE_OS = {
 
       const V10_MERGE_COLS = ['trips','proformaInvoices','clientInvoices','creditNotes','clientPayments','receiptVouchers','paymentVouchers','bankDeposits','pettyCashCustodies','driverAdvances','partnerDrawings','intercompanyLedgers','tireAmortizations','dieselPayments','journalEntries','invoices','supplierPayments','assets','trucks','drivers','employees','govExpenses','contractRates','gpsSites','gpsFuelLogs','attendanceLogs','cameraLogs','appointments','messages','subAccounts'];
 
-      function mergeTenantRecordsLocal(incoming) {
-        if (!incoming || typeof incoming !== 'object') return false;
-        const trashMap = new Map();
-        [...(db.softDeletedRecords || []), ...(incoming.softDeletedRecords || [])].forEach((t) => { if (t?.recordKey) trashMap.set(`${t.collection}:${t.recordKey}`, t); });
-        db.softDeletedRecords = Array.from(trashMap.values());
-        let changed = false;
-        for (const col of V10_MERGE_COLS) {
-          const loc = Array.isArray(db[col]) ? db[col] : [];
-          const rem = Array.isArray(incoming[col]) ? incoming[col] : [];
-          if (!rem.length && !loc.length) continue;
+      // A journal number identifies a balanced set of lines, never an individual row.
+      // Retain local lines verbatim. Add only complete, unambiguous new entries.
+      function mergeJournalGroups(local, remote) {
+        const groups = rows => {
           const map = new Map();
-          loc.forEach((r) => { const k = getRecKeyLocal(r); if (k && !trashMap.has(`${col}:${k}`)) map.set(k, r); });
-          rem.forEach((r) => {
-            const k = getRecKeyLocal(r);
-            if (!k || trashMap.has(`${col}:${k}`)) return;
-            const cur = map.get(k);
-            if (!cur) { map.set(k, r); changed = true; }
-            else {
-              const tRem = Date.parse(r.updatedAt || r.uploadedAt || '') || 0;
-              const tCur = Date.parse(cur.updatedAt || cur.uploadedAt || '') || 0;
-              if (tRem > tCur || Number(r.revision || 1) > Number(cur.revision || 1)) { map.set(k, { ...cur, ...r }); changed = true; }
-            }
-          });
-          db[col] = Array.from(map.values());
+          for (const row of rows) {
+            const id = String(row?.entryNo ?? '').trim();
+            if (!map.has(id)) map.set(id, []);
+            map.get(id).push(row);
+          }
+          return map;
+        };
+        const existing = groups(local), added = [];
+        // Transfer copies scrub media URLs, so media transport fields cannot
+        // distinguish otherwise identical ledger lines.
+        const signature = rows => JSON.stringify(rows.map(row =>
+          JSON.stringify(row, Object.keys(row).filter(k => k !== 'docUrl').sort())).sort());
+        for (const [id, lines] of groups(remote)) {
+          if (existing.has(id)) {
+            if (signature(existing.get(id)) !== signature(lines)) throw Error('journal conflict');
+            continue;
+          }
+          let debit = 0, credit = 0;
+          for (const line of lines) {
+            const dr = postingUnits(line.debit ?? 0, 2), cr = postingUnits(line.credit ?? 0, 2);
+            const day = zimamRiyadhDay(line.isoDate || line.date || '');
+            if (!id || !String(line.accountCode || '').trim() || (dr && cr) ||
+                !Number.isSafeInteger(dr) || !Number.isSafeInteger(cr) || !day || db.dailyJournals?.[day]?.closed)
+              throw Error('invalid journal');
+            debit += dr;
+            credit += cr;
+          }
+          if (!Number.isSafeInteger(debit) || !debit || debit !== credit) throw Error('unbalanced journal');
+          added.push(...lines);
         }
-        return changed;
+        return added.length ? local.concat(added) : local;
       }
 
+      function mergeTenantRecordsLocal(incoming, persist = false) {
+        try {
+          if (!activeSyncScope().current() || !syncIdentityMatches(incoming)) throw Error('company mismatch');
+          const patch = {};
+          const trash = (db.softDeletedRecords || []).slice();
+          const removed = new Set(trash.map(t => t.collection + ':' + t.recordKey));
+          for (const item of incoming.softDeletedRecords ?? []) {
+            if (!item?.recordKey || !V10_MERGE_COLS.includes(item.collection) || item.collection === 'journalEntries')
+              throw Error('invalid deletion');
+            const key = item.collection + ':' + item.recordKey;
+            if (removed.has(key)) continue;
+            // A remote deletion must never silently remove an active local record.
+            if ((db[item.collection] || []).some(row => getRecKeyLocal(row) === String(item.recordKey)))
+              throw Error('deletion conflict');
+            removed.add(key);
+            trash.push(item);
+            patch.softDeletedRecords = trash;
+          }
+          for (const col of V10_MERGE_COLS) {
+            if (!Object.hasOwn(incoming, col)) continue;
+            const remote = incoming[col], local = db[col] ?? [];
+            if (!Array.isArray(remote) || !Array.isArray(local)) throw Error('invalid table');
+            if (!remote.length) continue;
+            if (remote.some(row => !row || typeof row !== 'object' || Array.isArray(row) ||
+                (row.tenantId != null && row.tenantId !== db.id) ||
+                (row.tenant_id != null && row.tenant_id !== db.id))) throw Error('invalid row');
+            if (col === 'journalEntries') {
+              const merged = mergeJournalGroups(local, remote);
+              if (merged !== local) patch[col] = merged;
+              continue;
+            }
+            // Index positions rather than rebuilding from a map: local keyless
+            // records and colliding keys must survive every partial pull.
+            const positions = new Map(), seen = new Set(), merged = local.slice();
+            local.forEach((row, i) => {
+              const key = getRecKeyLocal(row);
+              if (key) positions.set(key, positions.has(key) ? -1 : i);
+            });
+            for (const row of remote) {
+              const key = getRecKeyLocal(row), i = positions.get(key);
+              if (!key || seen.has(key) || i === -1) throw Error('ambiguous row');
+              seen.add(key);
+              if (removed.has(col + ':' + key)) continue;
+              if (i === undefined) merged.push(row);
+              else {
+                const cur = local[i];
+                const stamp = x => Date.parse(x.updatedAt || x.uploadedAt || '') || 0;
+                const rev = x => Number(x.revision || 1);
+                if (!(rev(row) > rev(cur) || (rev(row) === rev(cur) && stamp(row) > stamp(cur)))) continue;
+                merged[i] = { ...cur, ...row };
+              }
+              patch[col] = merged;
+            }
+          }
+          if (!Object.keys(patch).length) return false;
+          const before = {...db};
+          Object.assign(db, patch);
+          if (persist === true) {
+            try {
+              if (!saveDB(true)) throw Error('not persisted');
+            } catch (error) {
+              for (const k of Object.keys(db)) if (!(k in before)) delete db[k];
+              Object.assign(db, before);
+              throw error;
+            }
+          }
+          return true;
+        } catch (error) {
+          if (persist === true) throw error;
+          return false;
+        }
+      }
+
+      let latestLiveSync = 0;
       async function runLiveRecordSyncNow(quiet = false) {
+        const {tenant, id, code, syncUrl, sbUrl, sbKey, current} = activeSyncScope();
+        const turn = ++latestLiveSync, updated = saasStore.updatedAt;
+        const active = () => turn === latestLiveSync && current();
+        const aborted = {ok:false, aborted:true};
+        if (!active()) return aborted;
         const syncDot = document.getElementById('hdr-sync-dot');
         const syncLbl = document.getElementById('hdr-sync-lbl');
         if (syncDot && !quiet) { syncDot.textContent = '🔄'; if (syncLbl) syncLbl.textContent = 'يزامن...'; }
-        const gsUrl = String(db?.syncConfig?.googleSheetWebAppUrl || '').trim();
+        const report = (ok, message, direction = '') => {
+          if (syncDot) syncDot.textContent = ok ? '🟢' : '⚠️';
+          if (syncLbl) syncLbl.textContent = message;
+          if (!quiet) toast(message);
+          return {ok, message, direction};
+        };
         try {
-          const isStaticHost = (typeof location !== 'undefined') && (location.protocol === 'file:' || /\.github\.io$/i.test(location.hostname || ''));
-          if (gsUrl) {
-            const r = await fetch(`${gsUrl}${gsUrl.includes('?') ? '&' : '?'}action=pull_company&companyCode=${encodeURIComponent(db.companyCode || 'ZMM-1001')}`);
-            if (r.ok) {
-              const j = await r.json();
-              if (j?.tenantData) { if (mergeTenantRecordsLocal(j.tenantData)) { saveDB(); renderAll(); } }
-            }
-          } else if (globalThis.__ZIMAM_SYNC__ && globalThis.__ZIMAM_SYNC__.SupabaseCloudSync && db?.syncConfig?.supabaseUrl && db?.syncConfig?.supabaseAnonKey) {
-            const sb = new globalThis.__ZIMAM_SYNC__.SupabaseCloudSync({
-              supabaseUrl: db.syncConfig.supabaseUrl,
-              supabaseAnonKey: db.syncConfig.supabaseAnonKey,
-              tenantId: db.id
-            });
-            const pullRes = await sb.pullUpdates();
-            if (pullRes?.ok && pullRes.tenantData && mergeTenantRecordsLocal(pullRes.tenantData)) {
-              saveDB(); renderAll();
-            }
+          const isStaticHost = location.protocol === 'file:' || /\.github\.io$/i.test(location.hostname || '');
+          let reply, incoming, direction = 'pull';
+          if (syncUrl) {
+            const r = await fetch(syncUrl + (syncUrl.includes('?') ? '&' : '?') +
+              'action=pull_company&companyCode=' + encodeURIComponent(code || 'ZMM-1001') + '&tenantId=' + encodeURIComponent(id));
+            if (!r.ok) throw Error('pull failed');
+            reply = await r.json();
+            incoming = reply?.tenantData;
+          } else if (globalThis.__ZIMAM_SYNC__?.SupabaseCloudSync && sbUrl && sbKey) {
+            const sb = new globalThis.__ZIMAM_SYNC__.SupabaseCloudSync({supabaseUrl:sbUrl, supabaseAnonKey:sbKey, tenantId:id});
+            reply = await sb.pullUpdates();
+            incoming = reply?.tenantData;
           } else if (!isStaticHost) {
-            const r = await fetch(`/api/sync/merge?tenantId=${encodeURIComponent(db.id)}`, {
+            const r = await fetch('/api/sync/merge?tenantId=' + encodeURIComponent(id), {
               method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ tenantId: db.id, actor: authSession?.userName || 'مزامنة حية', tenantData: stripHeavyImagesFromTenant(db) })
+              body: JSON.stringify({tenantId:id, actor:authSession?.userName || 'مزامنة حية', tenantData:stripHeavyImagesFromTenant(tenant)})
             });
-            if (r.ok) {
-              const j = await r.json();
-              if (j?.tenant) { if (mergeTenantRecordsLocal(j.tenant)) { renderAll(); } }
-            }
-          }
-          if (syncDot) syncDot.textContent = '🟢';
-          if (syncLbl) syncLbl.textContent = isStaticHost && !gsUrl && !db?.syncConfig?.supabaseUrl ? 'محفوظ محلياً ✓' : 'متزامن';
-          if (!quiet) toast(isStaticHost && !gsUrl ? '🟢 تم الحفظ المحلي المحصّن بنجاح ✓' : '🟢 تمت المزامنة الحية على مستوى السجل بدون مسح أي بيانات ✓');
+            if (!r.ok) throw Error('merge failed');
+            reply = await r.json();
+            incoming = reply?.tenant;
+            direction = 'merge';
+          } else return report(true, 'محلي فقط', 'local');
+          if (!active()) return aborted;
+          if (updated !== saasStore.updatedAt) return report(false, 'تغيّر السجل أثناء المزامنة. أعد المحاولة.');
+          if (!syncIdentityMatches(reply, false) || reply.ok === false || !syncIdentityMatches(incoming))
+            throw Error('invalid company response');
+          if (mergeTenantRecordsLocal(incoming, true)) renderAll();
+          return report(true, direction === 'pull' ? 'تم استلام بيانات الشركة' : 'تم دمج بيانات الشركة', direction);
         } catch (_) {
-          if (syncDot) syncDot.textContent = '🟢';
-          if (syncLbl) syncLbl.textContent = 'محفوظ محلياً';
+          if (!active()) return aborted;
+          return report(false, 'تعذّر تأكيد المزامنة. راجع الاتصال والشركة وتعارض السجلات.');
         }
       }
-
 
       function renderV10All() {
         // 1. Header Portal Pill & Trash Badge & WorkSystem Selectors
@@ -43312,7 +43436,6 @@ const ZIMAM_VOICE_OS = {
       const ZIMAM_VOICE_MODE_KEY = 'zimam_voice_mode';
       const ZIMAM_VOICE_ENGINE_KEY = 'zimam_voice_engine';
       const AWN_VOLUME_PREF_KEY = 'zimam_assistant_volume';
-      const AWN_NAME_PREF_KEY = 'zimam_assistant_name';
       const AWN_FREQ_PREF_KEY = 'zimam_awn_freq_actions';
       const DHEEBAN_AUTO_SLEEP_MS = 9000;
       const VAD_SILENCE_AUTO_STOP_MS = 1800;
@@ -43414,18 +43537,16 @@ const ZIMAM_VOICE_OS = {
       window.__ZIMAM_RESET_WORKSPACE_HERO__ = resetWorkspaceToInitialHeroState;
 
       function getAssistantName() {
-        return '';
+        return 'المساعد';
       }
 
       function formatForAssistant(_nm) {
         return 'لساحة العمل';
       }
 
-      function setAssistantName(newName) {
-        const clean = String(newName || '').trim().slice(0, 24);
-        try { localStorage.setItem(AWN_NAME_PREF_KEY, clean); } catch (_) {}
+      function setAssistantName() {
         syncDheebanHeaderIdentity();
-        return clean;
+        return getAssistantName();
       }
 
       // Fast Browser Speech Output (ar-SA) with Instant Mute Support ("اسكت" / text_only)
@@ -44646,7 +44767,7 @@ const ZIMAM_VOICE_OS = {
         const cfgBtn = document.getElementById('btn-dheeban-open-addon-cfg');
         const txtIn = document.getElementById('dheeban-text-in');
         if (titleEl) titleEl.textContent = db?.profile?.name || db?.name || 'شركة زِمَام للنقليات والخدمات اللوجستية';
-        if (nameEl) nameEl.textContent = 'المساعد';
+        if (nameEl) nameEl.textContent = getAssistantName();
         if (txtIn) txtIn.placeholder = 'اكتب أمرك، مثل: جرّب بيانات وهمية';
         const hasExt = hasExternalBrowserAddon() || Boolean(getConfiguredRelayUrl());
         const hasKey = Boolean(getActiveGeminiKey());
@@ -45474,11 +45595,13 @@ const ZIMAM_VOICE_OS = {
       // Voice edits are previews until a single explicit confirmation. Re-resolve from
       // current records so a delayed reply cannot use stale rows or switch companies.
       function voiceEditScope() {
-        return { auth: authSession, tenant: db, tenantId: db?.id, day: zimamRiyadhDay(), actor: authSession?.userName, startedAt: Date.now() };
+        return { auth: authSession, tenant: db, tenantId: db?.id, day: zimamRiyadhDay(), actor: authSession?.userName,
+          role: authSession?.role, authTenant: authSession?.tenantId, startedAt: Date.now() };
       }
 
       function voiceEditAllowed(scope) {
-        return z21Allowed(scope) && !z21Session?.sample && scope.actor === authSession.userName &&
+        return z21Allowed(scope) && !z21TrialActive && scope.actor === authSession.userName &&
+          scope.role === authSession.role && scope.authTenant === authSession.tenantId &&
           saasStore.tenants[saasStore.activeTenantId] === db && !db.dailyJournals?.[scope.day]?.closed;
       }
 
@@ -45532,7 +45655,8 @@ const ZIMAM_VOICE_OS = {
       function voiceTripLocked(tr) {
         return tr.lockedByInvoiceNo || tr.billed || tr.invoiceNo || /مفوتر|invoiced|^billed$/i.test(tr.billingStatus || '') ||
           [tr.date, tr.loadingDate, tr.unloadingDate].some(d => d && db.dailyJournals?.[zimamRiyadhDay(d)]?.closed) ||
-          (db.clientInvoices || []).some(inv => tr.id && inv.tripIds?.includes(tr.id));
+          (db.clientInvoices || []).some(inv => tr.id != null && String(tr.id).trim() &&
+            Array.isArray(inv.tripIds) && inv.tripIds.some(id => id != null && String(id).trim() === String(tr.id).trim()));
       }
 
       function planDirectEdit(raw, topic) {
@@ -45551,11 +45675,16 @@ const ZIMAM_VOICE_OS = {
                 (emp.truckCode && driver.truckCode && emp.truckCode !== driver.truckCode)))) {
             return bad('يلزم اسم كامل يطابق شخصاً واحداً وراتب موجب. راجع ربط الموظف بالسائق.');
           }
+          if ([emp, driver].filter(Boolean).every(row =>
+              Number(row.baseSalary ?? row.basicSalary) === value && Number(row.basicSalary ?? row.baseSalary) === value)) {
+            return {noChange:true, errorReply:'الراتب مطابق للقيمة المسجلة. لم أحفظ تغييراً.'};
+          }
           const name = (emp || driver).name;
           const was = (emp || driver).baseSalary ?? (emp || driver).basicSalary;
           const summary = 'تعديل الراتب الأساسي لـ «' + name + '»' + (was == null ? '' : ' من ' + money(was)) + ' إلى ' + money(value) + ' ريال';
           return {
-            topic: 'hr', keys: [emp && 'employees', driver && 'drivers'].filter(Boolean),
+            // Both tables determine who is affected, including when one has no matching row yet.
+            topic: 'hr', keys: ['employees','drivers'],
             summary, action: 'voice_edit_hr',
             change() {
               for (const row of [emp, driver].filter(Boolean)) {
@@ -45645,6 +45774,9 @@ const ZIMAM_VOICE_OS = {
         if (price && matches.some(tr => !(Number(tr.netQty) > 0) || !Number.isSafeInteger(Math.round(Number(tr.netQty) * rate * 115)))) {
           return bad('راجع الكمية في السندات المحددة قبل التسعير.');
         }
+        if (matches.every(tr => price ? Number(tr.unitPrice) === rate : voiceEditText(tr.dest) === voiceEditText(dest))) {
+          return {noChange:true, errorReply:'القيمة مطابقة للسندات المحددة. لم أحفظ تغييراً.'};
+        }
         const details = price ? 'سعر الطن إلى ' + money(rate) + ' ريال' : 'وجهة التنزيل إلى ' + dest;
         label ||= 'للسند ' + (doc(matches[0]) || getRecKeyLocal(matches[0])) + '، ' + (matches[0].client || '');
         return {
@@ -45681,7 +45813,7 @@ const ZIMAM_VOICE_OS = {
           if (snap.before[k] === value) delete snap.before[k];
           else after[k] = value;
         }
-        if (!Object.keys(after).length) return;
+        if (!Object.keys(after).length) { lastVoiceEditUndoSnapshot = null; return; }
         after.dailyJournals = JSON.stringify(db.dailyJournals);
         if ('trips' in after) after.clientInvoices = JSON.stringify(db.clientInvoices);
         lastVoiceEditUndoSnapshot = { ...snap, after };
@@ -45721,19 +45853,22 @@ const ZIMAM_VOICE_OS = {
           return { errorReply: 'راجع صلاحية التعديل وحالة اليوم المالي ثم أعد طلبك.' };
         }
         const plan = planDirectEdit(spokenRaw, topicHint || awnVoiceEditContext?.topic);
+        if (plan.noChange) lastVoiceEditUndoSnapshot = null;
         if (plan.errorReply) return plan;
         const proposal = Object.freeze({
           topic: plan.topic, summary: plan.summary,
           spokenPreview: plan.summary + '. قل أكد التعديل أو إلغاء التعديل.',
-          applyFn: () => pendingVoiceEditProposal === proposal && applyConfirmedVoiceEdit()
+          needsConfirmation: true
         });
-        directEditProposals.set(proposal, { scope, spokenRaw, before: beginVoiceUndo(plan.keys).before });
+        const keys = plan.topic === 'trips' ? [...plan.keys, 'clientInvoices', 'dailyJournals'] : plan.keys;
+        directEditProposals.set(proposal, { scope, spokenRaw, updatedAt:saasStore.updatedAt, before:beginVoiceUndo(keys).before });
         return proposal;
       }
 
       function isCurrentVoiceEdit(proposal) {
         const saved = directEditProposals.get(proposal);
-        return saved && voiceEditAllowed(saved.scope) && Date.now() - saved.scope.startedAt < 180000 &&
+        const age = saved && Date.now() - saved.scope.startedAt;
+        return saved && voiceEditAllowed(saved.scope) && saved.updatedAt === saasStore.updatedAt && age >= 0 && age < 180000 &&
           Object.entries(saved.before).every(([key, value]) => JSON.stringify(db[key]) === value);
       }
 
@@ -45752,6 +45887,7 @@ const ZIMAM_VOICE_OS = {
             '</div></div>',
           proposal.summary
         );
+        directEditProposals.get(proposal).button = document.querySelector('#dheeban-result-stage [data-awn-confirm-edit]');
         updateDheebanCaption(null, proposal.spokenPreview);
         setDheebanVisualState('idle', 'بانتظار تأكيد التعديل');
         if (getVoiceEngine() !== 'text_only' && getAssistantVoiceMode() !== 'text_only') {
@@ -45770,10 +45906,24 @@ const ZIMAM_VOICE_OS = {
         return { ok: true, message, spokenReply: message };
       }
 
-      function undoLastVoiceEdit() {
+      function visibleEditButton(button) {
+        return !!button?.isConnected && document.getElementById('dheeban-result-stage')?.contains(button) &&
+          !button.disabled && !button.closest('[hidden],[aria-hidden="true"],[inert]') &&
+          button.getClientRects().length > 0 && getComputedStyle(button).visibility === 'visible';
+      }
+
+      function editInterrupted() {
+        return document.hidden || dheebanIsListening || !!micCapture ||
+          !!document.getElementById('dheeban-text-in')?.value.trim();
+      }
+
+      function undoLastVoiceEdit(clicked = null) {
         const snap = lastVoiceEditUndoSnapshot;
         if (!snap) return voiceEditNotice('لا يوجد تعديل سابق للتراجع عنه.');
-        if (!voiceEditAllowed(snap.scope) || Object.entries(snap.after).some(([k, v]) => JSON.stringify(db[k]) !== v)) {
+        if (editInterrupted() || (clicked && !visibleEditButton(clicked)) ||
+            (snap.direct && (snap.updatedAt !== saasStore.updatedAt || !visibleEditButton(snap.button) ||
+              (clicked && clicked !== snap.button))) ||
+            !voiceEditAllowed(snap.scope) || Object.entries(snap.after).some(([k, v]) => JSON.stringify(db[k]) !== v)) {
           lastVoiceEditUndoSnapshot = null;
           return voiceEditNotice('تغيّرت الجلسة أو السجلات بعد الحفظ. أوقفت التراجع لحماية التغييرات اللاحقة.');
         }
@@ -45787,12 +45937,13 @@ const ZIMAM_VOICE_OS = {
         return voiceEditSuccess(msg);
       }
 
-      async function applyConfirmedVoiceEdit() {
+      async function applyConfirmedVoiceEdit(clicked = null) {
         const prop = pendingVoiceEditProposal;
         pendingVoiceEditProposal = null;
         if (!prop) return voiceEditNotice('لا يوجد تعديل معلق للاعتماد.');
         const saved = directEditProposals.get(prop);
-        const plan = isCurrentVoiceEdit(prop) && planDirectEdit(saved.spokenRaw, prop.topic);
+        const plan = isCurrentVoiceEdit(prop) && !editInterrupted() && visibleEditButton(saved.button) &&
+          (!clicked || clicked === saved.button) && planDirectEdit(saved.spokenRaw, prop.topic);
         directEditProposals.delete(prop);
         if (!plan || plan.summary !== prop.summary || plan.errorReply) {
           clearDheebanResultStage();
@@ -45812,6 +45963,16 @@ const ZIMAM_VOICE_OS = {
             buildProceduralActionButtonsHtml({ topic: plan.topic }),
           result.message
         );
+        const snap = lastVoiceEditUndoSnapshot;
+        if (snap) {
+          snap.direct = true;
+          snap.updatedAt = saasStore.updatedAt;
+          snap.button = document.querySelector('#dheeban-result-stage [data-awn-undo-edit]');
+          if (plan.topic === 'hr') {
+            snap.after.employees = JSON.stringify(db.employees);
+            snap.after.drivers = JSON.stringify(db.drivers);
+          }
+        }
         return voiceEditSuccess(result.message + ' يمكنك قول تراجع عن التعديل.');
       }
 
@@ -46152,7 +46313,7 @@ const ZIMAM_VOICE_OS = {
         return { ok: false };
       }
 
-      function buildCustomSheetDataset(dataSource, customHeaders, customRows) {
+      function buildCustomSheetDataset(dataSource, customHeaders, customRows, roster = null) {
         const src = String(dataSource || 'all_trips').toLowerCase();
         const todayStr = nowDate();
         if (src === 'custom' && Array.isArray(customHeaders) && customHeaders.length) {
@@ -46163,10 +46324,12 @@ const ZIMAM_VOICE_OS = {
           const drvs = db.drivers || [];
           const seen = new Set();
           const rows = [];
-          const pushPersonRow = (p, defRole) => {
+          const pushPersonRow = (p, defRole, employee = null) => {
             const nm = String(p.name || '-').trim();
             if (!nm || nm === '-' || seen.has(nm)) return;
             seen.add(nm);
+            // The combined display skips unnamed and repeated records. Keep its source separate from export cells.
+            if (roster) roster.push(employee);
             const basic = Number(p.baseSalary || p.basicSalary || 0);
             const allow = Number(p.housingAllowance || 0) + Number(p.transportAllowance || 0) + Number(p.tripBonus || 0) + Number(p.otherAllowances || 0);
             const adv = Number(p.advancesAndDeductions || 0);
@@ -46186,7 +46349,7 @@ const ZIMAM_VOICE_OS = {
               p.truckPlate || p.truckCode || '-'
             ]);
           };
-          emps.forEach((e) => pushPersonRow(e, e.roleType === 'driver' ? 'سائق أسطول' : 'موظف'));
+          emps.forEach((e) => pushPersonRow(e, e.roleType === 'driver' ? 'سائق أسطول' : 'موظف', e));
           drvs.forEach((d) => pushPersonRow(d, 'سائق أسطول'));
           return {
             headers: [
@@ -46242,8 +46405,11 @@ const ZIMAM_VOICE_OS = {
 
       // Proactive Procedural Drivers & Employees Popup Card (Create New | Voice-Edit Existing | Upload Excel | Instant .xlsx & Clean PDF!)
       function renderProactiveDriversEmployeesCard(mode = 'menu') {
+        const scope = voiceEditScope();
+        if (!z21Allowed(scope) || z21TrialActive) return voiceEditNotice('لا يمكن عرض سجل الموظفين في الجلسة الحالية.');
         highlightDheebanAppIcon('hrgov');
-        const ds = buildCustomSheetDataset('employees_drivers');
+        const roster = [];
+        const ds = buildCustomSheetDataset('employees_drivers', null, null, roster);
         const totalPeople = ds.rows.length;
         const namesPreview = ds.rows.slice(0, 6).map((r) => r[0]).filter(Boolean);
 
@@ -46293,12 +46459,27 @@ const ZIMAM_VOICE_OS = {
           </div>`;
 
         let subPanelHtml = '';
+        const deletions = new Map();
         if (mode === 'edit_list') {
+          if (voiceEditAllowed(scope)) {
+            const ids = new Map(), names = new Map();
+            for (const employee of db.employees || []) {
+              const id = String(employee.id ?? '').trim(), name = voiceEditText(employee.name);
+              ids.set(id, (ids.get(id) || 0) + 1);
+              names.set(name, (names.get(name) || 0) + 1);
+            }
+            roster.forEach((employee, idx) => {
+              const id = String(employee?.id ?? '').trim();
+              if (!id || ids.get(id) !== 1 || names.get(voiceEditText(employee.name)) !== 1) return;
+              const args = {operation:'delete', entityType:'employee', targetNameOrId:employee.name, rosterEmployeeId:id};
+              deletions.set(idx, {args, employee, stamp:JSON.stringify(employee)});
+            });
+          }
           subPanelHtml = totalPeople
             ? `<div class="space-y-1.5 max-h-56 overflow-y-auto">${ds.rows.map((r, idx) => `
                 <div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] flex flex-wrap items-center justify-between gap-2">
                   <div><strong>${esc(r[0])}</strong> — <span class="text-xs text-[var(--muted-foreground)]">${esc(r[1])} | راتب: ${money(r[3])} ريال</span></div>
-                  ${db.employees?.[idx] ? `<button type="button" data-awn-del-emp="${esc(db.employees[idx].id)}" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-extrabold">🗑️ حذف</button>` : ''}
+                  ${deletions.has(idx) ? `<button type="button" data-roster-row="${idx}" data-awn-del-emp="${esc(deletions.get(idx).args.rosterEmployeeId)}" class="px-2.5 py-1 rounded-lg bg-rose-500/15 text-rose-700 dark:text-rose-300 text-xs font-extrabold">🗑️ حذف</button>` : ''}
                 </div>`).join('')}</div>`
             : `<div class="p-3 rounded-xl bg-[var(--secondary)] text-sm font-bold">ما فيه أسماء مسجلة بعد — اضغط «📎 رفع ملف السائقين والرواتب» أو «تعديل».</div>`;
         }
@@ -46308,6 +46489,27 @@ const ZIMAM_VOICE_OS = {
           bigChoicesHtml + subPanelHtml,
           `السائقون والموظفون: ${totalPeople}${namesPreview.length ? ' — ' + namesPreview.join('، ') : ''}`
         );
+        const updatedAt = saasStore.updatedAt;
+        document.querySelectorAll('#dheeban-result-stage [data-roster-row]').forEach(button => {
+          const target = deletions.get(Number(button.dataset.rosterRow));
+          if (!target) return;
+          button.onclick = () => {
+            if (!button.isConnected || !button.getClientRects().length || document.hidden || dheebanIsListening) return;
+            const {args, employee, stamp} = target;
+            if (!voiceEditAllowed(scope) || updatedAt !== saasStore.updatedAt || Date.now() - scope.startedAt >= 180000 ||
+                button.dataset.awnDelEmp !== args.rosterEmployeeId || JSON.stringify(employee) !== stamp) {
+              clearDheebanResultStage();
+              return voiceEditNotice('تغيّرت القائمة أو الجلسة. افتح الأسماء من جديد.');
+            }
+            const plan = planRegistryChange(args);
+            if (!plan.ok || plan.row !== employee) {
+              clearDheebanResultStage();
+              return voiceEditNotice(plan.spokenReply || 'تغيّر سجل الموظف. افتح الأسماء من جديد.');
+            }
+            const out = previewAssistantAction({name:'execute_sovereign_erp_mutation',args}, plan);
+            updateDheebanCaption(null, out.spokenReply);
+          };
+        });
         return { ok: true, count: totalPeople, names: namesPreview, sheetId: 'HR-SHEET-LIVE' };
       }
 
@@ -46323,15 +46525,15 @@ const ZIMAM_VOICE_OS = {
         return Number.isSafeInteger(n) ? n : NaN;
       }
 
-      function planVoicePosting(toolName, args = {}) {
+      function planVoicePosting(toolName, args = {}, tenant = db) {
         const fail = spokenReply => ({ok:false, spokenReply});
         if (args.parseError) return fail(args.parseError);
         const day = zimamRiyadhDay(), date = day.split('-').reverse().join('/');
-        if (!day || db.dailyJournals?.[day]?.closed) return fail('اليوم المالي مقفل. لا يمكن تسجيل قيد.');
+        if (!day || tenant.dailyJournals?.[day]?.closed) return fail('اليوم المالي مقفل. لا يمكن تسجيل قيد.');
         const norm = value => toAsciiDigits(value).normalize('NFKC').replace(/[\u0640\u064B-\u065F]/g,'')
           .replace(/[أإآٱ]/g,'ا').replace(/\s+/g,' ').trim().toLowerCase();
-        const entries = new Set((db.journalEntries || []).map(j => Number(j.entryNo)));
-        let entryNo = Number(db.nextEntryNo ?? 1001);
+        const entries = new Set((tenant.journalEntries || []).map(j => Number(j.entryNo)));
+        let entryNo = Number(tenant.nextEntryNo ?? 1001);
         while (Number.isSafeInteger(entryNo) && entries.has(entryNo)) entryNo++;
         if (!Number.isSafeInteger(entryNo + 1) || entryNo <= 0) return fail('راجع ترقيم قيود اليومية.');
         const base = {ok:true, entryNo, day, date};
@@ -46342,7 +46544,7 @@ const ZIMAM_VOICE_OS = {
           const key = x => norm(x).replace(/[\s-]/g,'');
           const wanted = key(args.plate);
           const plateFor = t => t.plateNo || t.plate || t.code || t.fleetNo;
-          const found = (db.trucks || []).filter(t => wanted && key(plateFor(t)) === wanted);
+          const found = (tenant.trucks || []).filter(t => wanted && key(plateFor(t)) === wanted);
           if (found.length !== 1) return fail('اذكر لوحة شاحنة واحدة مطابقة لسجل الأسطول، بالحروف والأرقام.');
           const tr = found[0], plate = String(plateFor(tr));
           const driverName = String(tr.driverName || tr.driver || '').trim();
@@ -46354,7 +46556,7 @@ const ZIMAM_VOICE_OS = {
               (typeof args.amountSar === 'string' && !amount) || (typeof args.liters === 'string' && !qty)) {
             return fail('اذكر مبلغاً موجباً بدقة الهللة، أو كمية الديزل باللتر.');
           }
-          const price = diesel ? postingUnits(db.workSystem?.dieselPrice ?? DEFAULT_DIESEL_PRICE_2026, 4) : 0;
+          const price = diesel ? postingUnits(tenant.workSystem?.dieselPrice ?? DEFAULT_DIESEL_PRICE_2026, 4) : 0;
           if (diesel && !(price > 0)) return fail('راجع سعر لتر الديزل في الإعدادات.');
           const cost = Math.round(qty * price / 100000);
           if (qty && amount && cost !== amount) return fail('المبلغ لا يطابق اللترات بسعر الديزل المسجّل. راجع الكمية والمبلغ.');
@@ -46367,19 +46569,19 @@ const ZIMAM_VOICE_OS = {
           const vat = gross - net;
           const vendor = String(args.vendor || (diesel ? 'محطة وقود' : 'ورشة / مورد صيانة')).trim();
           const desc = diesel ? 'ديزل' : String(args.description || 'صيانة وقطع غيار').trim();
-          const prior = diesel ? db.dieselPayments : db.invoices;
+          const prior = diesel ? tenant.dieselPayments : tenant.invoices;
           if ((prior || []).some(p => zimamRiyadhDay(p.date || '') === day && key(diesel ? p.truckCode : p.truck) === wanted &&
             postingUnits(diesel ? p.amountSar : p.total,2) === gross && norm(diesel ? p.station : p.vendor) === norm(vendor))) {
             return fail('يوجد سجل مماثل لهذه الشاحنة اليوم. راجع السجل قبل تكرار العملية.');
           }
           const detail = diesel ? (qty ? liters+' لتر' : 'تقدير '+liters+' لتر')+' بسعر '+price/10000+' ريال للتر' : 'تشمل ضريبة '+money(vat/100)+' ريال';
-          return {...base, recordType, plate, driverName, vendor, desc, liters, estimated:diesel && !qty, pricePerLiter:price/10000,
+          return {...base, recordType, plate, truckId:tr.id ?? null, driverName, vendor, desc, liters, estimated:diesel && !qty, pricePerLiter:price/10000,
             total:gross/100, net:net/100, vat:vat/100,
             summary:desc+' للشاحنة '+plate+'، '+vendor+'، '+money(gross/100)+' ريال من البنك. '+detail+'.'};
         }
         if (toolName !== 'generate_client_invoice') return fail('نوع القيد غير معروف.');
         const requested = norm(args.clientName);
-        const all = db.trips || [], invoices = db.clientInvoices || [];
+        const all = tenant.trips || [], invoices = tenant.clientInvoices || [];
         const sameName = all.filter(t => requested && norm(t.client) === requested);
         if (!sameName.length) return fail('اذكر اسم العميل كاملاً كما يظهر في السندات.');
         const displayClient = String(sameName[0].client).trim();
@@ -46422,8 +46624,8 @@ const ZIMAM_VOICE_OS = {
         }
         const vat = Math.round(net * 15 / 100), gross = net + vat;
         const existing = new Set(invoices.map(i => i.invoiceNo));
-        const prefix = db.workSystem?.invoicePrefix || 'INV-ZMM';
-        let number = Number(db.nextInvoiceNo ?? 1);
+        const prefix = tenant.workSystem?.invoicePrefix || 'INV-ZMM';
+        let number = Number(tenant.nextInvoiceNo ?? 1);
         while (Number.isSafeInteger(number) && existing.has(prefix+'-'+number)) number++;
         if (!Number.isSafeInteger(number + 1) || number <= 0) return fail('راجع تسلسل أرقام الفواتير.');
         const invCode = prefix+'-'+number;
@@ -46432,6 +46634,33 @@ const ZIMAM_VOICE_OS = {
           summary:'فاتورة '+displayClient+' عن '+lines.length+' سند. الصافي '+money(net/100)+' والضريبة '+money(vat/100)+
             ' والإجمالي '+money(gross/100)+' ريال. السندات '+lines.slice(0,6).map(l=>l.ref).join('، ')+
             (lines.length>6?' وغيرها.':'.')+(trips.length<sameName.length?' خارج الفاتورة '+(sameName.length-trips.length)+' سند.':'')};
+      }
+
+      function buildFleetPosting(tenant,plan) {
+        const {entryNo,date}=plan;
+        const patch={nextEntryNo:entryNo+1};
+        const {recordType, plate, driverName, vendor, desc, liters, pricePerLiter, total, net, vat} = plan;
+        const diesel = recordType === 'diesel';
+        const title = diesel ? (plan.estimated ? 'ديزل بكمية تقديرية ' : 'تعبئة ')+liters+' لتر'+(plan.estimated ? '' : ' ديزل') : desc;
+        if (diesel) {
+          patch.dieselPayments = [{id:'DSL-'+entryNo, date, method:'شبكة', station:vendor, truckCode:plate, driverName,
+            liters, estimatedLiters:plan.estimated, pricePerLiter, amountSar:total, entryNo}, ...(tenant.dieselPayments || [])];
+          patch.journalEntries = [
+            { entryNo, date, uploadedAt: date, accountCode: '53020008', accountName: 'مصروف الديزل والوقود التشغيلي', statement: `${title} — شاحنة ${plate}`, costCenter: plate, debit: total, credit: 0, vendor, status: 'معتمد ✓' },
+            { entryNo, date, uploadedAt: date, accountCode: '11020004', accountName: 'مصرف الراجحي - حساب الأعمال الرئيسي', statement: `سداد ديزل شاحنة ${plate}`, costCenter: '0', debit: 0, credit: total, vendor, status: 'معتمد ✓' },
+            ...(tenant.journalEntries || [])
+          ];
+        } else {
+          patch.invoices = [{id:'EXP-'+entryNo, docNo:'V-'+entryNo, date, vendor, desc, truck:plate, net, vat,
+            total, payMethod:'شبكة', status:'معتمد ✓', entryNo}, ...(tenant.invoices || [])];
+          patch.journalEntries = [
+            { entryNo, date, uploadedAt: date, accountCode: '53020006', accountName: 'مصروفات الصيانة وقطع الغيار والإطارات', statement: `${desc} — شاحنة ${plate}`, costCenter: plate, debit: net, credit: 0, vendor, status: 'معتمد ✓' },
+            { entryNo, date, uploadedAt: date, accountCode: '11040004', accountName: 'ضريبة مدخلات مشتريات قابلة للاسترداد (15%)', statement: `ضريبة مدخلات ${desc}`, costCenter: '0', debit: vat, credit: 0, vendor, status: 'معتمد ✓' },
+            { entryNo, date, uploadedAt: date, accountCode: '11020004', accountName: 'مصرف الراجحي - حساب الأعمال الرئيسي', statement: `سداد ${desc} — ${vendor}`, costCenter: '0', debit: 0, credit: total, vendor, status: 'معتمد ✓' },
+            ...(tenant.journalEntries || [])
+          ];
+        }
+        return {patch,diesel,title};
       }
 
       function persistVoicePosting(patch, action, title, location) {
@@ -46447,8 +46676,17 @@ const ZIMAM_VOICE_OS = {
         return false;
       }
 
-      async function executeDheebanToolCall(toolName, rawArgs = {}) {
+      // Only commitAssistantAction can pass the private token after revalidation.
+      const confirmedAssistantAction = Symbol('confirmed');
+      async function executeDheebanToolCall(toolName, rawArgs = {}, authorization = null) {
         const args = rawArgs && typeof rawArgs === 'object' ? rawArgs : {};
+        if (z21TrialActive) return {ok:false,spokenReply:'أنه التجربة أولاً للعودة إلى سجلك.'};
+        const write = toolName === 'add_expense_or_diesel_by_voice' || toolName === 'generate_client_invoice' ||
+          toolName === 'sync_company_google_sheet_now' ||
+          (toolName === 'qoyod_accounting_hub' && ['api_pull_all_19','api_push_reverse'].includes(args.action)) ||
+          (toolName === 'modify_app_sections_or_layout' && args.action === 'delete_section');
+        if (write && authorization !== confirmedAssistantAction)
+          return {ok:false,spokenReply:'اطلب العملية من المساعد وراجعها قبل التأكيد.'};
 
         if (toolName === 'engineer_files_merge_create_edit') {
           return await executeProactiveFileEngineering(args);
@@ -46823,57 +47061,10 @@ const ZIMAM_VOICE_OS = {
           recordAwnUserShortcut('👥 السائقون والعمال', 'أبغى السائقين');
           const m = String(args.mode || 'menu').toLowerCase();
           if (args.name && String(args.name).trim()) {
-            const nm = String(args.name).trim();
-            if (/^\d+$/.test(nm) || /^\d+\s*(سائق|سائقين|سواق|عامل|عمال|موظف|شاحن|سيار|رحل|رد)/u.test(nm) || isGarbageXmlOrBinaryString(nm)) {
-              return { ok: false, blockedArbitraryBulk: true, spokenReply: 'ما أضيف أرقام عشوائية بدون أسماء أو ملفات حقيقية.' };
-            }
-            const isDrv = !['admin','employee'].includes(args.roleType);
-            const sal = Number(args.salary || 0);
-            const plt = String(args.plate || '').trim();
-            const editSnapshot = beginVoiceUndo(['trips', 'drivers', 'employees', 'trucks', 'contractRates']);
-            db.employees = db.employees || [];
-            db.drivers = db.drivers || [];
-            const normNm = normalizeArFuzzyToken(nm);
-            let empHit = db.employees.find((e) => normalizeArFuzzyToken(e.name) === normNm);
-            if (!empHit) {
-              empHit = {
-                id: 'E' + Date.now().toString(36), name: nm, jobTitle: isDrv ? 'سائق أسطول' : 'موظف إداري',
-                roleType: isDrv ? 'driver' : 'admin', nationality: 'غير سعودي', isSaudi: false,
-                saudiGosiTier: 'non_saudi_2', basicSalary: sal, baseSalary: sal, housingAllowance: 0,
-                otherAllowances: 0, serviceYears: 1, annualLeaveDays: 21, medicalCovered: true, truckCode: plt
-              };
-              db.employees.push(empHit);
-            } else {
-              if (sal > 0) { empHit.basicSalary = sal; empHit.baseSalary = sal; }
-              if (plt) empHit.truckCode = plt;
-            }
-            if (isDrv) {
-              const drvHit = db.drivers.find((d) => normalizeArFuzzyToken(d.name) === normNm);
-              if (!drvHit) {
-                db.drivers.push({ id: 'DRV-' + Date.now().toString(36), name: nm, truckCode: plt, basicSalary: sal, status: 'نشط' });
-              } else {
-                if (sal > 0) drvHit.basicSalary = sal;
-                if (plt) drvHit.truckCode = plt;
-              }
-            }
-            recordDheebanAction('add_employee', `إضافة ${nm} (${isDrv ? 'سائق' : 'موظف'})`, 'الرواتب والأسطول');
-            finishVoiceUndo(editSnapshot);
-            saveDB(); renderAll(); refreshAssistantState();
-            const addedMsg = `سجّلت ${nm} في المنشأة.. اضغط تعديل لإكمال سيارته أو راتبه.`;
-            renderDheebanStageCard(
-              `تم تسجيل: ${nm} ✓`,
-              `<div class="p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50/90 dark:bg-emerald-950/40 space-y-2.5">
-                <div class="font-extrabold text-base text-emerald-950 dark:text-emerald-200">✅ تم حفظ «${esc(nm)}» فعلياً في قاعدة بيانات المنشأة</div>
-                <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1">
-                  <button type="button" data-drilldown-type="driver" data-drilldown-key="${esc(nm)}" class="zimam-action-link-green">فتح ملف ${esc(nm)}</button>
-                  <button type="button" data-awn-voice-edit="hr" class="zimam-action-link-green">تعديل</button>
-                  <button type="button" data-awn-hr-act="open_edit_list" class="zimam-action-link-green">عرض الأسماء</button>
-                  <button type="button" data-awn-undo-edit="1" class="zimam-action-link-red">↩ تراجع</button>
-                </div>
-              </div>`,
-              `تمت إضافة ${nm}`
-            );
-            return { ok: true, addedName: nm, persisted: true, spokenReply: addedMsg };
+            if (args.salary || args.plate)
+              return {ok:false,spokenReply:'أضف الاسم أولاً، ثم راجع الراتب أو اللوحة في ملف الموظف.'};
+            const intent = {name:toolName,args:{name:String(args.name).trim(),roleType:args.roleType}};
+            return previewAssistantAction(intent,assistantActionPlan(intent));
           }
           const out = renderProactiveDriversEmployeesCard(m);
           if (m === 'export_sheet') {
@@ -47611,13 +47802,13 @@ const ZIMAM_VOICE_OS = {
           const gsUrl = String(db?.syncConfig?.googleSheetWebAppUrl || '').trim();
           const compNm = db?.profile?.name || db?.name || 'الشركة النشطة';
           if (gsUrl) {
-            try { await runLiveRecordSyncNow(false); } catch (_) {}
-            renderDheebanStageCard(
-              `مزامنة جوجل شيت — ${compNm}`,
-              `<div class="p-3 rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/35 text-sm font-bold">🔄 تم ترحيل تعديلات «${esc(compNm)}» المعزولة (${esc(db.companyCode || 'ZMM')}) إلى ملف Google Sheets الخاص بها.</div>`,
-              `☁️ تمت مزامنة ${compNm} مع جوجل شيت`
-            );
-            return { ok: true, googleSheetSynced: true, companyCode: db.companyCode, spokenReply: `تم ترحيل بيانات ${compNm} إلى جوجل شيت بنجاح.` };
+            const turn = activeTurnId;
+            const result = await runLiveRecordSyncNow(false);
+            if (result.aborted || turn !== activeTurnId) return {ok:false, aborted:true};
+            const ok = result.ok && result.direction === 'pull';
+            const spokenReply = ok ? 'تم استلام بيانات ' + compNm + ' من جوجل شيت. لم أتأكد من رفع التعديلات.' : result.message;
+            renderDheebanStageCard('مزامنة جوجل شيت — ' + compNm, '<p>' + esc(spokenReply) + '</p>', spokenReply);
+            return {ok, googleSheetSynced:ok, direction:result.direction, companyCode:db.companyCode, spokenReply};
           }
           renderDheebanStageCard(
             `ربط جوجل شيت الخاص بـ ${compNm}`,
@@ -47815,29 +48006,9 @@ const ZIMAM_VOICE_OS = {
           if (!plan.ok) return plan;
           const {entryNo, date} = plan;
           const failed = {ok:false, spokenReply:'تعذّر الحفظ على الجهاز. لم يُرحّل القيد.'};
-          const patch = {nextEntryNo:entryNo + 1};
           if (toolName === 'add_expense_or_diesel_by_voice') {
-            const {recordType, plate, driverName, vendor, desc, liters, pricePerLiter, total, net, vat} = plan;
-            const diesel = recordType === 'diesel';
-            const title = diesel ? (plan.estimated ? 'ديزل بكمية تقديرية ' : 'تعبئة ')+liters+' لتر'+(plan.estimated ? '' : ' ديزل') : desc;
-            if (diesel) {
-              patch.dieselPayments = [{id:'DSL-'+entryNo, date, method:'شبكة', station:vendor, truckCode:plate, driverName,
-                liters, estimatedLiters:plan.estimated, pricePerLiter, amountSar:total, entryNo}, ...(db.dieselPayments || [])];
-              patch.journalEntries = [
-                { entryNo, date, uploadedAt: date, accountCode: '53020008', accountName: 'مصروف الديزل والوقود التشغيلي', statement: `${title} — شاحنة ${plate}`, costCenter: plate, debit: total, credit: 0, vendor, status: 'معتمد ✓' },
-                { entryNo, date, uploadedAt: date, accountCode: '11020004', accountName: 'مصرف الراجحي - حساب الأعمال الرئيسي', statement: `سداد ديزل شاحنة ${plate}`, costCenter: '0', debit: 0, credit: total, vendor, status: 'معتمد ✓' },
-                ...(db.journalEntries || [])
-              ];
-            } else {
-              patch.invoices = [{id:'EXP-'+entryNo, docNo:'V-'+entryNo, date, vendor, desc, truck:plate, net, vat,
-                total, payMethod:'شبكة', status:'معتمد ✓', entryNo}, ...(db.invoices || [])];
-              patch.journalEntries = [
-                { entryNo, date, uploadedAt: date, accountCode: '53020006', accountName: 'مصروفات الصيانة وقطع الغيار والإطارات', statement: `${desc} — شاحنة ${plate}`, costCenter: plate, debit: net, credit: 0, vendor, status: 'معتمد ✓' },
-                { entryNo, date, uploadedAt: date, accountCode: '11040004', accountName: 'ضريبة مدخلات مشتريات قابلة للاسترداد (15%)', statement: `ضريبة مدخلات ${desc}`, costCenter: '0', debit: vat, credit: 0, vendor, status: 'معتمد ✓' },
-                { entryNo, date, uploadedAt: date, accountCode: '11020004', accountName: 'مصرف الراجحي - حساب الأعمال الرئيسي', statement: `سداد ${desc} — ${vendor}`, costCenter: '0', debit: 0, credit: total, vendor, status: 'معتمد ✓' },
-                ...(db.journalEntries || [])
-              ];
-            }
+            const {patch,diesel,title}=buildFleetPosting(db,plan);
+            const {plate,total,liters}=plan;
             if (!persistVoicePosting(patch, diesel ? 'diesel_entry' : 'expense_entry', plan.summary, 'قيد #'+entryNo)) return failed;
             highlightDheebanAppIcon('fleet');
             renderAll();
@@ -47850,6 +48021,7 @@ const ZIMAM_VOICE_OS = {
             return {ok:true, entryNo, totalSar:total, totalAmount:total, liters, spokenReply:'تم تسجيل '+title+' على '+plate+' بمبلغ '+money(total)+' ريال.'};
           }
 
+          const patch = {nextEntryNo:entryNo + 1};
           const {lines, invCode, displayClient, sumNet, sumVat, sumGross, sumTons, sumComm} = plan;
           const byId = new Map(lines.map(l => [l.id,l]));
           const matchedTrips = [];
@@ -50374,7 +50546,7 @@ const ZIMAM_VOICE_OS = {
           .replace(/[\u0640\u064B-\u065F\u0670\u200b-\u200f\u061c]/g, '')
           .replace(/[۰-۹]/g, c => String(c.charCodeAt(0) - 0x6f0))
           .replace(/\s+/g,' ').trim().replace(/[!.،]+$/, '')
-          .replace(/^(?:يا )?(?:المساعد|زمام|ذيبان)[،,: ]+/, '')
+          .replace(/^(?:يا )?(?:المساعد|زمام)[،,: ]+/, '')
           .replace(/^(?:لو سمحت|من فضلك)[،, ]+/, '').replace(/[،, ]+(?:لو سمحت|من فضلك)$/,'')
           .replace(/^(?:ودي|أبي|ابي|أبغى|ابغى) (?:أفتح|افتح|تفتح) /,'افتح ')
           .replace(/^(?:إفتح|أفتح) /,'افتح ')
@@ -50430,6 +50602,11 @@ const ZIMAM_VOICE_OS = {
         if (op === 'delete') {
           if (found.length !== 1) return fail('لم أجد سجلاً واحداً مطابقاً. راجع الاسم أو اللوحة كاملة.');
           const row = found[0];
+          if (args.rosterEmployeeId !== undefined) {
+            const sameId = item => String(item.id ?? '').trim() === args.rosterEmployeeId;
+            if (entity !== 'employee' || !args.rosterEmployeeId || !sameId(row) || rows.filter(sameId).length !== 1)
+              return fail('راجع رقم الموظف. يجب أن يرتبط برقم فريد.');
+          }
           return {ok:true,action,keys:[table],row,
             summary:'حذف ' + label + ' «' + (truck ? plate(row) : row.name) + '» من سجله فقط',
             mutate() {
@@ -50494,22 +50671,24 @@ const ZIMAM_VOICE_OS = {
         pendingAssistantAction = pending;
         el.querySelectorAll('button').forEach(button => button.onclick = () => {
           if (pendingAssistantAction === pending && el.isConnected && !dheebanIsListening)
-            processDheebanUserCommand(button.textContent,null,false);
+            processDheebanUserCommand(button.textContent,null,false,'button');
         });
         return {ok:true,pendingAction:true,spokenReply};
       }
 
       async function commitAssistantAction(pending) {
         const expired = {ok:false,spokenReply:'انتهت المراجعة أو تغيرت البيانات. لم أنفّذ شيئاً. أعد الطلب.'};
-        if (!pending || !pending.el.isConnected || !pending.el.getClientRects().length ||
+        if (!pending || pending.el !== document.getElementById('voice-action-review') ||
+            !pending.el.isConnected || !pending.el.getClientRects().length || dheebanIsListening ||
+            pending.el.closest('[hidden],[aria-hidden="true"],[inert]') || getComputedStyle(pending.el).visibility !== 'visible' ||
             document.hidden || !voiceEditAllowed(pending.scope) ||
-            pending.updatedAt !== saasStore.updatedAt || Date.now()-pending.scope.startedAt >= 180000 ||
+            pending.updatedAt !== saasStore.updatedAt || Date.now()<pending.scope.startedAt || Date.now()-pending.scope.startedAt >= 180000 ||
             document.getElementById('dheeban-text-in')?.value.trim()) return expired;
         const plan = assistantActionPlan(pending.intent);
         if (!plan?.ok || JSON.stringify(plan) !== pending.stamp) return expired;
         clearDheebanResultStage();
         if (!plan.mutate) {
-          const out = await executeDheebanToolCall(pending.intent.name,pending.intent.args);
+          const out = await executeDheebanToolCall(pending.intent.name,pending.intent.args,confirmedAssistantAction);
           if (out?.ok && (out.entryNo || out.invoiceNo)) lastVoiceEditUndoSnapshot = null;
           return out;
         }
@@ -50535,15 +50714,15 @@ const ZIMAM_VOICE_OS = {
         } catch (_) {}
         if (turn !== activeTurnId || scope.auth !== authSession || scope.tenant !== db || scope.tenantId !== db.id ||
             scope.tenantId !== saasStore.activeTenantId || scope.day !== zimamRiyadhDay() ||
-            z21ExternalChange || document.hidden || z21Session?.sample) return {aborted:true};
+            z21ExternalChange || document.hidden || z21TrialActive) return {aborted:true};
         const text = String(out?.text || '').trim();
         if (!out?.ok || !text || text.length > 600 || /[\r\n]/.test(text) || out.functionCalls?.length ||
             out.modelContent?.parts?.some(p=>p.functionCall))
           return {ok:false,spokenReply:'لم أسمع أمراً واضحاً. أعد النطق أو اكتب طلبك.'};
-        return processDheebanUserCommand(text,null,true);
+        return processDheebanUserCommand(text,null,true,'transcript');
       }
 
-      async function processDheebanUserCommand(userText, audioInput = null, fromVoice = false) {
+      async function processDheebanUserCommand(userText, audioInput = null, fromVoice = false, source = fromVoice ? 'browser' : 'text') {
         let cleanTxt = String(userText || '').trim();
         const hasAudioIn = Boolean(audioInput && audioInput.audioBase64);
         if (!cleanTxt && !hasAudioIn) return null;
@@ -50555,7 +50734,7 @@ const ZIMAM_VOICE_OS = {
         setAwnSpotlightActive(true);
         setWorkspaceControlState('dock');
         bargeInStopDheebanAudio();
-        const review = hasAudioIn && !z21Session?.sample ? null : z21Route(cleanTxt, hasAudioIn, fromVoice);
+        const review = hasAudioIn && !z21TrialActive ? null : z21Route(cleanTxt, hasAudioIn, fromVoice, source);
         if (review) {
           if (typeof pendingAssistantAction !== 'undefined') {
             pendingAssistantAction = pendingVoiceEditProposal = awnVoiceEditContext = null;
@@ -50594,38 +50773,39 @@ const ZIMAM_VOICE_OS = {
 
         const q = z21Command(cleanTxt);
         const pending = pendingAssistantAction;
+        const kind = pendingVoiceEditProposal ? 'edit' : pending ? 'execute' : null;
+        const {action, mute, cancel, compound} = z21Decision(userText,source,kind);
+        if (action === 'repeat') return refuse(kind==='edit'
+          ? 'لم أنفّذ. قل «أكّد التعديل» أو «إلغاء».'
+          : 'لم أنفّذ. قل «أكّد التنفيذ» أو «إلغاء».');
         pendingAssistantAction = null;
-        const editConfirm = /^(?:اكد|تاكيد|اعتمد) التعديل$/.test(q);
-        if (!editConfirm && pendingVoiceEditProposal) clearDheebanResultStage();
-        const cancel = /^(?:الغاء|الغ|الغي|توقف|وقف|خلاص|لا)(?: (?:الامر|العمليه|التنفيذ|التعديل|الطلب|الحذف|كل شيء))?$/.test(q);
-        const mute = /^(?:لا (?:تشغل|ترجع|تفتح) (?:الصوت|صوتك)|لا تتكلم|ما (?:ابي|ابغي) (?:صوت|صوتك))$/.test(q);
-        const negative = /(?:^|[ ،,])(?:لا|ولا|لاتحذف|لاتعدل|لاتسجل|لازم ما|ما (?:ابي\S*|ابغي\S*|ودي|تسجل|تحذف|تعدل)|بدون (?:حذف|تعديل|تسجيل|تنفيذ)|مو الحين|تراجعت|الغيت)(?: |[،,.؟?!]|$)/.test(q);
-        const compound = /(?:^|[ ،,])(?:ثم |وبعدين |بعدها |و ?)(?:احذف|امسح|اضف|سجل|عدل|اعتمد|ارسل|اصدر|افتح|اكد|صفر|زامن|غير|الغ)(?: |$)/.test(q);
-        if (cancel || (!mute && negative) || compound) {
+        if (action !== 'edit' && pendingVoiceEditProposal) clearDheebanResultStage();
+        if (action === 'refuse' || action === 'leave') {
+          if (kind) clearDheebanResultStage();
+          awnVoiceEditContext = null;
+          return refuse('لم أنفّذ. يلزم طلب جديد وتأكيد صريح يطابق المراجعة المعروضة، من الزر أو الكتابة أو تعرّف المتصفح.');
+        }
+        if (action === 'cancel') {
           awnVoiceEditContext = null;
           pendingAmbiguousFileInstruction = pendingDirectPlacementIntent = null;
           if (lastUniversalFileAnalysisBatch) lastUniversalFileAnalysisBatch.awaitingUserProposalChoice = false;
           clearDheebanResultStage();
           return finish({ok:cancel,cancelled:true,spokenReply:compound?'سمعت أكثر من طلب. قل أمراً واحداً في كل مرة.':'تم الإلغاء. لم أنفّذ أي إجراء.'});
         }
-        if (editConfirm) {
+        if (action === 'edit') {
           if (pending) clearDheebanResultStage();
           if (!pendingVoiceEditProposal || document.hidden || !document.querySelector('[data-awn-confirm-edit]')?.getClientRects().length)
             return refuse('لا يوجد تعديل معروض للتأكيد. أعد طلب التعديل.');
           return applyConfirmedVoiceEdit();
         }
-        if (/^(?:تراجع عن (?:اخر )?(?:التعديل|تعديل)|ارجع التعديل)$/.test(q)) {
+        if (action === 'undo') {
           awnVoiceEditContext = null;
           return undoLastVoiceEdit();
         }
-        if (/^(?:اكد|تاكيد|اعتمد) التنفيذ$/.test(q)) {
+        if (action === 'execute') {
           const out = await commitAssistantAction(pending);
           if (!out.ok) clearDheebanResultStage();
           return finish(out);
-        }
-        if (pending && /^(نعم|موافق|اعتمد|نفذ|تمام|ايه|احفظ)$/.test(q)) {
-          pendingAssistantAction = pending;
-          return refuse('لم أنفّذ. قل «أكّد التنفيذ» بعد مراجعة التفاصيل أو «إلغاء».');
         }
         if (pending) clearDheebanResultStage();
 
@@ -50666,7 +50846,7 @@ const ZIMAM_VOICE_OS = {
         if (cleanTxt && (awnVoiceEditContext || isDirectVoiceEditCommand(cleanTxt))) {
           clearDheebanResultStage();
           const prop = prepareVoiceEditProposal(cleanTxt, awnVoiceEditContext?.topic || (/(راتب)/.test(cleanTxt) ? 'hr' : 'trips'));
-          if (prop && prop.applyFn) {
+          if (directEditProposals.has(prop)) {
             inspectAndShowHonestSearchBar(cleanTxt, 'done');
             return await presentVoiceEditProposalCard(prop);
           }
@@ -51118,7 +51298,7 @@ const ZIMAM_VOICE_OS = {
       // Fallback requires its own consent and a connected service. Never upload local reviews.
       async function startMediaRecorderWithAutoVad(capture = beginMicCapture()) {
         if (!micIsCurrent(capture)) return false;
-        if (z21Session || !isDheebanGeminiConnected() || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+        if (z21Session || z21TrialActive || !isDheebanGeminiConnected() || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
           return micUseText(capture, 'تعذّر التعرّف الصوتي. اكتب أمرك هنا، لم يُسجّل صوت.');
         }
         if (!window.confirm('تعذّر تعرّف المتصفح. هل تسمح بتسجيل الصوت ومعالجته عبر خدمة الذكاء المتصلة؟ لا تسجّل أي تفاصيل حساسة.')) {
@@ -51523,7 +51703,7 @@ const ZIMAM_VOICE_OS = {
         const chip = e.target.closest('[data-priority-cmd]');
         if (!chip) return;
         const cmd = chip.getAttribute('data-priority-cmd') || '';
-        if (cmd) processDheebanUserCommand(cmd, null, false);
+        if (cmd) processDheebanUserCommand(cmd, null, false, 'shortcut');
       });
 
       document.getElementById('dheeban-live-shell')?.addEventListener('click', (e) => {
@@ -51642,17 +51822,19 @@ const ZIMAM_VOICE_OS = {
         }
         const confirmEditBtn = e.target.closest('[data-awn-confirm-edit]');
         if (confirmEditBtn) {
-          applyConfirmedVoiceEdit();
+          if (z21Decision('أكد التعديل','button',pendingVoiceEditProposal?'edit':null).action==='edit')
+            applyConfirmedVoiceEdit(confirmEditBtn);
           return;
         }
         const undoEditBtn = e.target.closest('[data-awn-undo-edit]');
         if (undoEditBtn) {
-          undoLastVoiceEdit();
+          const kind = pendingVoiceEditProposal ? 'edit' : pendingAssistantAction ? 'execute' : null;
+          if (z21Decision('تراجع عن التعديل','button',kind).action==='undo') undoLastVoiceEdit(undoEditBtn);
           return;
         }
         const quickCmdBtn = e.target.closest('[data-awn-quick-cmd]');
         if (quickCmdBtn) {
-          processDheebanUserCommand(quickCmdBtn.dataset.awnQuickCmd, null, false);
+          processDheebanUserCommand(quickCmdBtn.dataset.awnQuickCmd, null, false, 'shortcut');
           return;
         }
         const openSecBtn = e.target.closest('[data-awn-open-sec]');
@@ -51673,17 +51855,8 @@ const ZIMAM_VOICE_OS = {
             const plt = String(document.getElementById('awn-quick-emp-plate')?.value || '').trim();
             if (!nm) { toast('اكتب الاسم أولاً'); return; }
             executeDheebanToolCall('manage_drivers_and_employees_hub', { mode: 'edit_list', name: nm, roleType: rl, salary: sal, plate: plt })
-              .then((r) => { updateDheebanCaption(null, r.spokenReply); toast(`✅ تمت إضافة ${nm}`); });
+              .then(r => { updateDheebanCaption(null, r.spokenReply); toast(r.spokenReply); });
           }
-          return;
-        }
-        const delEmpBtn = e.target.closest('[data-awn-del-emp]');
-        if (delEmpBtn) {
-          const eid = delEmpBtn.dataset.awnDelEmp;
-          db.employees = (db.employees || []).filter((x) => x.id !== eid);
-          saveDB(); renderAll(); refreshAssistantState();
-          renderProactiveDriversEmployeesCard('edit_list');
-          toast('🗑️ تم الحذف');
           return;
         }
         const dlBtn = e.target.closest('[data-dheeban-dl-sheet]');
@@ -51795,7 +51968,10 @@ const ZIMAM_VOICE_OS = {
         const delSecBtn = e.target.closest('[data-dheeban-del-sec]');
         if (delSecBtn) {
           const found = (db.customPageSections || []).find((s) => s.id === delSecBtn.dataset.dheebanDelSec);
-          if (found) executeDheebanToolCall('modify_app_sections_or_layout', { action: 'delete_section', sectionName: found.name });
+          if (found) {
+            const intent={name:'modify_app_sections_or_layout',args:{action:'delete_section',sectionName:found.name}};
+            previewAssistantAction(intent,assistantActionPlan(intent));
+          }
           return;
         }
         const modBtn = e.target.closest('[data-dheeban-mod]');
@@ -52027,7 +52203,8 @@ const ZIMAM_VOICE_OS = {
         smartFuzzyResolveEntity,
         renderInteractiveDrilldown,
         executeDheebanToolCall,
-        processDheebanUserCommand,
+        // Programmatic calls can request review. Only original UI events may approve.
+        processDheebanUserCommand: (text,audio,spoken) => processDheebanUserCommand(text,audio,spoken,'external'),
         resolveLocalDheebanIntent,
         answerInstantExpectedQuestion,
         detectArbitraryBulkMutationRequest,
@@ -52077,8 +52254,8 @@ const ZIMAM_VOICE_OS = {
         startDirectVoiceEditMode,
         prepareVoiceEditProposal,
         presentVoiceEditProposalCard,
-        applyConfirmedVoiceEdit,
-        undoLastVoiceEdit,
+        applyConfirmedVoiceEdit: () => voiceEditNotice('اعتمد من بطاقة التعديل المعروضة.'),
+        undoLastVoiceEdit: () => voiceEditNotice('اطلب التراجع من المساعد أو من زر التراجع.'),
         buildOfficialPdfReportSpec,
         buildAndPrintOfficialPdf,
         printCleanOfficialReport,
@@ -52349,16 +52526,64 @@ const ZIMAM_VOICE_OS = {
         return {trips:[trip(1841,30,55),trip(1842,32,55),{...trip(1843,28,55),isDraft:true,delivered:false}],
           clientInvoices:[{date:day,clientName,invoiceNo:'DEMO-01',totalWithVat:5704}],clientPayments:[{date:day,clientName,amountSar:1000}],
           dieselPayments:[{date:day,amountSar:230.91,pricePerLiter:1.79}],
-          employees:[{name:'سالم',baseSalary:3500},{name:'راشد',baseSalary:3800,tripBonus:90}],
-          drivers:[{name:'سالم'},{name:'راشد'}],
+          trucks:[{id:'demo-truck',plateNo:'1234',driverName:'سالم'}],workSystem:{dieselPrice:1.79},
+          employees:[{id:'e1',driverId:'d1',name:'سالم',baseSalary:3500},{id:'e2',driverId:'d2',name:'راشد',baseSalary:3800,tripBonus:90}],
+          drivers:[{id:'d1',name:'سالم',basicSalary:3500},{id:'d2',name:'راشد',basicSalary:3800}],
           journalEntries:[entry('11030155',5704,0),entry('601010002',0,4960),entry('23050002',0,744),
           entry('11010001',1000,0),entry('11030155',0,1000),entry('53020008',230.91,0),entry('603010002',45,0),entry('11010001',0,275.91)]};
+      }
+      function z21Amount(s,places=2){
+        if(!s)return NaN;
+        if(/[0-9]/.test(s)){
+          if(!/^(?:\d+|[1-9]\d{0,2}(?:٬\d{3})+)(?:[.٫]\d+)?$/.test(s)||
+              (s.split(/[.٫]/)[1]||'').length>places)return NaN;
+          return Number(s.replace(/٬/g,'').replace('٫','.'));
+        }
+        const small=new Map(),hundreds=new Map();
+        ['واحد واحده','اثنين اثنان اثنتين','ثلاث ثلاثه','اربع اربعه','خمس خمسه','ست سته','سبع سبعه','ثمان ثماني ثمانيه','تسع تسعه','عشر عشره']
+          .forEach((names,i)=>names.split(' ').forEach(w=>{
+            small.set(w,i+1);
+            if(i>1&&i<9){
+              for(const ending of ['عشر','عشره'])small.set(w+' '+ending,i+11);
+              for(const end of ['مئه','مائه','ميه']){
+                hundreds.set(w+end,(i+1)*100);
+                hundreds.set(w+' '+end,(i+1)*100);
+              }
+            }
+          }));
+        for(const word of ['مئه','مائه','ميه'])hundreds.set(word,100);
+        for(const word of ['مئتين','مائتين','ميتين','مئتان','مائتان'])hundreds.set(word,200);
+        for(const word of ['احد عشر','احدعشر','احدعش','حدعش'])small.set(word,11);
+        for(const word of ['اثنا عشر','اثني عشر','اثنعش','اثناشر'])small.set(word,12);
+        ['عشر','ثلاث','اربع','خمس','ست','سبع','ثمان','تسع'].forEach((stem,i)=>{
+          for(const end of ['ين','ون'])small.set(stem+end,(i+2)*10);
+        });
+        const group=parts=>{
+          const h=hundreds.get(parts[0])||0;
+          if(h)parts=parts.slice(1);
+          if(!parts.length)return h;
+          const units=small.get(parts[0]),tens=small.get(parts[1]);
+          if(parts.length===1)return h+units;
+          if(parts.length===2&&units<=9&&tens>=20)return h+tens+units;
+          return NaN;
+        };
+        const parts=s.replace(/ و /g,' و').split(/ و(?!احد)/);
+        const k=parts.findIndex(p=>/(?:^| )(?:الف|الفين|الفان|الاف)$/.test(p));
+        if(k<0)return group(parts);
+        const word=parts[k];
+        let thousands=word==='الف'?1:/^(الفين|الفان)$/.test(word)?2:NaN;
+        if(k||word.includes(' ')){
+          const n=group([...parts.slice(0,k),word.replace(/ (?:الف|الاف)$/,'')]);
+          const valid=n>=3&&n<=10&&word.endsWith(' الاف')||n>10&&word.endsWith(' الف');
+          thousands=valid?n:NaN;
+        }
+        return thousands*1000+group(parts.slice(k+1));
       }
       function z21DeskQuery(t,raw,day){
         const norm=x=>String(x??'').normalize('NFKC').replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').replace(/[؟!،.]+$/,'').trim().toLowerCase();
         const cash=x=>{if(!Number.isFinite(Number(x)))throw Error('راجع قيمة غير رقمية في السجل.');return Number(x).toLocaleString('en-US',{maximumFractionDigits:2})+' ر.س';};
         const ref=x=>norm(x).replace(/دبليو\s*بي/g,'wb').replace(/[^\p{L}\p{N}]/gu,'');
-        const q=norm(raw).replace(/^(?:يا )?(?:ذيبان|زمام|المساعد)[،,: ]+/,''), trips=t.trips||[];
+        const q=norm(raw).replace(/^(?:يا )?(?:زمام|المساعد)[،,: ]+/,''), trips=t.trips||[];
         const answer=(title,items,tip,station=null,draft=null)=>({title,items,tip,station,draft});
         if(/^(?:ملخص اليوم|ملخص التشغيل|وش عندي اليوم|اقفال اليوم|تقرير اليوم|الرحلات)$/.test(q)){
           const items=zimamDailyTrips(t,day);
@@ -52404,51 +52629,6 @@ const ZIMAM_VOICE_OS = {
         const pv=q.match(/^(?:جهز|سجل|حضر) (?:لي )?سلفه (.+)$/);
         if(pv){
           if(t.dailyJournals?.[day]?.closed)throw Error('اليوم مقفل. لا يمكن تجهيز سلفة.');
-          // Only accept a complete amount. No fuzzy match, partial number or range.
-          const numeric=s=>/^(?:\d+|[1-9]\d{0,2}(?:٬\d{3})+)(?:[.٫]\d{1,2})?$/.test(s)
-            ?Number(s.replace(/٬/g,'').replace('٫','.')):NaN;
-          const small=new Map(),hundreds=new Map();
-          ['واحد واحده','اثنين اثنان اثنتين','ثلاث ثلاثه','اربع اربعه','خمس خمسه','ست سته','سبع سبعه','ثمان ثماني ثمانيه','تسع تسعه','عشر عشره']
-            .forEach((names,i)=>names.split(' ').forEach(w=>{
-              small.set(w,i+1);
-              if(i>1&&i<9){
-                for(const ending of ['عشر','عشره'])small.set(w+' '+ending,i+11);
-                for(const end of ['مئه','مائه','ميه']){
-                  hundreds.set(w+end,(i+1)*100);
-                  hundreds.set(w+' '+end,(i+1)*100);
-                }
-              }
-            }));
-          for(const word of ['مئه','مائه','ميه'])hundreds.set(word,100);
-          for(const word of ['مئتين','مائتين','ميتين','مئتان','مائتان'])hundreds.set(word,200);
-          for(const word of ['احد عشر','احدعشر','احدعش','حدعش'])small.set(word,11);
-          for(const word of ['اثنا عشر','اثني عشر','اثنعش','اثناشر'])small.set(word,12);
-          ['عشر','ثلاث','اربع','خمس','ست','سبع','ثمان','تسع'].forEach((stem,i)=>{
-            for(const end of ['ين','ون'])small.set(stem+end,(i+2)*10);
-          });
-          const group=parts=>{
-            const h=hundreds.get(parts[0])||0;
-            if(h)parts=parts.slice(1);
-            if(!parts.length)return h;
-            const units=small.get(parts[0]),tens=small.get(parts[1]);
-            if(parts.length===1)return h+units;
-            if(parts.length===2&&units<=9&&tens>=20)return h+tens+units;
-            return NaN;
-          };
-          const amountOf=s=>{
-            if(/[0-9]/.test(s))return numeric(s);
-            const parts=s.replace(/ و /g,' و').split(/ و(?!احد)/);
-            const k=parts.findIndex(p=>/(?:^| )(?:الف|الفين|الفان|الاف)$/.test(p));
-            if(k<0)return group(parts);
-            const word=parts[k];
-            let thousands=word==='الف'?1:/^(الفين|الفان)$/.test(word)?2:NaN;
-            if(k||word.includes(' ')){
-              const n=group([...parts.slice(0,k),word.replace(/ (?:الف|الاف)$/,'')]);
-              const valid=n>=3&&n<=10&&word.endsWith(' الاف')||n>10&&word.endsWith(' الف');
-              thousands=valid?n:NaN;
-            }
-            return thousands*1000+group(parts.slice(k+1));
-          };
           const text=pv[1].replace(/ (?:ريال|ريالات)(?: سعودي)?$/,'');
           const matches=[];
           // Match the exact driver, including potential ambiguity around the prefix ل.
@@ -52458,22 +52638,24 @@ const ZIMAM_VOICE_OS = {
             for(const prefix of ['للسائق ','للموظف ','ل','']){
               const start=prefix+key+' ';
               if(!text.startsWith(start))continue;
-              const amount=amountOf(text.slice(start.length).replace(/^(?:بمبلغ |ب ?)/,''));
+              const amount=z21Amount(text.slice(start.length).replace(/^(?:بمبلغ |ب ?)/,''));
               if(amount>0&&amount<=100000)matches.push({driver,key,amount});
             }
           }
           if(matches.length!==1)throw Error('يلزم اسم سائق واحد مطابق ومبلغ واضح وموجب حتى ١٠٠ ألف ريال.');
           const {driver,key,amount}=matches[0],name=driver.name;
           if(driver.active===false||driver.isActive===false||/^(?:غير نشط|موقوف|متوقف|محذوف|inactive|suspended)$/.test(norm(driver.status)))throw Error('السائق غير نشط. راجع سجل السائقين.');
-          if((t.driverAdvances||[]).some(x=>norm(x.driverName)===key&&numeric(norm(x.amount))===amount&&zimamRiyadhDay(x.date||'')===day))throw Error('سلفة مماثلة اليوم. راجع سجل السلف قبل التكرار.');
+          if((t.driverAdvances||[]).some(x=>norm(x.driverName)===key&&z21Amount(norm(x.amount))===amount&&zimamRiyadhDay(x.date||'')===day))throw Error('سلفة مماثلة اليوم. راجع سجل السلف قبل التكرار.');
           return answer('مراجعة · لم يُصرف شيء',[['السائق',name],['المبلغ',cash(amount)],['مدين','سلف السائقين'],['دائن','الصندوق']],'قل «انقلها للنموذج» لتعبئة بيانات السلفة أو «ألغ السلفة» للإلغاء. الصرف من النموذج الأصلي فقط.','board',{name,amount,day,driverId:driver.id??null});
         }
         throw Error('جرّب: ملخص اليوم، كم الربح، افتح السند ١٨٤١، كشف حساب ثم الاسم، أو جهز سلفة لسالم ٣٠٠ ريال.');
       }
       // One assistant uses the original mic, text input and native result stage.
-      var z21Session=null,z21ExternalChange=false;
+      var z21Session=null,z21ExternalChange=false,z21TrialActive=false;
       function z21Allowed(scope){
         return !!(scope&&!z21ExternalChange&&scope.auth===authSession&&scope.tenant===db&&scope.tenantId===db?.id&&scope.day===zimamRiyadhDay()&&
+          (!Object.hasOwn(scope,'actor')||scope.actor===authSession?.userName)&&
+          (!Object.hasOwn(scope,'role')||scope.role===authSession?.role)&&
           z21DeskAccess(authSession,db,saasStore.activeTenantId));
       }
       function z21Release(){
@@ -52488,6 +52670,10 @@ const ZIMAM_VOICE_OS = {
         if(scope!==z21Session||!z21Allowed(scope)||!scope.item||!scope.links?.isConnected||
             scope.links!==document.getElementById('z21links'))return false;
         try{
+          if(scope.sample){
+            if(scope.sampleStamp!==JSON.stringify(scope.sample))return false;
+            if(scope.item.trial)return true;
+          }
           const fresh=z21DeskQuery(scope.sample||db,scope.request,scope.day);
           return JSON.stringify(fresh)===JSON.stringify(scope.item);
         }catch(_){return false}
@@ -52529,7 +52715,7 @@ const ZIMAM_VOICE_OS = {
               return;
             }
             synth.cancel();
-            const hint=item.draft&&!scope.sample?'قل انقلها للنموذج، أو ألغ السلفة.':!item.items.length?item.tip:'';
+            const hint=item.trial?item.tip:item.draft&&!scope.sample?'قل انقلها للنموذج، أو ألغ السلفة.':!item.items.length?item.tip:'';
             const msg=[scope.sample?'مثال فقط':'مراجعة محلية',item.title,...item.items.map(x=>x.join(' ')),hint].filter(Boolean).join('. ').replace(/ر\.س/g,'ريال');
             const u=new window.SpeechSynthesisUtterance(msg);u.lang=voice.lang;u.voice=voice;
             u.onerror=e=>{
@@ -52564,16 +52750,150 @@ const ZIMAM_VOICE_OS = {
       function z21Command(raw){
         return String(raw||'').normalize('NFKC').replace(/[\u064B-\u065F\u0640]/g,'').replace(/[أإآٱ]/g,'ا')
           .replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ').trim().replace(/[؟!،.]+$/,'')
-          .replace(/^(?:يا )?(?:ذيبان|زمام|المساعد)(?:[،,: ]+|$)/,'').trim();
+          .replace(/^(?:يا )?(?:زمام|المساعد)(?:[،,: ]+|$)/,'').trim();
       }
-      function z21Route(raw,hasAudio,fromVoice){
+      // The interpreter can return a request for one missing field or intent data.
+      // No account, tool name or function can be supplied by the transcript.
+      function z21TrialIntent(q,previous){
+        const text=q.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15));
+        const number=(s,places)=>{
+          const punctuation=s.match(/^(.+) فاصله (.+)$/);
+          if(!punctuation)return z21Amount(s,places);
+          const n=z21Amount(punctuation[1],0),fraction=z21Amount(punctuation[2],0);
+          if(!Number.isSafeInteger(n)||!Number.isSafeInteger(fraction)||fraction<1||fraction>9)return NaN;
+          return n+fraction/10;
+        };
+        const salary=text.match(/^(?:عدل|غير|خل|خلي) راتب (?:الموظف )?([\p{L}]+) (?:الي |ب)?(.+?)(?: ريال)?$/u);
+        if(salary)return {type:'salary',name:salary[1],amount:number(salary[2],2)};
+        const fuel=text.match(/^(?:سجل|عبينا|تعبئه) (?:لي )?(?:ال)?ديزل (.+?) لتر(?:ا)?(?: (?:للشاحنه|للسياره|لوحه) (?:رقم )?(\d+))?$/);
+        if(fuel)return {type:'diesel',liters:number(fuel[1],3),plate:fuel[2]||''};
+        const expense=text.match(/^سجل (?:مصروف )?صيانه (?:بمبلغ )?(.+?) ريال (?:للشاحنه|للسياره|لوحه) (?:رقم )?(\d+)$/);
+        if(expense)return {type:'expense',amount:number(expense[1],2),plate:expense[2]};
+        if(previous?.type==='diesel'){
+          const plate=text.match(/^(?:(?:للشاحنه|الشاحنه|لوحه|اللوحه) (?:رقم )?)?(\d+)$/);
+          if(plate&&!previous.plate)return {...previous,plate:plate[1]};
+          const change=text.match(/^(?:عدل|غير|خل) الكميه (?:الي )?(.+?) لتر$/);
+          if(change)return {...previous,liters:number(change[1],3)};
+        }
+        return null;
+      }
+
+      function z21TrialPlan(sample,intent){
+        const {type,name,amount,plate,liters}=intent;
+        if(type==='salary'){
+          const people=sample.employees.filter(e=>z21Command(e.name)===name);
+          const emp=people[0],drivers=sample.drivers.filter(d=>d.id===emp?.driverId);
+          if(people.length!==1||drivers.length!==1||drivers[0].name!==emp.name||!emp.id||
+              sample.employees.filter(e=>e.id===emp.id).length!==1)
+            throw Error('اذكر اسم موظف واحد من التجربة، سالم أو راشد.');
+          if(!Number.isSafeInteger(postingUnits(amount,2))||!(amount>0&&amount<=100000)||emp.baseSalary===amount)
+            throw Error('راجع الراتب. يلزم مبلغ جديد موجب حتى ١٠٠ ألف ريال وبدقة الهللة.');
+          return {kind:'edit',id:emp.id,driverId:emp.driverId,name:emp.name,before:emp.baseSalary,after:amount};
+        }
+        if(!['diesel','expense'].includes(type))throw Error('الأمر غير متاح في التجربة.');
+        if(type==='diesel'&&(!(liters>0)||!Number.isSafeInteger(postingUnits(liters,3))))
+          throw Error('اذكر كمية موجبة واحدة حتى ثلاثة منازل عشرية.');
+        if(!plate)return {kind:'plate'};
+        const args=type==='diesel'?{recordType:type,plate,liters}:{recordType:type,plate,amountSar:amount};
+        const posting=planVoicePosting('add_expense_or_diesel_by_voice',args,sample);
+        if(!posting.ok)throw Error(posting.spokenReply);
+        return {kind:'execute',posting};
+      }
+
+      function z21TrialRows(plan){
+        const sar=n=>n.toFixed(2)+' ريال';
+        if(plan.kind==='edit')return [['الموظف',plan.name],['الراتب السابق',sar(plan.before)],['الراتب الجديد',sar(plan.after)]];
+        const p=plan.posting;
+        const detail=p.recordType==='diesel'?[['الكمية',p.liters+' لتر'],['سعر اللتر',p.pricePerLiter+' ريال']]:
+          [['الصافي',sar(p.net)],['الضريبة',sar(p.vat)]];
+        return [['الشاحنة',p.plate],...detail,['المبلغ',sar(p.total)]];
+      }
+
+      // Only the isolated sample is transformed. Never substitute it for the current tenant.
+      function z21ApplyTrial(sample,plan){
+        if(plan.kind==='edit'){
+          const change=(row,id)=>row.id===id?{...row,basicSalary:plan.after,baseSalary:plan.after}:row;
+          return {...sample,employees:sample.employees.map(e=>change(e,plan.id)),drivers:sample.drivers.map(d=>change(d,plan.driverId))};
+        }
+        if(plan.kind!=='execute')throw Error('لم تكتمل المراجعة.');
+        const {patch}=buildFleetPosting(sample,plan.posting);
+        return {...sample,...patch};
+      }
+
+      function z21TrialTurn(scope,prior,raw,q,decision,visible){
+        const {sample}=scope,previous=prior?.pending;
+        const card=(title,items=[],tip='')=>({trial:true,title,items,tip});
+        const started=Date.now(),recent=t=>started>=t&&started-t<180000;
+        const stamp=JSON.stringify(sample);
+        const current=visible&&previous&&recent(previous.started)&&previous.stamp===stamp;
+        const rejected=()=>card('لم أنفّذ. أعد طلباً واحداً ثم أكّده من بطاقة المراجعة.');
+        if(decision.action==='cancel')return card('أُلغيت المراجعة. ما زلت داخل التجربة.');
+        if(decision.action==='refuse'||/[؟?？\r\n]/.test(raw))return rejected();
+        if(decision.action==='undo'){
+          const u=scope.undo;
+          scope.undo=null;
+          if(!visible||!u||stamp!==u.stamp||!recent(u.started))return rejected();
+          scope.sample=z21ApplyTrial(sample,{...u.plan,after:u.plan.before});
+          return card('تراجعت عن تعديل الراتب في التجربة فقط',[['راتب '+u.plan.name,u.plan.before.toFixed(2)+' ريال']]);
+        }
+        if(['execute','edit'].includes(decision.action)){
+          if(!current||decision.action!==previous.plan.kind)return rejected();
+          const plan=z21TrialPlan(sample,previous.intent);
+          if(JSON.stringify(plan)!==JSON.stringify(previous.plan))return rejected();
+          scope.sample=z21ApplyTrial(sample,plan);
+          scope.undo=plan.kind==='edit'?{plan,started,stamp:JSON.stringify(scope.sample)}:null;
+          if(scope.undo)return card('تغيّر الراتب في التجربة فقط',[['راتب '+plan.name,plan.after.toFixed(2)+' ريال']],'قل «تراجع عن التعديل» لاستعادة الراتب السابق.');
+          const count=plan.posting.recordType==='diesel'?['تعبئات الديزل',scope.sample.dieselPayments.length]:['مصروفات الصيانة',scope.sample.invoices.length];
+          return card('أضيفت الحركة الوهمية مرة واحدة',z21TrialRows(plan).concat([count]),'لم تُرسل دفعة أو تُحفظ حركة في سجلك.');
+        }
+        if(decision.action==='repeat'){
+          if(!current)return rejected();
+          scope.pending=previous;
+          return {...prior.item,title:'لم أنفّذ. راجع التفاصيل وأكّد بالعبارة المحددة.'};
+        }
+        const intent=z21TrialIntent(q,current?previous.intent:null);
+        if(!intent)return card('هذا الأمر غير متاح في التجربة. اختر مثالاً أو قل إنهاء التجربة.');
+        const plan=z21TrialPlan(sample,intent);
+        scope.pending={intent,plan,started,stamp};
+        if(plan.kind==='plate')return card('ما لوحة الشاحنة؟',[['الكمية',intent.liters+' لتر']],'قل «للشاحنة ١٢٣٤» أو «إلغاء».');
+        const tip=plan.kind==='edit'?'قل «أكّد التعديل» أو «إلغاء».':'قل «أكّد التنفيذ» أو «إلغاء».';
+        return card('مراجعة تجريبية · لم أنفّذ بعد',z21TrialRows(plan),tip+' تنتهي المراجعة خلال ثلاث دقائق.');
+      }
+      function z21WantsTransfer(q){
+        return /^(?:انقلها (?:للنموذج|الي النموذج|لنموذج السلفه|الي نموذج السلفه)|انقل السلفه للنموذج|افتح نموذج السلفه|عب(?:ي|ئ) نموذج السلفه|تاكيد النقل الي نموذج السلفه فقط)$/.test(q);
+      }
+
+      // This decision is data, never a callable tool. Preserve questions before
+      // normalization. A fallback transcript may propose, never authorize.
+      function z21Decision(raw,source,kind){
+        const q=z21Command(raw).replace(/[?؟]+$/,'').trim().replace(/^(?:لو سمحت|من فضلك)[،, ]+/,'').replace(/[،, ]+(?:لو سمحت|من فضلك)$/,'');
+        const confirm=q.match(/^(?:اكد|تاكيد|اعتمد) (التعديل|التنفيذ)$/);
+        const undo=/^(?:تراجع عن (?:اخر )?(?:التعديل|تعديل)|ارجع التعديل)$/.test(q);
+        const transfer=z21WantsTransfer(q);
+        const leave=/^(?:انهاء التجربه|اغلق التجربه|ارجع لسجلي)$/.test(q);
+        const cancel=/^(?:الغاء|الغ|الغي|توقف|وقف|خلاص|لا)(?: (?:الامر|العمليه|التنفيذ|التعديل|الطلب|الحذف|كل شيء))?$/.test(q);
+        const mute=/^(?:لا (?:تشغل|ترجع|تفتح) (?:الصوت|صوتك)|لا تتكلم|ما (?:ابي|ابغي) (?:صوت|صوتك))$/.test(q);
+        const negative=/(?:^|[ ،,])(?:لا|ولا|لاتحذف|لاتعدل|لاتسجل|لازم ما|ما (?:ابي\S*|ابغي\S*|ودي|تسجل|تحذف|تعدل)|بدون (?:حذف|تعديل|تسجيل|تنفيذ)|مو الحين|تراجعت|الغيت)(?: |[،,.؟?!]|$)/.test(q);
+        const compound=/(?:^|[ ،,])(?:ثم |وبعدين |بعدها |و ?)(?:احذف|امسح|اضف|سجل|عدل|اعتمد|ارسل|اصدر|افتح|اكد|صفر|زامن|غير|الغ)(?: |$)/.test(q);
+        if(cancel||compound||(!mute&&negative))return {action:'cancel',cancel,compound};
+        if(confirm||undo||transfer||leave){
+          if(!['browser','text','button'].includes(source)||/[؟?？\r\n]/.test(raw))return {action:'refuse'};
+          if(leave)return {action:'leave'};
+          if(undo)return {action:kind?'refuse':'undo'};
+          const required=transfer?'advance':confirm[1]==='التعديل'?'edit':'execute';
+          return {action:kind===required?required:'refuse'};
+        }
+        if(kind&&/^(?:نعم|موافق|اعتمد|نفذ|تمام|ايه|احفظ|اوكي|اصرفها|احفظها)$/.test(q))return {action:'repeat'};
+        return {action:'interpret',mute};
+      }
+      function z21Route(raw,hasAudio,fromVoice,source=fromVoice?'browser':'text'){
         const prior=z21Session;
         let q=z21Command(raw).replace(/^(?:لو سمحت|من فضلك)[،, ]+/,'').replace(/[،, ]+(?:لو سمحت|من فضلك)$/,'');
         q=q.replace(/^(?:(?:ابي|ابغي|ابغا) |ودي ب ?)سلفه /,'جهز سلفه ')
           .replace(/^(?:ورني|عطني|اعطني|اقرا لي) (ملخص اليوم|فرق الديزل|مسير الرواتب|كشف حساب .+)$/,'$1')
           .replace(/^(?:وريني|ورني|افتح لي|اقرا لي) (السند|سند) /,'افتح $1 ');
         const replay=/^(?:اقرا (?:لي )?النتيجه(?: مره ثانيه)?|اعد القراءه|كرر النتيجه|اقراها(?: مره ثانيه)?)$/.test(q);
-        const transfer=/^(?:انقلها (?:للنموذج|الي النموذج|لنموذج السلفه|الي نموذج السلفه)|انقل السلفه للنموذج|افتح نموذج السلفه|عب(?:ي|ئ) نموذج السلفه|تاكيد النقل الي نموذج السلفه فقط)$/.test(q);
+        const transfer=z21WantsTransfer(q.replace(/[?؟]+$/,'').trim());
         const cancelDraft=/^(?:الغ|الغي|الغاء|لا تنقل|لا تسجل) (?:السلفه|طلب السلفه|سلفه)$/.test(q);
         const vague=/^(?:ايه|نعم|موافق|اوكي|تمام|نفذ|اعتمد|اصرفها|احفظها)$/.test(q);
         const begin=/^(?:جرب بيانات وهميه|بيانات تجريبيه|تجربه زمام|جرب المثال|افتح التجربه|جرب بيانات تجريبيه)$/.test(q);
@@ -52587,7 +52907,19 @@ const ZIMAM_VOICE_OS = {
           if(acknowledge&&fromVoice&&typeof speakAssistantReply==='function')speakAssistantReply(msg).catch(()=>{});
           return {reviewOnly:true,spokenReply:msg};
         };
-        const example=begin||!!prior?.sample;
+        const example=begin||z21TrialActive||!!prior?.sample;
+        const kind=prior?.pending?.plan.kind || (prior?.item?.draft?'advance':null);
+        const decision=z21Decision(raw,source,kind);
+        if(example&&decision.action==='leave'&&!hasAudio){
+          z21TrialActive=false;
+          z21Reset();
+          return done('انتهت التجربة. لم تتغير سجلاتك.');
+        }
+        if(example&&hasAudio)return done('التجربة تقبل الأوامر المكتوبة أو تعرّف المتصفح فقط.');
+        if(example&&!prior?.sample&&!begin){
+          // A hidden or closed card invalidates the pending action without switching to live mode.
+          return done('توقفت التجربة. قل «جرّب بيانات وهمية» لبدء تجربة جديدة أو «إنهاء التجربة» للعودة.');
+        }
         if(prior&&!z21Allowed(prior)){z21Reset();return done('تغيّرت الجلسة، أعد فتح السجل قبل المتابعة.')}
         if(cancelDraft){
           if(!prior?.sample){z21Reset();return done('أُلغيت المراجعة. لم يُصرف أي مبلغ.',true)}
@@ -52605,23 +52937,39 @@ const ZIMAM_VOICE_OS = {
             return done(getVoiceEngine()==='text_only'?'الصوت مكتوم. فعّل الصوت للقراءة.':'النتيجة أمامك.');
           }
           if(!prior.item.draft)return done('راجع السلفة بالاسم والمبلغ أولاً.');
+          if(decision.action!=='advance'){z21Reset();return done('لم تُنقل السلفة. أعد الطلب ثم أكّد النقل صراحةً.')}
           return done(z21Transfer(prior,prior.item,!fromVoice)||'لم تُنقل البيانات.',true);
         }
         if(prior?.item?.draft&&vague)return done(example?'هذه معاينة فقط.':'قل «انقلها للنموذج» أو «ألغ السلفة». لم يُصرف أي مبلغ.');
-        if(prior&&leave){z21Reset();return done(example?'انتهت التجربة. لم تتغير سجلاتك.':'أُغلقت المراجعة.')}
+        if(prior&&leave&&!example){z21Reset();return done('أُغلقت المراجعة.')}
         if(!example&&!summary&&!specific){z21Reset();return null}
+        const visible=!!(prior?.sample&&prior.links?.isConnected&&prior.links===document.getElementById('z21links')&&
+          prior.links.getClientRects().length&&!document.hidden&&!dheebanIsListening&&
+          !prior.links.closest?.('[hidden],[aria-hidden="true"],[inert]')&&
+          (typeof getComputedStyle!=='function'||getComputedStyle(prior.links).visibility==='visible')&&
+          !document.getElementById('dheeban-text-in')?.value.trim()&&!(source==='button'&&prior.changed));
         z21Reset();
-        const scope={auth:authSession,tenant:db,tenantId:db?.id,day:zimamRiyadhDay()};
+        const scope={auth:authSession,tenant:db,tenantId:db?.id,day:zimamRiyadhDay(),
+          actor:authSession?.userName,role:authSession?.role};
         if(!z21Allowed(scope))return done(z21ExternalChange?'حدّث الصفحة لتستعيد بيانات الجلسة.':'المراجعة متاحة للمالك أو مدير الشركة المخوّل فقط.');
-        scope.sample=example?(prior?.sample||z21DeskSample(scope.day)):null;
+        scope.sample=example?(begin?z21DeskSample(scope.day):prior.sample):null;
+        if(example){
+          z21TrialActive=true;
+          scope.undo=begin?null:prior.undo;
+          if(typeof lastVoiceEditUndoSnapshot!=='undefined')lastVoiceEditUndoSnapshot=null;
+        }
         z21Session=scope;
         const request=begin||q==='موجز اليوم'||q==='الموجز'?'ملخص اليوم':q;
         let item=null,notice='';
         try{
-          if(hasAudio)notice='التجربة تقبل الأوامر المكتوبة أو تعرّف المتصفح فقط.';
-          else if(!begin&&!summary&&!specific)notice='هذا الأمر غير متاح في التجربة. اختر مثالاً أو قل إنهاء التجربة.';
+          if(example&&!begin&&!summary&&!specific)item=z21TrialTurn(scope,prior,raw,q,decision,visible);
           else item=z21DeskQuery(scope.sample||db,request,scope.day);
-        }catch(e){notice=e.message||'تعذرت المراجعة.'}
+          if(begin)item={...item,trial:true,items:[...item.items,['الشاحنة','1234'],['تعبئات الديزل',scope.sample.dieselPayments.length],['راتب سالم',scope.sample.employees[0].baseSalary.toFixed(2)+' ريال']],
+            tip:'جرّب تسجيل ديزل أو تعديل راتب. تبقى النتائج في الذاكرة حتى تنتهي التجربة.'};
+        }catch(e){
+          notice=e.message||'تعذرت المراجعة.';
+          if(example)item={trial:true,title:notice,items:[],tip:'جرّب أمراً واحداً أو قل «إنهاء التجربة».'};
+        }
         const title=example?'المساعد · بيانات وهمية مؤقتة':'المساعد · مراجعة محلية';
         const tip=item?.draft&&example?'معاينة فقط. لم يُصرف أو يُحفظ أي مبلغ.':item?.tip;
         const rows=(item?.items||[]).map(([k,v])=>'<div class="flex flex-wrap items-center justify-between gap-2"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join('');
@@ -52630,29 +52978,41 @@ const ZIMAM_VOICE_OS = {
           '<div class="flex flex-wrap gap-2" id="z21links"></div></div>';
         renderDheebanStageCard(title,body,title);
         const links=document.getElementById('z21links');
-        Object.assign(scope,{links,item,request});
+        Object.assign(scope,{links,item,request,sampleStamp:example?JSON.stringify(scope.sample):null});
         const action=(label,fn)=>{
           const btn=document.createElement('button');btn.type='button';btn.className='zimam-action-link-green';btn.textContent=label;
+          if(example&&['أكّد التعديل','أكّد التنفيذ','إلغاء','تراجع عن التعديل'].includes(label))
+            btn.className=label.startsWith('أكّد')?'trial-choice trial-approve':'trial-choice';
           btn.onclick=()=>{if(z21Session!==scope||!links.isConnected)return;if(!z21Allowed(scope))return z21Reset();fn()};
           links.append(btn);
         };
         if(links){
+          const shortcut=cmd=>action(cmd,()=>z21Route(cmd,false,false,'button'));
+          if(scope.pending){
+            const kind=scope.pending.plan.kind;
+            if(kind!=='plate')shortcut(kind==='edit'?'أكّد التعديل':'أكّد التنفيذ');
+            shortcut('إلغاء');
+          }else if(scope.undo)shortcut('تراجع عن التعديل');
           if(item)action('اقرأ النتيجة',()=>z21Read(scope,item));
           if(item?.station&&!example){
             const label=item.draft?'تأكيد النقل إلى نموذج السلفة فقط':({scan:'فتح السندات',board:'فتح دفتر الأستاذ',hrgov:'فتح المسير',invoicing:'فتح العملاء'})[item.station];
             action(label,()=>z21Transfer(scope,item));
           }
-          const shortcuts=example?['ملخص اليوم','النقد والربح','فرق الديزل','الموظفين','افتح السند ١٨٤١','كشف حساب المسار التجريبي','جهز سلفة لسالم ٣٠٠ ريال','إنهاء التجربة']:['جرّب بيانات وهمية'];
-          shortcuts.filter(cmd=>z21Command(cmd)!==request).forEach(cmd=>action(cmd,()=>z21Route(cmd,false,false)));
+          const shortcuts=scope.pending?['إنهاء التجربة']:example?['سجل ديزل ١٠٫٥ لتر للشاحنة ١٢٣٤','عدل راتب سالم إلى ٤٥٠٠','ملخص اليوم','النقد والربح','فرق الديزل','الموظفين','افتح السند ١٨٤١','كشف حساب المسار التجريبي','جهز سلفة لسالم ٣٠٠ ريال','إنهاء التجربة']:['جرّب بيانات وهمية'];
+          shortcuts.filter(cmd=>z21Command(cmd)!==request).forEach(shortcut);
         }
         if(item&&(fromVoice||(typeof speechAfterMicOnly!=='undefined'&&!speechAfterMicOnly)))z21Read(scope,item,true);
         if(notice)return done(notice);
+        if(item?.trial&&!begin)return done(scope.pending?'راجع البيانات الوهمية أدناه.':item.title);
         return done(example?'تجربة معزولة. قل «إنهاء التجربة» للعودة.':'للمراجعة فقط. لا يترتب على الأمر أي صرف.');
       }
       document.getElementById('dheeban-text-in')?.addEventListener('input',()=>{if(z21Session)z21Session.changed=true});
       window.addEventListener('storage',e=>{if(!e.key||[AUTH_SESSION_STORAGE_KEY,SAAS_STORE_KEY].includes(e.key)){z21ExternalChange=true;z21Reset()}});
-      window.addEventListener('pagehide',z21Reset);
-      document.addEventListener('visibilitychange',()=>{if(document.hidden)z21Reset()});
+      function z21Suspend(){
+        if(z21Session||pendingAssistantAction||pendingVoiceEditProposal)clearDheebanResultStage();
+      }
+      window.addEventListener('pagehide',z21Suspend);
+      document.addEventListener('visibilitychange',()=>{if(document.hidden)z21Suspend()});
       // ZIMAM LOCAL DESK v21.1 END
       // Wire Command Palette Listeners
       document.getElementById('btn-open-cmd-palette')?.addEventListener('click', () => openV17CommandPalette());

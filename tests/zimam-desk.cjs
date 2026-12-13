@@ -12,7 +12,7 @@ function load(name,pad='      '){
  const end=src.indexOf('\n'+pad+'}',i)+2+pad.length;
  vm.runInContext(src.slice(i,end),c,{filename:name+'.js'});
 }
-for(const n of ['z21DeskAccess','z21DeskSample','z21DeskQuery','zimamRiyadhDay','zimamDeliveryDay','zimamApprovedTrip','zimamDailyTrips','zimamFuelEstimate','computeDieselRec','computeTrialBalanceAndIncomeStatementLocal','computePayrollSummary','normalizeArabicLogisticsEntity','cleanClient','computeClientStmt','getCleanSeed','createSecondaryBranchSeed','normalizeDB','normalizeDdMmYyyy','isGarbageXmlOrBinaryString','purgeXmlGarbageFromTenantLocal','deduplicateCompanyEntitiesAndContracts','loadSaasStore','loadAuthSession','getDefaultOwnerSession','getV17Modules','parseAnyDateMsLocal'])load(n);
+for(const n of ['z21DeskAccess','z21DeskSample','z21Amount','z21DeskQuery','zimamRiyadhDay','zimamDeliveryDay','zimamApprovedTrip','zimamDailyTrips','zimamFuelEstimate','computeDieselRec','computeTrialBalanceAndIncomeStatementLocal','computePayrollSummary','normalizeArabicLogisticsEntity','cleanClient','computeClientStmt','getCleanSeed','createSecondaryBranchSeed','normalizeDB','normalizeDdMmYyyy','isGarbageXmlOrBinaryString','purgeXmlGarbageFromTenantLocal','deduplicateCompanyEntitiesAndContracts','loadSaasStore','loadAuthSession','getDefaultOwnerSession','getV17Modules','parseAnyDateMsLocal'])load(n);
 for(const n of ['_ldgRound2','_ldgComputeAccountMap','computeOwnerCashVsProfitBridge'])load(n,'');
 const a=src.indexOf('const ACCOUNT_CODES = {');
 vm.runInContext(src.slice(a,src.indexOf('\n};',a)+3)+'\nconst ZIMAM_CHART_OF_ACCOUNTS=[];globalThis.__ZIMAM_LEDGER__={computeOwnerCashVsProfitBridge};',c);
@@ -80,10 +80,10 @@ assert.equal((src.match(/id="zimam-single-upload-btn"/g)||[]).length,1);
 assert(src.split('\n').filter(line=>line.includes('ذيبان')).every(line=>line.includes('.replace(/')));
 let shown='',buttons=[],heard='',transfers=0;
 const input={value:'',addEventListener(){}};
-const controls={isConnected:true,append(b){buttons.push(b)}};
+const controls={isConnected:true,getClientRects:()=>[{}],append(b){buttons.push(b)}};
 const beforeReview=JSON.stringify(c.db);
 Object.assign(c,{
- authSession:{role:'company_admin',tenantId:c.db.id},activeTurnId:0,awnVoiceVolumePct:80,
+ authSession:{role:'company_admin',tenantId:c.db.id},dheebanIsListening:false,activeTurnId:0,awnVoiceVolumePct:80,
  document:{getElementById:id=>id==='z21links'?controls:id==='dheeban-text-in'?input:null,createElement:()=>({}),addEventListener(){}},
  window:{addEventListener(){},speechSynthesis:{cancel(){},getVoices:()=>[{lang:'ar-SA',localService:true}],speak:u=>{heard=u.text}},SpeechSynthesisUtterance:class{constructor(s){this.text=s}}},
  getVoiceEngine:()=> 'instant',clearPeekingIdleRetreatTimer(){},setAwnSpotlightActive(){},setWorkspaceControlState(){},bargeInStopDheebanAudio(){},
@@ -104,7 +104,7 @@ vm.runInContext(src.slice(lead,src.indexOf('\n      }',lead)+8),c);
  assert(!buttons.some(b=>b.textContent.includes('النقل إلى')));
  await ask('أرسل الفاتورة للعميل');assert.match(shown,/غير متاح/);
  await ask('إنهاء التجربة');assert.equal(c.z21Session,null);assert.equal(shown,'');
- await ask('ذيبان كم الربح');assert.match(shown,/4,684.09/);assert(!shown.includes('ذيبان'));
+ await ask('يا المساعد، كم الربح');assert.match(shown,/4,684.09/);assert(!shown.includes('ذيبان'));
  const previous=buttons.find(b=>b.textContent==='فتح دفتر الأستاذ');
  assert(previous);c.authSession={role:'driver'};previous.onclick();assert.equal(transfers,0);
  await ask('كم الربح');assert(!shown.includes('4,684.09'));
