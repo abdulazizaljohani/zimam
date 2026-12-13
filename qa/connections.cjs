@@ -155,6 +155,7 @@ const ascii=s=>s.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(
     };
     const open=async id=>{await el(id).tap();await el('zl-modal').waitFor()};
     const enter=async url=>{
+      if(!await el('zl-url').isVisible())await p.locator('#zl-advanced > summary').tap();
       await el('zl-url').fill(url);
       await el('zl-code').fill(grant.code);
     };

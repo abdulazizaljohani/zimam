@@ -23881,6 +23881,13 @@ const ZIMAM_VOICE_OS = {
 .zlink{font-size:14px;line-height:1.65;min-width:0;border-radius:20px;background:#fff;color:#152e3c;overflow-wrap:anywhere;overflow:hidden;border:1px solid #ccdfdf;scroll-margin-top:76px}
 #zl-modal{margin:auto;width:min(460px,94vw);padding:0;max-height:90dvh;overflow:auto;box-shadow:0 20px 60px #052e3540}
 #zl-modal::backdrop{background:#0b243ab3;backdrop-filter:blur(3px)}
+#zl-modal .zl-account{display:grid;gap:9px;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+#zl-modal .zl-account a,#zl-modal .zl-account button{display:flex;justify-content:center;align-items:center;text-align:center;font-size:14px;padding:9px 6px}
+#zl-modal .zl-account a{background:#006d60;color:white;border-color:#006d60}
+#zl-modal .zl-account a::after{content:"";flex:none;width:12px;height:12px;margin-inline-start:8px;background:currentColor;clip-path:polygon(22% 0,100% 0,100% 78%,84% 78%,84% 27%,11% 100%,0 89%,73% 16%,22% 16%)}
+#zl-modal .zl-subtitle{font-size:15px;font-weight:800;margin:0 0 6px}
+#zl-modal #zl-advanced{border-block-start:1px solid #d6e4e5;padding-top:10px}
+#zl-modal #zl-advanced[open]>summary{margin-bottom:12px}
 .zlink *{box-sizing:border-box;min-width:0}
 .zlink header,.zlink .zl-actions,.zlink .zq-label{display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:space-between}
 .zlink header{padding:15px 18px;background:#102e3c;color:white;border-top:4px solid #d9b365}
@@ -24259,11 +24266,28 @@ const ZIMAM_VOICE_OS = {
       <button type="button" id="zl-close" aria-label="إغلاق">إغلاق</button>
     </header>
     <div class="zl-body">
+      <div>
+        <h3 class="zl-subtitle">الدخول بحسابك</h3>
+        <div class="zl-account">
+          <a id="zl-login-q" href="https://app.qoyod.com/users/sign_in" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">دخول قيود</a>
+          <a id="zl-login-t" href="https://sactracking.com/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">دخول التتبّع</a>
+        </div>
+      </div>
+      <div class="zl-tip">سجّل دخولك في موقع الخدمة الذي يفتح في تبويب مستقل. لا يطّلع زِمام على كلمة مرورك أو جلستك. تسجيل الدخول وحده لا يحدّث البيانات هنا.</div>
+      <div>
+        <h3 class="zl-subtitle">قراءة تقرير من حسابك</h3>
+        <div class="zl-account">
+          <button id="zl-file-q" type="button">اختر ملف الفواتير</button>
+          <button id="zl-file-t" type="button">اختر ملف المركبات</button>
+        </div>
+        <div class="zl-tip">اختر تقرير الشركة من جهازك بصيغة CSV أو TSV أو JSON. تتم القراءة محليًا دون ترحيل.</div>
+      </div>
       <div class="zl-pairgrid">
         <button id="zl-q" type="button"><strong>فواتير قيود</strong><span id="zl-qstate">مراجعة الفواتير</span></button>
         <button id="zl-t" type="button"><strong>تتبّع المركبات</strong><span id="zl-tstate">المواقع والديزل</span></button>
       </div>
       <div class="zl-banner" id="zl-status" role="status" aria-live="polite"></div>
+      <details id="zl-advanced"><summary>إعدادات التحديث عبر بوابة الشركة</summary>
       <div id="zl-setup">
         <label for="zl-url">عنوان بوابة الشركة الموثوقة</label>
         <input id="zl-url" dir="ltr" type="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…" maxlength="250">
@@ -24272,6 +24296,7 @@ const ZIMAM_VOICE_OS = {
         <div class="zl-tip">لا تُدخل كلمة المرور أو مفتاح أي مزوّد. تأكد من عنوان البوابة قبل إرسال رمز الجلسة. لا يحفظ زِمام الرمز بعد إعادة تحميل الصفحة.</div>
         <button type="button" class="zl-primary" id="zl-pair">التحقق والاقتران</button>
       </div>
+      </details>
       <button type="button" id="zl-disconnect" hidden>إنهاء الاقتران ومسح العرض</button>
       <details><summary>كيف يعمل الربط؟</summary>
         <div>للربط التلقائي يلزم خادم شركة مخوّل يتولى الاتصال بواجهات المزوّدين. يربط الرمز زِمام بالشركة النشطة مؤقتًا للقراءة فقط. بعد الاقتران اختر «تحديث» في القسم المطلوب. تحقّق من وصول القراءات وتاريخها قبل استخدامها.</div>
@@ -25359,7 +25384,7 @@ const ZIMAM_VOICE_OS = {
         <div id="inv-sub-qoyod" class="hidden space-y-4 text-xs">
           <section id="zq-hub" class="zlink" aria-label="مراجعة فواتير قيود">
             <header><div><small>الفواتير &nbsp; / &nbsp; قيود</small><h2>مطابقة فواتير المبيعات</h2></div>
-              <a href="https://www.qoyod.com/tenant/tenant_settings/general_settings" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">فتح قيود</a>
+              <a href="https://app.qoyod.com/users/sign_in" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">فتح قيود</a>
             </header>
             <div class="zl-body">
               <div class="zl-actions" id="zq-actions">
@@ -49666,7 +49691,8 @@ const ZIMAM_VOICE_OS = {
           renderDheebanStageCard('دليل الأوامر الصوتية',
             '<div class="space-y-2" id="voice-guide"><p>اضغط على الميكروفون وقل أمرًا واحدًا. يمكنك كتابة الأمر نفسه.</p>' +
             '<p><b>للتنقّل</b> · افتح الصيانة، افتح الرواتب، افتح الديزل.</p>' +
-            '<p><b>لقيود</b> · افتح ربط الشركة، جرّب قيود، حدّث قيود، فروقات قيود.</p>' +
+            '<p><b>لحساباتك</b> · دخول قيود، دخول التتبّع، افتح ربط الشركة. استخدم موقع الخدمة لإدخال بياناتك.</p>' +
+            '<p><b>لقيود</b> · جرّب قيود، حدّث قيود، فروقات قيود.</p>' +
             '<p><b>للتتبّع</b> · جرّب التتبّع، وين السيارات، وش يحتاج تعبئة، مين أكثر انتظار، أعلى معدل استهلاك.</p>' +
             '<p><b>عند تعثّر الميكروفون</b> · افتح «الصوت والربط» لفحص الإذن واختيار التفريغ ثم جرّب «تسجيل بديل». لتجربة نطق الرد اضغط «جرّب الصوت».</p>' +
             '<p><b>للاستعلام</b> · ملخص اليوم، افتح السند ١٨٤١، اقرأ النتيجة.</p>' +
@@ -53195,8 +53221,11 @@ const ZIMAM_VOICE_OS = {
           }
           $('zl-q').disabled=!permission('qoyod');$('zl-t').disabled=!permission('tracking');
           for(const [k,id] of [['qoyod','zl-qstate'],['tracking','zl-tstate']]){
-            $(id).textContent=!permission(k)?'خارج صلاحية الحساب':!active?'ملف أو تجربة':link.services[k]?'متاح للقراءة':'لم تُفعّل الخدمة';
+            const key=k==='tracking'?'t':'q';
+            $('zl-login-'+key).hidden=$('zl-file-'+key).hidden=!permission(k);
+            $(id).textContent=!permission(k)?'خارج صلاحية الحساب':!active?'عرض وتحليل':link.services[k]?'متاح للقراءة':'لم تُفعّل الخدمة';
           }
+          $('zl-advanced').hidden=active;
           $('zl-setup').hidden=active;
           $('zl-disconnect').hidden=!active;
           $('zl-pair').disabled=!!pairing;
@@ -53218,8 +53247,10 @@ const ZIMAM_VOICE_OS = {
           closeDheebanConnectModal();
           dialogOwner=capture();update();
           notice('zl-status',link?'اقتران مع '+link.host+' حتى '+stamp(link.expiresAt)+' بتوقيت الرياض. تحقّق من كل خدمة بالتحديث.':
-            'اختر قسمًا للاطّلاع أو اربط بوابة الشركة. المعرّف الحالي '+String(db.id));
+            'الشركة الحالية · '+String(db.id)+'\nلا يوجد اتصال تلقائي بالمزوّدين.');
+          $('zl-advanced').open=false;
           if(!modal.open)modal.showModal();
+          modal.scrollTop=0;
         }
         function dismiss(){
           dialogOwner=null;cancelPair();update();
@@ -53395,6 +53426,15 @@ const ZIMAM_VOICE_OS = {
         }
         function ask(q){
           const cmd=q.toLowerCase().replace(/[؟?]+$/,'').replace(/^(?:لو سمحت|من فضلك) /,'').trim();
+          const account=cmd.match(/^(?:دخول|تسجيل دخول|سجل دخول|افتح حسابي|ادخل حسابي|ادخل علي|ودني لحسابي) (?:في |الي |منصه |شركه )?(قيود|التتبع|تتبع المركبات)$/);
+          if(account){
+            const invoice=account[1]==='قيود';
+            if(!permission(invoice?'qoyod':'tracking'))return {ok:false,spokenReply:'لا تملك صلاحية فتح هذه الخدمة.'};
+            open();
+            const target=$(invoice?'zl-login-q':'zl-login-t');
+            target.focus();
+            return {ok:true,spokenReply:'اختر '+target.textContent+' لفتح موقع الخدمة. لا تنطق كلمة المرور.'};
+          }
           const setup=/^(?:(?:افتح|ورني) )?(?:ربط الشركه|الربط|ربط قيود والتتبع|اربط قيود والتتبع|اربط قيود|ربط قيود|اربط التتبع|ربط التتبع|اربط شركه التتبع)$/.test(cmd);
           const demo=/^(?:جرب|تجربه) (?:فواتير )?قيود$/.test(cmd);
           const refresh=/^(?:حدث|تحديث|اسحب|زامن) (?:فواتير )?(?:من )?(?:نظام )?قيود$/.test(cmd);
@@ -53421,6 +53461,17 @@ const ZIMAM_VOICE_OS = {
         modal.addEventListener('close',()=>{if(!modal.open){dialogOwner=null;cancelPair()}});
         $('zl-pair').onclick=pair;$('zl-disconnect').onclick=()=>unlink();
         $('zl-q').onclick=()=>navigate('qoyod');$('zl-t').onclick=()=>navigate('tracking');
+        for(const [key,kind,picker] of [['q','qoyod','zq-pick'],['t','tracking','zo-pick']]){
+          $('zl-login-'+key).onclick=e=>{
+            if(!modal.open||!current(dialogOwner)||!permission(kind)){e.preventDefault();dismiss();return}
+            // The provider owns the login. Never equate opening a tab with authentication.
+            cancelPair();$('zl-advanced').open=false;update();
+          };
+          $('zl-file-'+key).onclick=()=>{
+            if(!modal.open||!current(dialogOwner)||!permission(kind))return dismiss();
+            if(navigate(kind))$(picker).click();
+          };
+        }
         $('btn-qoyod-api-pull').onclick=()=>load('live');
         $('zq-demo').onclick=()=>load('demo');$('zq-clear').onclick=()=>reset();
         $('zq-pick').onclick=()=>{if(permission('qoyod')&&visible()&&confirm('تأكّد أن ملف الفواتير يخص الشركة النشطة وبالريال السعودي. هل تريد اختياره للقراءة المحلية؟'))$('zq-file').click()};
@@ -53437,7 +53488,13 @@ const ZIMAM_VOICE_OS = {
         }
         window.addEventListener('pagehide',()=>{dismiss();unlink()});
         window.addEventListener('storage',e=>{if(!e.key||[AUTH_SESSION_STORAGE_KEY,SAAS_STORE_KEY].includes(e.key))check()});
-        document.addEventListener('visibilitychange',()=>{if(document.hidden&&modal.open)dismiss();check()});
+        document.addEventListener('visibilitychange',()=>{
+          if(document.hidden&&modal.open){
+            cancelPair();$('zl-advanced').open=false;
+            if(!link)notice('zl-status','تأكّد من أن التقرير يخص الشركة الحالية · '+String(db.id)+' قبل قراءته. لم تُسحب بيانات من الموقع.');
+          }
+          check();
+        });
         return {ask,check,request,permission,refresh:()=>load('live')};
       })();
       zimamConnections.check();
