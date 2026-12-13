@@ -4,6 +4,7 @@
 // speech. No account, GPS, shared browser, live network, device or microphone.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const {createHash} = require('node:crypto');
 const { chromium } = require('playwright');
 const source = fs.readFileSync(process.argv[2] || 'index.html', 'utf8');
 const app = 'https://zimam.test/zimam/';
@@ -12,6 +13,11 @@ const epoch = Date.parse('2026-12-13T09:00:00Z');
 const iso = seconds => new Date(epoch + seconds * 1000).toISOString();
 const sample = {plate:'QAMAP 8392', lat:24.71364, lng:46.67532, speedKph:25, engineOn:true};
 const point = (seconds, props = {}) => ({...sample,observedAt:iso(seconds),...props});
+// Construct the previous version's exact opt-in key for this synthetic operator.
+const actor = {tenantId:'tenant_zimam_01',role:'company_admin',userName:'qa-scope',allowedStations:['board','fleet']};
+const oldSetting = 'zimam.map.start.v1.' + createHash('sha256').update(JSON.stringify([
+  new URL(app).pathname,actor.tenantId,actor.tenantId,actor.userName,actor.role
+])).digest('hex');
 
 (async () => {
   const browser = await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH ||
@@ -58,51 +64,63 @@ const point = (seconds, props = {}) => ({...sample,observedAt:iso(seconds),...pr
     const el = id => p.locator('#' + id);
     const points = p.locator('#zo-map svg g[data-zo-point]');
     const trail = p.locator('#zo-map [data-zo-history]');
-    await p.clock.setFixedTime(new Date(epoch));
-    await p.addInitScript(() => {
-      // Advance the actual refresh callback while controlling the device clock separately.
-      const later = window.setTimeout, clear = window.clearTimeout, timers = new Map();
-      let index = -1;
-      window.setTimeout = (fn, ms, ...args) => {
-        if (![5000,15000,60000].includes(ms)) return later(fn,ms,...args);
-        timers.set(--index,{ms,fire:()=>fn(...args)});
-        return index;
-      };
-      window.clearTimeout = id => { if (!timers.delete(id)) clear(id) };
-      window.mapTick = ms => {
-        const due = [...timers].filter(([,task]) => task.ms === ms);
-        for (const [id,task] of due) {timers.delete(id);task.fire()}
-        return due.length;
-      };
+    await p.clock.install({time:new Date(epoch-36000)});
+    await p.addInitScript(({actor,oldSetting}) => {
+      localStorage.setItem('zimam_auth_session_v85',JSON.stringify(actor));
+      localStorage.setItem(oldSetting,'1');
       window.confirm = message => /بدء الاستماع/.test(message);
       window.SpeechRecognition = window.webkitSpeechRecognition = class {
         start(){window.testRecognizer=this;this.onstart?.()}
         stop(){} abort(){}
       };
-    });
-    const tick = async () => assert.equal(await p.evaluate(()=>window.mapTick(15000)),1);
+    },{actor,oldSetting});
+    const sync = () => el('btn-sts-sync-live').tap();
+    const mapTap = () => el('zo-map-refresh').tap();
+    const manualOnly = async () => {
+      assert.equal(await p.locator('#zo-auto,#zo-poll').count(),0);
+      assert.equal(context.pages().length,1);
+      assert.equal(p.url(),app);
+    };
+    // Run all due timers without replacing any app callback. Device time and
+    // time elapsed in the browser can progress independently of server replies.
+    const idle = async (seconds,elapsedMs) => {
+      const before=calls;
+      await p.clock.setFixedTime(new Date(iso(seconds)));
+      await p.clock.fastForward(elapsedMs);
+      await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+      assert.equal(calls,before,'Elapsed time or page visibility must not initiate a request');
+      await manualOnly();
+    };
     const hidden = value => p.evaluate(v => {
       Object.defineProperty(document,'hidden',{value:v,configurable:true});
       document.dispatchEvent(new Event('visibilitychange'));
     }, value);
-    const refresh = async (seconds, rows, expected, trigger=tick, status=200) => {
+    const refresh = async (seconds, rows, expected, trigger=mapTap, status=200) => {
       await p.clock.setFixedTime(new Date(epoch+seconds*1000));
       const before = calls;
       queue.push({seconds,rows,status});
       await Promise.all([p.waitForResponse(endpoint),trigger()]);
       await p.locator('#btn-sts-sync-live:enabled').waitFor({state:'attached'});
       assert.equal(calls,before+1);
-      if (expected) assert.equal(await el('zo-fix').getAttribute('data-state'),expected);
+      if (expected) {
+        assert.equal(await el('zo-fix').getAttribute('data-state'),expected);
+        assert.match(await el('zo-next').textContent(),/تحديث يدوي/);
+      }
     };
     const cleared = async () => {
       assert.equal(await points.count(),0);
       assert.equal(await trail.count(),0);
-      assert(!await el('zo-auto').isChecked());
+      await manualOnly();
       assert(!await el('zo-view').isVisible());
       assert.doesNotMatch(await el('sts-telematics-hub-card').textContent(),/QAMAP|24\.71364|46\.67532/);
     };
-    const start = () => el('zo-auto').check();
     await p.goto(app,{timeout:45000});
+    await el('dheeban-emblem-wrap').waitFor();
+    await idle(-30,6000);
+    assert.equal(calls,0);
+    assert(!await el('zt-dialog').isVisible());
+    assert(!await el('zo-view').isVisible());
+    pass('A previous account-specific startup preference cannot open the provider or fetch a snapshot');
     await el('dheeban-emblem-wrap').tap();
     await p.waitForFunction(()=>window.testRecognizer);
     await p.evaluate(() => {
@@ -113,7 +131,6 @@ const point = (seconds, props = {}) => ({...sample,observedAt:iso(seconds),...pr
     });
     await el('zo-control').waitFor();
     assert.equal(calls,0);
-    assert.equal(await el('zo-poll').inputValue(),'60');
     await cleared();
     pass('Spoken map request opens the fleet panel without activation or fake positions');
 
@@ -128,10 +145,9 @@ const point = (seconds, props = {}) => ({...sample,observedAt:iso(seconds),...pr
     pass('Neither the demo nor a recent local file is presented as a live source');
 
     await el('zo-clear').click();
-    await el('zo-poll').selectOption('15');
     assert.equal(calls,0);
     const first = point(-5);
-    await refresh(0,[first],'first',start);
+    await refresh(0,[first],'first',sync);
     assert.equal(await points.count(),1);
     assert.match(await points.locator('title').textContent(),/QAMAP/);
     assert.equal(await trail.count(),0);
@@ -144,11 +160,16 @@ const point = (seconds, props = {}) => ({...sample,observedAt:iso(seconds),...pr
     });
     pass('The first authorized synthetic position brings the map and status into the phone viewport');
     await el('zo-control').evaluate(n=>n.scrollIntoView({block:'start',behavior:'instant'}));
-    const beforePoll=await el('zo-control').evaluate(n=>n.getBoundingClientRect().top);
+    const beforeIdle=await el('zo-control').evaluate(n=>n.getBoundingClientRect().top);
+    const initialAge=await el('zo-age').textContent();
+    const initialSummary=await el('zo-map-summary').innerText();
+    await idle(10,10000);
+    assert.notEqual(await el('zo-age').textContent(),initialAge);
+    assert.equal(await el('zo-map-summary').innerText(),initialSummary);
+    assert.equal(await el('zo-fix').getAttribute('data-state'),'first');
+    assert(Math.abs((await el('zo-control').evaluate(n=>n.getBoundingClientRect().top))-beforeIdle)<3);
+    pass('Only the local age advances while the operator remains at the controls');
     await refresh(15,[first],'repeat');
-    await p.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
-    assert(Math.abs((await el('zo-control').evaluate(n=>n.getBoundingClientRect().top))-beforePoll)<3);
-    pass('A poll leaves the user at the controls instead of scrolling back to the map');
     assert.equal(await trail.count(),0);
     assert.equal(await points.count(),1);
     pass('A newer server fetch timestamp cannot turn a repeated observation into a fresh fix');
@@ -202,22 +223,28 @@ const point = (seconds, props = {}) => ({...sample,observedAt:iso(seconds),...pr
     assert.equal(await points.count(),0);
     pass('Missing coordinates and null-island placeholders do not place trucks on the map');
     await refresh(1005,[point(1004)],'first');
-    await refresh(1020,[],'error',tick,502);
+    await refresh(1020,[],'error',mapTap,502);
     pass('Recovered coordinates restart proof and an upstream failure cannot claim a new fix');
-    await el('zo-auto').uncheck();
+    await idle(1030,10000);
     assert.equal(await el('zo-fix').getAttribute('data-state'),'error');
-    assert.equal(await p.evaluate(()=>window.mapTick(15000)),0);
-    await refresh(1035,[point(1034)],'new',start);
-    pass('Stopping automatic polls does not conceal a failed refresh before a successful retry');
+    await refresh(1035,[point(1034)],'new',sync);
+    pass('Failed reads remain marked until a successful manual retry');
+    const lastSummary=await el('zo-map-summary').innerText();
+    const lastFix=await points.locator('title').textContent();
+    const lastCalls=calls;
     await hidden(true);
-    assert.equal(await p.evaluate(()=>window.mapTick(15000)),0);
-    await refresh(1050,[point(1049)],null,()=>hidden(false));
-    pass('Backgrounding suspends automatic polls and visibility restores one request');
-    await refresh(1065,[],null,tick,401);
+    await idle(1045,10000);
+    await hidden(false);
+    await idle(1050,5000);
+    assert.equal(calls,lastCalls);
+    assert.equal(await el('zo-map-summary').innerText(),lastSummary);
+    assert.equal(await points.locator('title').textContent(),lastFix);
+    assert.equal(await el('zo-fix').getAttribute('data-state'),'new');
+    pass('Neither backgrounding nor returning to the tab refreshes device or server observations');
+    await refresh(1065,[],null,mapTap,401);
     await cleared();
-    pass('Denied session clears markers and history and stops automatic refresh');
-    await el('zo-poll').selectOption('15');
-    await refresh(1080,[point(1079)],'first',start);
+    pass('Denied session clears markers, history and map actions');
+    await refresh(1080,[point(1079)],'first',sync);
     await refresh(1095,[point(1110)],'future');
     assert.equal(await points.count(),0);
     assert.equal(await trail.count(),0);
@@ -233,30 +260,35 @@ const point = (seconds, props = {}) => ({...sample,observedAt:iso(seconds),...pr
     assert.equal(await el('zo-fix').getAttribute('data-state'),'new');
     assert.equal(await trail.count(),1);
     pass('Keyboard selection shows each vehicle’s own fix history and status');
-    await el('zo-auto').uncheck();
     const pausedCalls = calls;
-    for (const [seconds,expected] of [[1230,'late'],[2040,'stale']]) {
-      await p.clock.setFixedTime(new Date(epoch+seconds*1000));
+    const lastReceived=await el('zo-map-summary').innerText();
+    for (const [seconds,elapsedMs,expected] of [[1230,90000,'late'],[2040,810000,'stale']]) {
+      await idle(seconds,elapsedMs);
       await p.locator('#zo-fix[data-state="'+expected+'"]').waitFor();
+      assert.equal(await el('zo-map-summary').innerText(),lastReceived);
     }
     assert.equal(calls,pausedCalls);
-    pass('Displayed fixes age while automatic retrieval is off without any new response');
-    await refresh(2055,[point(2054)],'first',start);
-    await el('zo-poll').selectOption('5');
-    assert.equal(await p.evaluate(()=>window.mapTick(15000)),0);
-    const five = async () => assert.equal(await p.evaluate(()=>window.mapTick(5000)),1);
-    await refresh(2060,[point(2054)],'repeat',five);
-    await refresh(2065,[point(2063)],'new',five);
+    pass('Device positions age from recent to late and stale without any network retrieval');
+    await refresh(2055,[point(2054)],'first',sync);
+    await refresh(2060,[point(2054)],'repeat');
+    await refresh(2065,[point(2063)],'new');
     assert.equal(await trail.count(),1);
-    pass('Switching to five seconds cancels the previous timer, repeated device fix stays repeated');
-    await refresh(2070,[],'error',five,502);
-    assert.equal(await p.evaluate(()=>window.mapTick(5000)),0);
-    await refresh(2130,[point(2128)],'new',async()=>assert.equal(await p.evaluate(()=>window.mapTick(60000)),1));
-    pass('Rapid polling backs off to a minute on a network error and recovers only with a valid fix');
+    pass('Rapid deliberate taps distinguish repeated and new observations correctly');
+    await refresh(2070,[],'error',mapTap,502);
+    const failedSummary=await el('zo-map-summary').innerText();
+    let previous=2070;
+    for(const seconds of [2075,2085,2100,2130,2190]){
+      await idle(seconds,(seconds-previous)*1000);
+      previous=seconds;
+      assert.equal(await el('zo-fix').getAttribute('data-state'),'error');
+      assert.equal(await el('zo-map-summary').innerText(),failedSummary);
+    }
+    await refresh(2200,[point(2198)],'new');
+    pass('A network error never starts a retry timer, and an explicit tap recovers the map');
     await p.evaluate(()=>window.dispatchEvent(new Event('pagehide')));
     await cleared();
-    assert.equal(await p.evaluate(()=>window.mapTick(5000)),0);
-    assert.equal(await p.evaluate(()=>window.mapTick(15000)),0);
+    await idle(2260,60000);
+    await cleared();
     assert.doesNotMatch(await p.evaluate(()=>JSON.stringify([localStorage,sessionStorage])),/QAMAP|24\.71364|46\.67532/);
     assert.equal(context.pages().length,1);
     pass('Page exit clears telemetry without opening providers or persisting any sample fixes');

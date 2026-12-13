@@ -74,6 +74,7 @@ const fresh = [sample(7411,17,24.1675,46.972,30), sample(7433,15,26.168,43.412),
     const pass=async label=>{
       const policy=await p.evaluate(()=>window.cachePolicies);
       assert.deepEqual(policy,Array(calls).fill('no-store'));
+      assert.equal(await p.locator('#zo-auto,#zo-poll').count(),0);
       assert.deepEqual(errors,[]);
       assert.equal(replies.length,0);
       assert.equal(context.pages().length,1);
@@ -116,6 +117,7 @@ const fresh = [sample(7411,17,24.1675,46.972,30), sample(7433,15,26.168,43.412),
     assert.deepEqual(await plates(),['QAFIX 7411','QAFIX 7422']);
     assert.match(await summary(),/2 من 2/);
     assert.match(await summary(),/12:00:00/);
+    assert.match(await el('zo-next').innerText(),/تحديث يدوي/);
     await pass('Only a successful server read reveals the map shortcut, count and Riyadh fetch time');
     for(const width of [320,360,390,430,768,1280]){
       await p.setViewportSize({width,height:844});
@@ -145,7 +147,6 @@ const fresh = [sample(7411,17,24.1675,46.972,30), sample(7433,15,26.168,43.412),
       await button.dispatchEvent('click');
       await sync.dispatchEvent('click');
     }});
-    assert(!await el('zo-auto').isChecked());
     assert(await button.isEnabled());
     await pass('Concurrent presses of both controls cause one scoped GET with no-store');
     assert.equal(await el('zo-find').inputValue(),'');

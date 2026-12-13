@@ -20,36 +20,37 @@ const point = {plate:'QAOPS 8321',observedAt:ago(90),distanceKm:220,consumedLite
 
 (async()=>{
   const browser = await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||
-    (fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});
+    (fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
+    args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']});
   try {
     const p = await browser.newPage({locale:'ar-SA',timezoneId:'Asia/Riyadh',hasTouch:true,isMobile:true,
       serviceWorkers:'block',viewport:{width:390,height:844}});
     const errors=[],net=[],calls=[],queue=[];
     p.on('pageerror',e=>errors.push(e.message));
     p.setDefaultTimeout(5000);
+    await p.clock.install({time:new Date(now)});
     await p.clock.setFixedTime(new Date(now));
-    await p.addInitScript(()=>{
-      // Exercise the application's own minute callback without waiting a minute in real time.
-      const later=window.setTimeout, clear=window.clearTimeout, timers=new Map();
-      let id=-1;
-      window.setTimeout=(fn,ms,...args)=>{
-        if(ms!==60000)return later(fn,ms,...args);
-        timers.set(--id,fn);return id;
+    await p.addInitScript(endpoint=>{
+      // Count attempts before browser scheduling, including any that abort before routing.
+      const fetch=window.fetch.bind(window);
+      window.snapshotAttempts=0;
+      window.fetch=(input,init)=>{
+        if(new URL(input instanceof Request?input.url:input,location.href).href===endpoint)window.snapshotAttempts++;
+        return fetch(input,init);
       };
-      window.clearTimeout=key=>{if(!timers.delete(key))clear(key)};
-      window.minute=()=>{
-        const batch=[...timers.values()];timers.clear();
-        for(const fire of batch)fire();
-        return batch.length;
-      };
+      window.audioAttempts=0;
+      Object.defineProperty(navigator,'mediaDevices',{value:{
+        getUserMedia(){window.audioAttempts++;throw Error('No microphone in offline checks')}
+      }});
       window.confirm=()=>true;
       window.webkitSpeechRecognition=window.SpeechRecognition=class {
-        start(){window.testRecognizer=this;this.onstart?.()}
+        start(){window.audioAttempts++;window.testRecognizer=this;this.onstart?.()}
         stop(){}
         abort(){}
       };
-    });
-    await p.route('**/*',async r=>{
+    },snapshot);
+    await p.context().routeWebSocket('**/*',ws=>{errors.push('Unexpected socket');ws.close()});
+    await p.context().route('**/*',async r=>{
       const req=r.request();
       if(req.url()===url)return r.fulfill({contentType:'text/html; charset=utf-8',body:html});
       if(req.url()!==snapshot){
@@ -82,14 +83,26 @@ const point = {plate:'QAOPS 8321',observedAt:ago(90),distanceKm:220,consumedLite
       assert.equal(await loc('#zo-view').isVisible(),false);
       assert.equal((await loc('#zo-list,#zo-map,#zo-rollup,#zo-detail,#zo-count').allTextContents()).join('').trim(),'');
       assert.equal(await loc('#zo-find').inputValue(),'');
-      assert.equal(await loc('#zo-auto').isChecked(),false);
+      assert.equal(await loc('#zo-auto,#zo-poll,#zt-start').count(),0);
     };
     const refresh=async(options={},state='live',trigger=()=>loc(sync).click())=>{
+      const before=calls.length;
       queue.push(options);
       await Promise.all([p.waitForResponse(snapshot),trigger()]);
       await loc(sync+':enabled').waitFor();
       await mode(state);
       assert.equal(queue.length,0);
+      assert.equal(calls.length,before+1);
+      assert.equal(await p.evaluate(()=>window.snapshotAttempts),before+1);
+    };
+    const quiet=async action=>{
+      const before=calls.length;
+      if(action)await action();
+      // A local age display can update. Timer ticks cannot request fresh locations.
+      await p.clock.fastForward(60001);
+      await p.clock.fastForward(60001);
+      assert.equal(await p.evaluate(()=>window.snapshotAttempts),before);
+      assert.equal(calls.length,before);
     };
     const upload=async(body,state='file',ext='json')=>{
       const file={name:'qa.'+ext,mimeType:ext==='csv'?'text/csv':'application/json',
@@ -111,6 +124,10 @@ const point = {plate:'QAOPS 8321',observedAt:ago(90),distanceKm:220,consumedLite
       speakAssistantReply=async(msg)=>window.spoken.push(msg);
       return String(db.id);
     });
+    await quiet();
+    assert.equal(calls.length,0);
+    assert.equal(await loc('#zo-auto,#zo-poll,#zt-start').count(),0);
+    assert.equal(await p.evaluate(()=>window.audioAttempts),0);
     await loc('#dheeban-emblem-wrap').tap();
     await p.waitForFunction(()=>window.testRecognizer);
     await p.evaluate(()=>{
@@ -216,27 +233,25 @@ const point = {plate:'QAOPS 8321',observedAt:ago(90),distanceKm:220,consumedLite
     await refresh({vehicles:[]},'empty');
     await noData();
     pass('Wrong envelope company, missing API and empty scope clear the display');
-    await refresh({},'live',()=>loc('#zo-auto').check());
-    await refresh({vehicles:[{...point,observedAt:ago(30),consumedLiters:96}]},'live',
-      async()=>assert.equal(await p.evaluate(()=>window.minute()),1));
+    await refresh();
+    await quiet();
+    await refresh({vehicles:[{...point,observedAt:ago(30),consumedLiters:96}]});
     assert.match(await txt('#zo-rollup'),/96 لتر/);
-    assert.equal(await loc('#zo-auto').isChecked(),true);
     const visibility=hidden=>p.evaluate(hidden=>{
       Object.defineProperty(document,'hidden',{value:hidden,configurable:true});
       document.dispatchEvent(new Event('visibilitychange'));
     },hidden);
-    await visibility(true);
-    assert.equal(await p.evaluate(()=>window.minute()),0);
-    assert.equal(await loc('#zo-auto').isChecked(),true);
-    await refresh({vehicles:[{...point,observedAt:ago(20),consumedLiters:97}]},'live',()=>visibility(false));
+    await quiet(()=>visibility(true));
+    await quiet(()=>visibility(false));
+    assert.match(await txt('#zo-rollup'),/96 لتر/);
+    await refresh({vehicles:[{...point,observedAt:ago(20),consumedLiters:97}]});
     assert.match(await txt('#zo-rollup'),/97 لتر/);
-    pass('Automatic polling pauses while hidden and resumes on visibility');
-    await refresh({status:429,code:'rate_limited'},'error',()=>p.evaluate(()=>window.minute()));
-    assert.equal(await loc('#zo-auto').isChecked(),false);
+    pass('Launch, minute ticks and visibility changes fetch nothing until a deliberate refresh');
+    await refresh({status:429,code:'rate_limited'},'error');
     assert.match(await meter(),/حدّ الطلبات/);
-    await p.evaluate(()=>window.minute());
+    await quiet();
     assert.equal(await loc(sync).isEnabled(),true);
-    pass('Minute refresh updates a visible fleet and stops polling on rate limiting');
+    pass('A rate-limited manual read reports 429 without retrying automatically');
     await refresh({status:401},'error');
     await noData();
     assert.match(await meter(),/صلاحية/);
@@ -251,7 +266,7 @@ const point = {plate:'QAOPS 8321',observedAt:ago(90),distanceKm:220,consumedLite
     let release;
     queue.push({wait:new Promise(resolve=>{release=resolve})});
     const done=p.waitForEvent('requestfailed',req=>req.url()===snapshot);
-    await Promise.all([p.waitForRequest(snapshot),loc('#zo-auto').check()]);
+    await Promise.all([p.waitForRequest(snapshot),loc(sync).click()]);
     await run(()=>{
       authSession={role:'driver',tenantId:db.id,userName:'qa-driver',allowedStations:['driver_portal']};
       zFleetOps.check();
@@ -262,7 +277,7 @@ const point = {plate:'QAOPS 8321',observedAt:ago(90),distanceKm:220,consumedLite
     assert.match(await receipt('جرب التتبع'),/المخوّل|المخول/);
     await run(()=>{authSession=window.owner;zFleetOps.check()});
     await noData();
-    pass('Role downgrade aborts an in-flight auto request and blocks spoken access');
+    pass('Role downgrade aborts an in-flight manual request and blocks spoken access');
     await refresh();
     await run(()=>{
       authSession={role:'company_admin',tenantId:db.id,userName:'qa-fleet-restricted',
@@ -274,7 +289,15 @@ const point = {plate:'QAOPS 8321',observedAt:ago(90),distanceKm:220,consumedLite
     assert.match(await receipt('حدث التتبع'),/المخوّل|المخول/);
     await run(()=>{authSession=window.owner;zFleetOps.check()});
     pass('A company admin without fleet access cannot refresh or open the manual ledger');
-    await refresh();
+    await quiet(()=>run(()=>returnToHomeView(true)));
+    const beforeAudio=await p.evaluate(()=>window.audioAttempts);
+    await refresh({},'live',()=>loc('#zt-home').tap());
+    await quiet();
+    assert.match(await txt('#zo-detail'),/QAOPS 8321/);
+    assert.equal(await p.evaluate(()=>window.audioAttempts),beforeAudio);
+    assert.equal(p.url(),url);
+    assert.equal(p.context().pages().length,1);
+    pass('Home refresh beside the microphone sends one scoped GET without starting audio');
     await p.evaluate(()=>dispatchEvent(new Event('pagehide')));
     await noData();
     assert.equal(await run(()=>window.unmodified()),true);
