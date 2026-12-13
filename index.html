@@ -5709,7 +5709,7 @@ if (typeof globalThis !== 'undefined') {
  *    - Sales Invoices (.xlsx): Repeats header fields on every multi-item row + mandatory ZATCA Phase 2 payment_method + never mixes value & % discount.
  *    - Manual Journals (.xlsx): Date (dd/mm/yy) & Description ONLY on row 1 of each sequence + strict 'G/L Accounts' | 'Customer Payment' | 'Vendor Payment' + leaf account code + blank row after every balanced entry + |Debit - Credit| < 0.01.
  *    - New Customers & Services (.xlsx): Auto-assigns Qoyod Customer References for newly scanned clients.
- * 3) 1-Click Direct Qoyod REST API v2.0 Sync (`https://api.qoyod.com/2.0/` with `API-KEY` header, isolated per company).
+ * 3) Local spreadsheets and payload helpers. Live reads use the isolated company gateway.
  */
 
 const QOYOD_DEFAULT_BASE_URL = 'https://api.qoyod.com/2.0';
@@ -5838,7 +5838,7 @@ function ensureQoyodConfig(tenant) {
   }
   const qc = tenant.qoyodConfig;
   qc.baseUrl = String(qc.baseUrl || QOYOD_DEFAULT_BASE_URL).replace(/\/+$/, '');
-  qc.apiKey = String(qc.apiKey || '').trim();
+  delete qc.apiKey; // Never use a legacy provider credential in the browser.
   qc.defaultLocation = String(qc.defaultLocation || 'الفرع الرئيسي').trim();
   qc.defaultInventoryId = Number(qc.defaultInventoryId || 1);
   qc.defaultProductId = Number(qc.defaultProductId || 1);
@@ -6622,670 +6622,17 @@ function buildQoyodNewCustomersAndProductsSheet(tenant) {
   };
 }
 
-/**
- * Internal helper to call Qoyod REST API v2.0 directly (`API-KEY` header) with CORS-proof
- * automatic fallback via Cloud Relay (`Zimam_Master_GoogleSheets_v8.gs` / `Zimam_Cloudflare_Worker_Addon.js`)
- * and local Node `/api/qoyod/proxy`.
- * @param {string} endpointPath e.g. `/customers`
- * @param {{ method?: string, apiKey?: string, baseUrl?: string, body?: any, fetchImpl?: typeof fetch, relayUrl?: string, proxyUrl?: string }} [opts]
- * @returns {Promise<{ ok: boolean, status: number, data?: any, error?: string, url?: string, method?: string, via?: string }>}
- */
-async function callQoyodRestEndpoint(endpointPath, opts = {}) {
-  const apiKey = String(opts?.apiKey || '').trim();
-  if (!apiKey) {
-    return { ok: false, status: 401, error: 'مفتاح API-KEY الخاص بنظام قيود غير مُدخل.' };
-  }
-  const fetchFn = opts.fetchImpl || globalThis.fetch;
-  if (typeof fetchFn !== 'function') {
-    return { ok: false, status: 0, error: 'واجهة الاتصال الشبكي غير متوفرة.' };
-  }
-
-  const base = String(opts.baseUrl || QOYOD_DEFAULT_BASE_URL).replace(/\/+$/, '');
-  const cleanPath = endpointPath.startsWith('/') ? endpointPath : `/${endpointPath}`;
-  const method = (opts.method || 'GET').toUpperCase();
-  const url = `${base}${cleanPath}`;
-
-  /** @type {RequestInit} */
-  const reqInit = {
-    method,
-    headers: {
-      'API-KEY': apiKey,
-      'Accept': 'application/json',
-      'Content-Type': 'application/json'
-    },
-    ...(opts.body ? { body: JSON.stringify(opts.body) } : {})
-  };
-
-  const fallbackTargets = [opts.relayUrl, opts.proxyUrl].filter((u) => Boolean(u && String(u).trim()));
-  const invokeProxyTarget = async (targetProxy) => {
-    const isGas = /script\.google\.com|googleusercontent\.com/i.test(String(targetProxy));
-    const pRes = await fetchFn(String(targetProxy), {
-      method: 'POST',
-      headers: { 'Content-Type': isGas ? 'text/plain;charset=utf-8' : 'application/json' },
-      body: JSON.stringify({
-        action: 'qoyod_api_proxy',
-        endpoint: cleanPath,
-        method,
-        apiKey,
-        baseUrl: base,
-        payload: opts.body || null
-      })
-    });
-    const pTxt = await pRes.text();
-    /** @type {any} */
-    let pJson = {};
-    try { pJson = pTxt ? JSON.parse(pTxt) : {}; } catch (_) { pJson = { raw: pTxt }; }
-    if (pJson && typeof pJson === 'object' && ('ok' in pJson || 'data' in pJson)) {
-      const resolvedData = (pJson.data !== undefined && pJson.data !== null) ? pJson.data : pJson;
-      const isOk = pJson.ok !== false && pRes.ok;
-      return {
-        ...pJson,
-        data: resolvedData,
-        ok: isOk,
-        status: pJson.status ?? pRes.status,
-        error: !isOk ? (pJson.error || pJson.msg || `HTTP ${pJson.status ?? pRes.status}`) : '',
-        via: 'proxy'
-      };
-    }
-    if (pRes.ok) return { ok: true, status: pRes.status, data: pJson, via: 'proxy' };
-    return null;
-  };
-
-  if (fallbackTargets.length) {
-    for (const targetProxy of fallbackTargets) {
-      try {
-        const proxyOut = await invokeProxyTarget(targetProxy);
-        if (proxyOut && proxyOut.ok) return proxyOut;
-      } catch (_) {}
-    }
-  }
-
-  try {
-    const res = await fetchFn(url, reqInit);
-    const txt = await res.text();
-    /** @type {any} */
-    let data = {};
-    try { data = txt ? JSON.parse(txt) : {}; } catch (_) { data = { raw: txt }; }
-    if (res.ok) return { ok: true, status: res.status, data, url, method, via: 'direct' };
-    return { ok: false, status: res.status, data, error: data?.message || data?.error || `HTTP ${res.status}` };
-  } catch (err) {
-    return { ok: false, status: 0, error: err instanceof Error ? err.message : String(err) };
-  }
+// Retain old exported names for offline extensions. Provider requests and writes
+// cannot be authorized through the old browser/AI relay interface.
+async function callQoyodRestEndpoint(){
+  return {ok:false,code:'server_required',msg:'استخدم ربط الشركة للقراءة. الترحيل إلى قيود غير مفعّل.'};
 }
-
-/**
- * Extract array payload from Qoyod response wrapper `{ [rootKey]: [...] }`.
- * @param {any} data
- * @param {string} rootKey
- * @returns {any[]}
- */
-function extractQoyodResourceArray(data, rootKey) {
-  if (Array.isArray(data?.[rootKey])) return data[rootKey];
-  if (Array.isArray(data)) return data;
-  if (data && typeof data === 'object') {
-    for (const val of Object.values(data)) {
-      if (Array.isArray(val)) return val;
-    }
-  }
-  return [];
-}
-
-/**
- * Fetch all pages (`?page=1, 2, ...`) for a Qoyod v2.0 collection until empty array or duplicate page guard,
- * supporting optional Ransack incremental sync filter `?q[updated_at_gteq]=...`.
- * @param {string} endpointPath
- * @param {string} rootKey
- * @param {{ apiKey?: string, baseUrl?: string, fetchImpl?: typeof fetch, relayUrl?: string, proxyUrl?: string, updatedAfter?: string, maxPages?: number }} [opts]
- */
-async function fetchAllQoyodPages(endpointPath, rootKey, opts = {}) {
-  const maxPages = Math.max(1, Math.min(100, Number(opts.maxPages || 50)));
-  const cleanBasePath = endpointPath.startsWith('/') ? endpointPath : `/${endpointPath}`;
-  const updatedAfter = String(opts.updatedAfter || '').trim();
-  const collected = [];
-  const seenSignatures = new Set();
-  let lastStatus = 200;
-  let lastError = '';
-  let pagesFetched = 0;
-  let hadOkPage = false;
-
-  for (let page = 1; page <= maxPages; page++) {
-    const qs = [];
-    if (page > 1) qs.push(`page=${page}`);
-    if (updatedAfter) qs.push(`q[updated_at_gteq]=${encodeURIComponent(updatedAfter)}`);
-    const fullPath = qs.length
-      ? `${cleanBasePath}${cleanBasePath.includes('?') ? '&' : '?'}${qs.join('&')}`
-      : cleanBasePath;
-    const res = await callQoyodRestEndpoint(fullPath, opts);
-    lastStatus = Number(res.status || 0);
-    if (!res.ok) {
-      if (page === 1) lastError = res.error || `HTTP ${lastStatus}`;
-      break;
-    }
-    hadOkPage = true;
-    pagesFetched++;
-    const items = extractQoyodResourceArray(res.data, rootKey);
-    if (!items.length) break;
-
-    let addedOnThisPage = 0;
-    for (const item of items) {
-      const sig = item?.id !== undefined && item?.id !== null
-        ? `${rootKey}:${String(item.id)}`
-        : `${rootKey}:${JSON.stringify(item).slice(0, 140)}`;
-      if (!seenSignatures.has(sig)) {
-        seenSignatures.add(sig);
-        collected.push(item);
-        addedOnThisPage++;
-      }
-    }
-    // Guard against static/unpaginated mocks returning the same page 1 records for ?page=2
-    if (addedOnThisPage === 0) break;
-  }
-
-  return {
-    ok: hadOkPage,
-    status: lastStatus,
-    error: lastError,
-    pagesFetched,
-    items: collected
-  };
-}
-
-/**
- * Push a newly matched/missing contact `{ contact }` to Qoyod `/customers` or `/vendors` when syncing outbound.
- * @param {'customers' | 'vendors'} target
- * @param {{ name: string, vatNo?: string, phone?: string, email?: string }} entity
- * @param {any} commonOpts
- */
-async function ensureRemoteQoyodContact(target, entity, commonOpts) {
-  const endpoint = target === 'vendors' ? '/vendors' : '/customers';
-  const payload = {
-    contact: {
-      name: String(entity?.name || 'عميل زمام').trim(),
-      ...(entity?.vatNo ? { tax_number: String(entity.vatNo) } : {}),
-      ...(entity?.phone ? { phone_number: String(entity.phone) } : {}),
-      ...(entity?.email ? { email: String(entity.email) } : {}),
-      status: 'Active'
-    }
-  };
-  const res = await callQoyodRestEndpoint(endpoint, { ...commonOpts, method: 'POST', body: payload });
-  if (res.ok) {
-    const id = Number(res.data?.contact?.id || res.data?.customer?.id || res.data?.vendor?.id || res.data?.id || 0);
-    return { ok: true, contactId: id || 0, data: res.data };
-  }
-  return { ok: false, contactId: 0, error: res.error || '' };
-}
-
-/**
- * Merge or push item deduplicated by `qoyodRemoteId`.
- * @param {any[]} arr
- * @param {string | number} remoteId
- * @param {Record<string, any>} item
- * @param {(x: any) => boolean} [extraMatcher]
- */
-function upsertByQoyodRemoteId(arr, remoteId, item, extraMatcher) {
-  const rid = String(remoteId || '').trim();
-  const idx = arr.findIndex((x) =>
-    x && (
-      (rid && (String(x.qoyodRemoteId || '') === rid || String(x.qoyodSyncedId || '') === rid)) ||
-      (typeof extraMatcher === 'function' && extraMatcher(x))
-    )
-  );
-  if (idx >= 0) {
-    arr[idx] = { ...arr[idx], ...item, ...(rid ? { qoyodRemoteId: rid } : {}) };
-    return false;
-  }
-  arr.unshift({ ...item, ...(rid ? { qoyodRemoteId: rid } : {}) });
-  return true;
-}
-
-/**
- * 1-Click Direct Qoyod REST API v2.0 Full 19-Resource Pull (`?page=1, 2, ...` + optional Ransack `updatedAfter`).
- * Pulls all 19 official resources (`/accounts`, `/customers`, `/vendors`, `/products`, `/categories`,
- * `/product_unit_types`, `/inventories`, `/orders`, `/bills`, `/bill_payments`, `/simple_bills`,
- * `/simple_bill_payments`, `/debit_notes`, `/quotes`, `/invoices`, `/invoice_payments`, `/credit_notes`,
- * `/receipts`, `/journal_entries`) into canonical company tables cleanly and idempotently!
- * @param {Record<string, any>} tenant
- * @param {{ apiKey?: string, baseUrl?: string, fetchImpl?: typeof fetch, relayUrl?: string, proxyUrl?: string, updatedAfter?: string, maxPages?: number }} [opts]
- */
-async function syncMasterDataFromQoyodApi(tenant, opts = {}) {
-  const qc = ensureQoyodConfig(tenant);
-  if (!qc) return { ok: false, msg: 'ملف المنشأة غير صالح.' };
-
-  const apiKey = String(opts.apiKey || qc.apiKey || '').trim();
-  if (!apiKey) return { ok: false, msg: 'أدخل مفتاح API لنظام قيود أولاً (قيود › الإعدادات العامة › مفتاح API).' };
-  qc.apiKey = apiKey;
-  if (opts.baseUrl) qc.baseUrl = String(opts.baseUrl).replace(/\/+$/, '');
-
-  const common = {
-    apiKey,
-    baseUrl: qc.baseUrl,
-    fetchImpl: opts.fetchImpl,
-    relayUrl: opts.relayUrl,
-    proxyUrl: opts.proxyUrl,
-    updatedAfter: opts.updatedAfter,
-    maxPages: opts.maxPages
-  };
-
-  /** @type {Record<string, any>} */
-  const fetchedMap = {};
-  const pullResults = await Promise.all(
-    QOYOD_19_RESOURCES.map(async (r) => {
-      const res = await fetchAllQoyodPages(r.path, r.rootKey, common);
-      fetchedMap[r.key] = res;
-      return { key: r.key, res };
-    })
-  );
-
-  const anyOk = pullResults.some((x) => x.res.ok);
-  if (!anyOk) {
-    const firstErr = fetchedMap.customers || fetchedMap.accounts || pullResults[0]?.res;
-    return {
-      ok: false,
-      status: firstErr?.status || 0,
-      endpointsPulled: 0,
-      msg: `تعذر الاتصال بواجهة قيود API: ${firstErr?.error || 'تأكد من صحة مفتاح API-KEY أو الاتصال بالإنترنت'}`
-    };
-  }
-
-  /** @type {Record<string, number>} */
-  const resourcesSynced = {};
-  for (const r of QOYOD_19_RESOURCES) {
-    resourcesSynced[r.key] = 0;
-  }
-
-  // 1) /accounts -> qc.accounts, qc.subAccounts & tenant.chartOfAccounts
-  for (const a of (fetchedMap.accounts?.items || [])) {
-    const accountId = Number(a.id || 0);
-    const code = String(a.code || a.id || '').trim();
-    const name = String(a.name_ar || a.name || '').trim();
-    if (!code || !name) continue;
-    upsertByQoyodRemoteId(qc.accounts, accountId || code, { accountId, code, name, accType: String(a.type || ''), isParent: Boolean(a.is_parent) }, (x) => x.code === code);
-    if (a.is_parent !== true && a.can_post !== false) {
-      if (!qc.subAccounts.some((x) => x.code === code)) {
-        qc.subAccounts.push({ accountId, code, name, accType: String(a.type || ''), isLeaf: true });
-      }
-      resourcesSynced.accounts++;
-    }
-    if (!tenant.chartOfAccounts.some((x) => x.code === code)) {
-      tenant.chartOfAccounts.push({ id: `ACC-QYD-${accountId || code}`, qoyodRemoteId: String(accountId || code), code, name, type: String(a.type || 'عام'), isLeaf: a.is_parent !== true });
-    }
-  }
-
-  // 2) /customers -> qc.customers & tenant.clients
-  for (const c of (fetchedMap.customers?.items || [])) {
-    const name = String(c.name || c.organization || '').trim();
-    if (!name) continue;
-    const contactId = Number(c.id || 0);
-    const customerRef = String(c.reference || c.customer_reference || contactId || `CUST-${resourcesSynced.customers + 1}`);
-    const vatNo = String(c.tax_number || '').replace(/\D/g, '');
-    upsertByQoyodRemoteId(
-      qc.customers,
-      contactId || customerRef,
-      { contactId, customerRef, name, vatNo, phone: String(c.phone_number || ''), email: String(c.email || '') },
-      (x) => x.customerRef === customerRef || normQoyodKey(x.name) === normQoyodKey(name)
-    );
-    const cli = tenant.clients.find((x) => normQoyodKey(x.name || x.clientName) === normQoyodKey(name) || (contactId && Number(x.qoyodContactId) === contactId));
-    if (cli) {
-      cli.qoyodContactId = contactId;
-      cli.qoyodRemoteId = String(contactId || customerRef);
-      cli.qoyodCustomerRef = customerRef;
-      if (vatNo) cli.vatNo = vatNo;
-    } else {
-      tenant.clients.push({
-        id: `CLI-QYD-${contactId || customerRef}`,
-        qoyodRemoteId: String(contactId || customerRef),
-        name,
-        clientName: name,
-        qoyodContactId: contactId,
-        qoyodCustomerRef: customerRef,
-        vatNo
-      });
-    }
-    resourcesSynced.customers++;
-  }
-
-  // 3) /vendors -> qc.vendors & tenant.vendors
-  for (const v of (fetchedMap.vendors?.items || [])) {
-    const name = String(v.name || v.organization || '').trim();
-    if (!name) continue;
-    const vendorId = Number(v.id || 0);
-    const vendorRef = String(v.reference || `VND-${vendorId || resourcesSynced.vendors + 1}`);
-    const vatNo = String(v.tax_number || '');
-    upsertByQoyodRemoteId(qc.vendors, vendorId || vendorRef, { vendorId, vendorRef, name, vatNo }, (x) => x.vendorRef === vendorRef || normQoyodKey(x.name) === normQoyodKey(name));
-    upsertByQoyodRemoteId(tenant.vendors, vendorId || vendorRef, { id: `VND-QYD-${vendorId || vendorRef}`, name, vatNo, phone: String(v.phone_number || ''), email: String(v.email || '') }, (x) => normQoyodKey(x.name) === normQoyodKey(name));
-    resourcesSynced.vendors++;
-  }
-
-  // 4) /products -> qc.products
-  for (const p of (fetchedMap.products?.items || [])) {
-    const sku = String(p.sku || p.id || '').trim();
-    const name = String(p.name_ar || p.name || '').trim();
-    if (!name) continue;
-    const productId = Number(p.id || 1);
-    upsertByQoyodRemoteId(qc.products, productId || sku, { productId, sku, name, unitPrice: qRound2(p.selling_price || 0), categoryId: p.category_id || null, unitTypeId: p.product_unit_type_id || null }, (x) => x.productId === productId || (sku && x.sku === sku));
-    resourcesSynced.products++;
-  }
-  if (qc.products[0]?.productId) qc.defaultProductId = qc.products[0].productId;
-  if (qc.products[0]?.sku) qc.defaultProductSku = qc.products[0].sku;
-
-  // 5) /categories -> qc.categories
-  for (const cat of (fetchedMap.categories?.items || [])) {
-    const cid = Number(cat.id || 0);
-    const name = String(cat.name_ar || cat.name || '').trim();
-    if (!name && !cid) continue;
-    upsertByQoyodRemoteId(qc.categories, cid || name, { id: cid, name, parentId: cat.parent_id || null, description: String(cat.description || '') });
-    resourcesSynced.categories++;
-  }
-
-  // 6) /product_unit_types -> qc.productUnitTypes
-  for (const u of (fetchedMap.product_unit_types?.items || [])) {
-    const uid = Number(u.id || 0);
-    const unitName = String(u.unit_name || u.name || '').trim();
-    if (!unitName && !uid) continue;
-    upsertByQoyodRemoteId(qc.productUnitTypes, uid || unitName, { id: uid, unitName, representation: String(u.unit_representation || '') });
-    resourcesSynced.product_unit_types++;
-  }
-
-  // 7) /inventories -> qc.inventories & qc.locations
-  for (const loc of (fetchedMap.inventories?.items || [])) {
-    const name = String(loc.name_ar || loc.name || '').trim();
-    if (!name) continue;
-    const inventoryId = Number(loc.id || 1);
-    upsertByQoyodRemoteId(qc.inventories, inventoryId, { inventoryId, name, arName: String(loc.ar_name || name) });
-    if (!qc.locations.some((x) => x.inventoryId === inventoryId)) {
-      qc.locations.push({ inventoryId, name });
-    }
-    resourcesSynced.inventories++;
-  }
-  if (qc.locations[0]?.inventoryId) qc.defaultInventoryId = qc.locations[0].inventoryId;
-  if (qc.locations[0]?.name) qc.defaultLocation = qc.locations[0].name;
-
-  // 8) /orders -> qc.orders
-  for (const ord of (fetchedMap.orders?.items || [])) {
-    const oid = ord.id ?? ord.reference;
-    if (!oid) continue;
-    upsertByQoyodRemoteId(qc.orders, oid, { id: ord.id, reference: String(ord.reference || oid), contactId: ord.contact_id || null, status: String(ord.status || ''), total: qRound2(ord.total || 0), issueDate: String(ord.issue_date || '') });
-    resourcesSynced.orders++;
-  }
-
-  // 9) /bills -> tenant.invoices + qc.bills
-  for (const b of (fetchedMap.bills?.items || [])) {
-    const bid = b.id ?? b.reference;
-    if (!bid) continue;
-    const total = qRound2(b.total ?? b.total_amount ?? 0);
-    const vat = qRound2(b.tax_amount ?? 0);
-    const net = qRound2(b.subtotal ?? (total - vat));
-    const ref = String(b.reference || `QYD-BILL-${bid}`);
-    upsertByQoyodRemoteId(qc.bills, bid, b);
-    upsertByQoyodRemoteId(
-      tenant.invoices,
-      bid,
-      {
-        id: `BILL-QYD-${bid}`,
-        docNo: ref,
-        date: formatQoyodDates(b.issue_date || b.date).iso,
-        vendor: String(b.contact?.name || b.vendor_name || `مورد قيود #${b.contact_id || '-'}`),
-        category: 'مشتريات قيود',
-        desc: String(b.description || `فاتورة مشتريات قيود #${ref}`),
-        net,
-        vat,
-        total,
-        status: String(b.status || 'معتمد ✓')
-      },
-      (x) => x.docNo === ref
-    );
-    resourcesSynced.bills++;
-  }
-
-  // 10) /bill_payments -> tenant.paymentVouchers + qc.billPayments
-  for (const bp of (fetchedMap.bill_payments?.items || [])) {
-    const bpid = bp.id ?? bp.reference;
-    if (!bpid) continue;
-    upsertByQoyodRemoteId(qc.billPayments, bpid, bp);
-    upsertByQoyodRemoteId(tenant.paymentVouchers, `BP-${bpid}`, {
-      id: `PV-QYD-BP-${bpid}`,
-      voucherNo: String(bp.reference || `PV-BP-${bpid}`),
-      date: formatQoyodDates(bp.date).iso,
-      amount: qRound2(bp.amount || 0),
-      sourceType: 'bill_payment',
-      billId: bp.bill_id || null,
-      notes: String(bp.description || 'سداد فاتورة مشتريات من قيود')
-    });
-    resourcesSynced.bill_payments++;
-  }
-
-  // 11) /simple_bills -> tenant.invoices + tenant.dieselLogs + qc.simpleBills
-  for (const sb of (fetchedMap.simple_bills?.items || [])) {
-    const sbid = sb.id ?? sb.reference;
-    if (!sbid) continue;
-    const total = qRound2(sb.total ?? sb.total_amount ?? 0);
-    const vat = qRound2(sb.tax_amount ?? 0);
-    const net = qRound2(sb.subtotal ?? (total - vat));
-    const desc = String(sb.description || `مصروف مبسط من قيود #${sbid}`);
-    const ref = String(sb.reference || `QYD-SB-${sbid}`);
-    const dtIso = formatQoyodDates(sb.issue_date || sb.date).iso;
-    upsertByQoyodRemoteId(qc.simpleBills, sbid, sb);
-    upsertByQoyodRemoteId(tenant.invoices, `SB-${sbid}`, {
-      id: `SB-QYD-${sbid}`,
-      docNo: ref,
-      date: dtIso,
-      vendor: String(sb.contact?.name || sb.vendor_name || 'مصروف قيود مبسط'),
-      category: 'فواتير مبسطة ومصروفات',
-      desc,
-      net,
-      vat,
-      total,
-      isSimpleBill: true,
-      status: String(sb.status || 'معتمد ✓')
-    });
-    if (/ديزل|وقود|diesel|fuel|محروقات/i.test(desc)) {
-      upsertByQoyodRemoteId(tenant.dieselLogs, `SB-${sbid}`, {
-        id: `DSL-QYD-${sbid}`,
-        date: dtIso,
-        station: String(sb.contact?.name || 'محطة وقود قيود'),
-        amountSar: total,
-        liters: qRound2(total / 1.79),
-        notes: desc
-      });
-    }
-    resourcesSynced.simple_bills++;
-  }
-
-  // 12) /simple_bill_payments -> tenant.paymentVouchers + qc.simpleBillPayments
-  for (const sbp of (fetchedMap.simple_bill_payments?.items || [])) {
-    const sbpid = sbp.id ?? sbp.reference;
-    if (!sbpid) continue;
-    upsertByQoyodRemoteId(qc.simpleBillPayments, sbpid, sbp);
-    upsertByQoyodRemoteId(tenant.paymentVouchers, `SBP-${sbpid}`, {
-      id: `PV-QYD-SBP-${sbpid}`,
-      voucherNo: String(sbp.reference || `PV-SBP-${sbpid}`),
-      date: formatQoyodDates(sbp.date).iso,
-      amount: qRound2(sbp.amount || 0),
-      sourceType: 'simple_bill_payment',
-      notes: String(sbp.description || 'سداد فاتورة مبسطة من قيود')
-    });
-    resourcesSynced.simple_bill_payments++;
-  }
-
-  // 13) /debit_notes -> tenant.creditDebitNotes + qc.debitNotes
-  for (const dn of (fetchedMap.debit_notes?.items || [])) {
-    const dnid = dn.id ?? dn.reference;
-    if (!dnid) continue;
-    upsertByQoyodRemoteId(qc.debitNotes, dnid, dn);
-    upsertByQoyodRemoteId(tenant.creditDebitNotes, `DN-${dnid}`, {
-      id: `DN-QYD-${dnid}`,
-      noteNo: String(dn.reference || `DN-${dnid}`),
-      noteType: 'DEBIT_NOTE',
-      date: formatQoyodDates(dn.issue_date || dn.date).iso,
-      totalWithVat: qRound2(dn.total || 0),
-      reason: String(dn.description || 'إشعار مدين من قيود')
-    });
-    resourcesSynced.debit_notes++;
-  }
-
-  // 14) /quotes -> qc.quotes
-  for (const q of (fetchedMap.quotes?.items || [])) {
-    const qid = q.id ?? q.reference;
-    if (!qid) continue;
-    upsertByQoyodRemoteId(qc.quotes, qid, q);
-    resourcesSynced.quotes++;
-  }
-
-  // 15) /invoices -> tenant.clientInvoices + qc.invoices
-  for (const iv of (fetchedMap.invoices?.items || [])) {
-    const ivid = iv.id ?? iv.reference;
-    if (!ivid) continue;
-    const total = qRound2(iv.total ?? iv.total_amount ?? 0);
-    const vat = qRound2(iv.tax_amount ?? 0);
-    const net = qRound2(iv.subtotal ?? (total - vat));
-    const invNo = String(iv.reference || `QYD-INV-${ivid}`);
-    upsertByQoyodRemoteId(qc.invoices, ivid, iv);
-    upsertByQoyodRemoteId(
-      tenant.clientInvoices,
-      ivid,
-      {
-        id: `CINV-QYD-${ivid}`,
-        invoiceNo: invNo,
-        date: formatQoyodDates(iv.issue_date || iv.date).iso,
-        clientName: String(iv.contact?.name || iv.customer_name || qc.customers.find((c) => c.contactId === Number(iv.contact_id))?.name || `عميل قيود #${iv.contact_id || '-'}`),
-        qoyodContactId: Number(iv.contact_id || 0),
-        cargoValueNet: net,
-        vatAmount: vat,
-        totalWithVat: total,
-        paidAmount: qRound2(iv.paid_amount || 0),
-        remainingBalance: qRound2(iv.due_amount ?? (total - Number(iv.paid_amount || 0))),
-        paymentStatus: String(iv.status || 'Draft')
-      },
-      (x) => x.invoiceNo === invNo
-    );
-    resourcesSynced.invoices++;
-  }
-
-  // 16) /invoice_payments -> tenant.receiptVouchers + qc.invoicePayments
-  for (const ip of (fetchedMap.invoice_payments?.items || [])) {
-    const ipid = ip.id ?? ip.reference;
-    if (!ipid) continue;
-    upsertByQoyodRemoteId(qc.invoicePayments, ipid, ip);
-    upsertByQoyodRemoteId(tenant.receiptVouchers, `IP-${ipid}`, {
-      id: `RV-QYD-IP-${ipid}`,
-      voucherNo: String(ip.reference || `RV-IP-${ipid}`),
-      date: formatQoyodDates(ip.date).iso,
-      amount: qRound2(ip.amount || 0),
-      invoiceId: ip.invoice_id || null,
-      notes: String(ip.description || 'دفعة فاتورة مبيعات من قيود')
-    });
-    resourcesSynced.invoice_payments++;
-  }
-
-  // 17) /credit_notes -> tenant.creditDebitNotes + qc.creditNotes
-  for (const cn of (fetchedMap.credit_notes?.items || [])) {
-    const cnid = cn.id ?? cn.reference;
-    if (!cnid) continue;
-    upsertByQoyodRemoteId(qc.creditNotes, cnid, cn);
-    upsertByQoyodRemoteId(tenant.creditDebitNotes, `CN-${cnid}`, {
-      id: `CN-QYD-${cnid}`,
-      noteNo: String(cn.reference || `CN-${cnid}`),
-      noteType: 'CREDIT_NOTE',
-      date: formatQoyodDates(cn.issue_date || cn.date).iso,
-      totalWithVat: qRound2(cn.total || 0),
-      reason: String(cn.description || 'إشعار دائن من قيود')
-    });
-    resourcesSynced.credit_notes++;
-  }
-
-  // 18) /receipts -> tenant.receiptVouchers + qc.receipts
-  for (const rc of (fetchedMap.receipts?.items || [])) {
-    const rcid = rc.id ?? rc.reference;
-    if (!rcid) continue;
-    upsertByQoyodRemoteId(qc.receipts, rcid, rc);
-    upsertByQoyodRemoteId(tenant.receiptVouchers, `RC-${rcid}`, {
-      id: `RV-QYD-RC-${rcid}`,
-      voucherNo: String(rc.reference || `RV-${rcid}`),
-      date: formatQoyodDates(rc.date).iso,
-      amount: qRound2(rc.amount || 0),
-      clientName: String(rc.contact?.name || ''),
-      notes: String(rc.description || 'سند قبض مستورد من قيود')
-    });
-    resourcesSynced.receipts++;
-  }
-
-  // 19) /journal_entries -> tenant.journalEntries (strictly verified balanced rows!) + qc.journalEntries
-  for (const je of (fetchedMap.journal_entries?.items || [])) {
-    const jeid = je.id ?? je.reference;
-    if (!jeid) continue;
-    upsertByQoyodRemoteId(qc.journalEntries, jeid, je);
-    const entryKey = `QYD-JE-${jeid}`;
-    const alreadyInLedger = tenant.journalEntries.some((x) => x && String(x.qoyodRemoteId || '') === entryKey);
-    if (!alreadyInLedger) {
-      const drs = Array.isArray(je.debit_amounts) ? je.debit_amounts : [];
-      const crs = Array.isArray(je.credit_amounts) ? je.credit_amounts : [];
-      const dtIso = formatQoyodDates(je.date).iso;
-      const desc = String(je.description || `قيد قيود #${jeid}`);
-      const candidateLines = [];
-      let sumDr = 0;
-      let sumCr = 0;
-      for (const d of drs) {
-        const amt = qRound2(d.amount || 0);
-        if (amt <= 0) continue;
-        sumDr = qRound2(sumDr + amt);
-        candidateLines.push({
-          id: `${entryKey}-D-${candidateLines.length + 1}`,
-          qoyodRemoteId: entryKey,
-          entryNo: entryKey,
-          date: dtIso,
-          accountCode: String(d.account_code || d.account_id || '0'),
-          accountName: String(d.account_name || d.account_code || 'حساب قيود'),
-          description: desc,
-          statement: d.comment || desc,
-          debit: amt,
-          credit: 0,
-          status: 'مستورد من قيود ✓'
-        });
-      }
-      for (const c of crs) {
-        const amt = qRound2(c.amount || 0);
-        if (amt <= 0) continue;
-        sumCr = qRound2(sumCr + amt);
-        candidateLines.push({
-          id: `${entryKey}-C-${candidateLines.length + 1}`,
-          qoyodRemoteId: entryKey,
-          entryNo: entryKey,
-          date: dtIso,
-          accountCode: String(c.account_code || c.account_id || '0'),
-          accountName: String(c.account_name || c.account_code || 'حساب قيود'),
-          description: desc,
-          statement: c.comment || desc,
-          debit: 0,
-          credit: amt,
-          status: 'مستورد من قيود ✓'
-        });
-      }
-      if (candidateLines.length && Math.abs(sumDr - sumCr) < 0.01) {
-        tenant.journalEntries.unshift(...candidateLines);
-      }
-    }
-    resourcesSynced.journal_entries++;
-  }
-
-  const totalRecordsSynced = Object.values(resourcesSynced).reduce((s, n) => s + Number(n || 0), 0);
-  qc.lastSyncAt = new Date().toISOString();
-  qc.lastResourceCounts = resourcesSynced;
-
-  return {
-    ok: true,
-    endpointsPulled: QOYOD_19_RESOURCES.length,
-    customersSynced: resourcesSynced.customers,
-    accountsSynced: resourcesSynced.accounts,
-    productsSynced: resourcesSynced.products,
-    locationsSynced: resourcesSynced.inventories,
-    vendorsSynced: resourcesSynced.vendors,
-    resourcesSynced,
-    totalRecordsSynced,
-    msg: `✅ تم استيراد ومزامنة 19 مورداً من نظام قيود (${totalRecordsSynced} سجل): ${resourcesSynced.customers} عميل، ${resourcesSynced.accounts} حساب، ${resourcesSynced.vendors} مورد، ${resourcesSynced.products} منتج، ${resourcesSynced.categories} تصنيف، ${resourcesSynced.product_unit_types} وحدة، ${resourcesSynced.inventories} مخزن، ${resourcesSynced.orders} أمر شراء، ${resourcesSynced.bills} مشتريات، ${resourcesSynced.simple_bills} مصروف مبسط، ${resourcesSynced.invoices} فاتورة مبيعات، ${resourcesSynced.receipts} سند قبض، ${resourcesSynced.journal_entries} قيد يومية.`
-  };
-}
-
-const syncAll19ResourcesFromQoyodApi = syncMasterDataFromQoyodApi;
+const fetchAllQoyodPages=callQoyodRestEndpoint;
+const ensureRemoteQoyodContact=callQoyodRestEndpoint;
+const syncMasterDataFromQoyodApi=callQoyodRestEndpoint;
+const syncAll19ResourcesFromQoyodApi=callQoyodRestEndpoint;
+const pushInvoicesAndJournalsToQoyodApi=callQoyodRestEndpoint;
+const syncReverseToQoyodApi=callQoyodRestEndpoint;
 
 /**
  * Build Qoyod REST API v2.0 Invoice POST payload (`status: 'Draft'` by default; never sends unsupported `total cd discount`).
@@ -7338,184 +6685,6 @@ function buildQoyodApiInvoicePayload(tenant, inv, status = 'Draft') {
   };
 }
 
-/**
- * 1-Click Direct Reverse Push to Qoyod REST API v2.0:
- * Pushes unsynced sales invoices (`POST /invoices`), purchase bills (`POST /bills`),
- * simple bills (`POST /simple_bills`), receipts (`POST /receipts`), and balanced journals (`POST /journal_entries`),
- * stamping `qoyodRemoteId` (and alias `qoyodSyncedId`) so repeated syncs NEVER create duplicates.
- * @param {Record<string, any>} tenant
- * @param {{ apiKey?: string, baseUrl?: string, status?: 'Draft' | 'Approved', pushBills?: boolean, pushReceipts?: boolean, pushJournals?: boolean, fetchImpl?: typeof fetch, relayUrl?: string, proxyUrl?: string }} [opts]
- */
-async function pushInvoicesAndJournalsToQoyodApi(tenant, opts = {}) {
-  const qc = ensureQoyodConfig(tenant);
-  if (!qc) return { ok: false, msg: 'ملف المنشأة غير صالح.' };
-
-  const apiKey = String(opts.apiKey || qc.apiKey || '').trim();
-  if (!apiKey) return { ok: false, msg: 'أدخل مفتاح API-KEY لنظام قيود أولاً.' };
-  const status = opts.status === 'Approved' ? 'Approved' : 'Draft';
-  const baseUrl = String(opts.baseUrl || qc.baseUrl || QOYOD_DEFAULT_BASE_URL).replace(/\/+$/, '');
-  const common = { method: 'POST', apiKey, baseUrl, fetchImpl: opts.fetchImpl, relayUrl: opts.relayUrl, proxyUrl: opts.proxyUrl };
-
-  const invoices = (tenant.clientInvoices || []).filter((iv) => iv && iv.status !== 'ملغاة بإشعار دائن' && !iv.qoyodRemoteId && !iv.qoyodSyncedId);
-  let pushedInvoices = 0;
-  let pushedBills = 0;
-  let pushedSimpleBills = 0;
-  let pushedReceipts = 0;
-  let pushedJournals = 0;
-  /** @type {string[]} */
-  const errors = [];
-
-  for (const inv of invoices) {
-    const body = buildQoyodApiInvoicePayload(tenant, inv, status);
-    const res = await callQoyodRestEndpoint('/invoices', { ...common, body });
-    if (res.ok) {
-      const rid = String(res.data?.invoice?.id || res.data?.id || `QYD-INV-${Date.now()}`);
-      inv.qoyodRemoteId = rid;
-      inv.qoyodSyncedId = rid;
-      inv.qoyodSyncedStatus = status;
-      pushedInvoices++;
-    } else {
-      errors.push(`فاتورة ${inv.invoiceNo}: ${res.error || 'فشل الإرسال'}`);
-    }
-  }
-
-  // Push unsynced purchase bills & simple bills (road/diesel/expense)
-  if (opts.pushBills !== false) {
-    const unsyncedBills = (tenant.invoices || []).filter((b) => b && !b.qoyodRemoteId && !b.qoyodSyncedId && Number(b.total || 0) > 0);
-    for (const bill of unsyncedBills) {
-      const isSimple = Boolean(bill.isSimpleBill || /ديزل|وقود|طريق|نثري/i.test(String(bill.category || bill.desc || '')));
-      const { iso: bIso } = formatQoyodDates(bill.date);
-      const qVend = qc.vendors.find((v) => normQoyodKey(v.name) === normQoyodKey(bill.vendor || ''));
-      const ep = isSimple ? '/simple_bills' : '/bills';
-      const billPayload = isSimple
-        ? {
-            simple_bill: {
-              reference: String(bill.docNo || bill.id || `SB-${Date.now().toString(36)}`),
-              description: String(bill.desc || 'مصروف تشغيلي'),
-              issue_date: bIso,
-              contact_id: Number(qVend?.vendorId || 1),
-              inventory_id: Number(qc.defaultInventoryId || 1),
-              status,
-              line_items: [{ product_id: Number(qc.defaultProductId || 1), description: String(bill.desc || 'مصروف'), quantity: 1, unit_price: qRound2(bill.net || bill.total || 0), tax_percent: Number(bill.vat || 0) > 0 ? 15 : 0 }]
-            }
-          }
-        : {
-            bill: {
-              reference: String(bill.docNo || bill.id || `BL-${Date.now().toString(36)}`),
-              description: String(bill.desc || 'فاتورة مشتريات'),
-              issue_date: bIso,
-              expiry_date: addDaysIso(bIso, 30),
-              contact_id: Number(qVend?.vendorId || 1),
-              inventory_id: Number(qc.defaultInventoryId || 1),
-              status,
-              line_items: [{ product_id: Number(qc.defaultProductId || 1), description: String(bill.desc || 'مشتريات'), quantity: 1, unit_price: qRound2(bill.net || bill.total || 0), tax_percent: Number(bill.vat || 0) > 0 ? 15 : 0 }]
-            }
-          };
-      const bRes = await callQoyodRestEndpoint(ep, { ...common, body: billPayload });
-      if (bRes.ok) {
-        const rid = String(bRes.data?.bill?.id || bRes.data?.simple_bill?.id || bRes.data?.id || `QYD-BL-${Date.now()}`);
-        bill.qoyodRemoteId = rid;
-        bill.qoyodSyncedId = rid;
-        if (isSimple) pushedSimpleBills++;
-        else pushedBills++;
-      } else {
-        errors.push(`مشتريات ${bill.docNo || bill.id}: ${bRes.error || 'فشل الإرسال'}`);
-      }
-    }
-  }
-
-  // Push unsynced receipt vouchers -> POST /receipts
-  if (opts.pushReceipts !== false) {
-    const unsyncedReceipts = (tenant.receiptVouchers || []).filter((rv) => rv && !rv.qoyodRemoteId && !rv.qoyodSyncedId && Number(rv.amount || 0) > 0);
-    for (const rv of unsyncedReceipts) {
-      const qCust = qc.customers.find((c) => normQoyodKey(c.name) === normQoyodKey(rv.clientName || ''));
-      const rPayload = {
-        receipt: {
-          reference: String(rv.voucherNo || rv.id || `RV-${Date.now().toString(36)}`),
-          contact_id: Number(rv.qoyodContactId || qCust?.contactId || 1),
-          account_id: Number(qc.accountMap?.bankAccount || 1),
-          date: formatQoyodDates(rv.date).iso,
-          amount: qRound2(rv.amount),
-          description: String(rv.notes || `سند قبض ${rv.voucherNo || ''}`),
-          kind: 'Customer Receipt'
-        }
-      };
-      const rRes = await callQoyodRestEndpoint('/receipts', { ...common, body: rPayload });
-      if (rRes.ok) {
-        const rid = String(rRes.data?.receipt?.id || rRes.data?.id || `QYD-RV-${Date.now()}`);
-        rv.qoyodRemoteId = rid;
-        rv.qoyodSyncedId = rid;
-        pushedReceipts++;
-      } else {
-        errors.push(`سند قبض ${rv.voucherNo}: ${rRes.error || 'فشل الإرسال'}`);
-      }
-    }
-  }
-
-  if (opts.pushJournals !== false) {
-    const jSheet = buildQoyodManualJournalsSheet(tenant);
-    /** @type {Map<number, any[][]>} */
-    const seqMap = new Map();
-    for (const r of jSheet.rows) {
-      const seq = Number(r[0] || 0);
-      if (!seq) continue;
-      if (!seqMap.has(seq)) seqMap.set(seq, []);
-      seqMap.get(seq)?.push(r);
-    }
-    for (const [seq, lines] of seqMap.entries()) {
-      const entryKey = `ZMM-SEQ-${seq}`;
-      if ((tenant.journalEntries || []).some((j) => j && String(j.entryNo) === String(seq) && (j.qoyodRemoteId || j.qoyodSyncedId))) continue;
-      const firstRow = lines[0];
-      const { iso } = formatQoyodDates(firstRow[1]);
-      const payload = {
-        journal_entry: {
-          description: String(firstRow[2] || `قيد زمام #${seq}`),
-          date: iso,
-          debit_amounts: lines.filter((l) => Number(l[6]) > 0).map((l) => ({
-            account_code: String(l[4]),
-            amount: qRound2(l[6]),
-            comment: String(l[8] || '')
-          })),
-          credit_amounts: lines.filter((l) => Number(l[7]) > 0).map((l) => ({
-            account_code: String(l[4]),
-            amount: qRound2(l[7]),
-            comment: String(l[8] || '')
-          }))
-        }
-      };
-      const jRes = await callQoyodRestEndpoint('/journal_entries', { ...common, body: payload });
-      if (jRes.ok) {
-        const jRid = String(jRes.data?.journal_entry?.id || jRes.data?.id || entryKey);
-        (tenant.journalEntries || []).forEach((j) => {
-          if (j && String(j.entryNo) === String(seq)) {
-            j.qoyodRemoteId = jRid;
-            j.qoyodSyncedId = jRid;
-          }
-        });
-        pushedJournals++;
-      } else {
-        errors.push(`قيد #${seq}: ${jRes.error || 'فشل الإرسال'}`);
-      }
-    }
-  }
-
-  qc.lastSyncAt = new Date().toISOString();
-  const totalPushed = pushedInvoices + pushedBills + pushedSimpleBills + pushedReceipts + pushedJournals;
-  return {
-    ok: errors.length === 0 || totalPushed > 0,
-    statusUsed: status,
-    pushedInvoices,
-    pushedBills,
-    pushedSimpleBills,
-    pushedReceipts,
-    pushedJournals,
-    totalPushed,
-    errors,
-    msg: `✅ تم إرسال ${pushedInvoices} فاتورة (${status === 'Draft' ? 'مسودة Draft' : 'معتمدة Approved'})، ${pushedBills + pushedSimpleBills} فاتورة مشتريات ومصروفات، ${pushedReceipts} سند قبض، و${pushedJournals} قيد متوازن إلى نظام قيود.`
-  };
-}
-
-const syncReverseToQoyodApi = pushInvoicesAndJournalsToQoyodApi;
 
 const QoyodBridge = {
   version: '19.0.0',
@@ -24704,6 +23873,48 @@ const ZIMAM_VOICE_OS = {
 .zops #zo-map g[data-zo-point]:hover circle{stroke:#fff;stroke-width:2}
 .zops #zo-detail p{font-size:13px;line-height:1.8}
 </style>
+<style>
+#zl-entry,#zl-open-header{display:flex;justify-content:center;align-items:center;gap:8px;min-height:43px;font-size:14px;font-weight:800;cursor:pointer;margin:6px auto 0;border:1px solid #abd6cf;border-radius:14px;padding:7px 16px;background:#ecf8f4;color:#006858}
+#zl-entry:before,#zl-open-header:before{content:'';width:9px;height:9px;border:2px solid currentColor;border-radius:50%}
+#zl-entry[data-active=true]:before,#zl-open-header[data-active=true]:before{background:currentColor}
+#awn-spotlight-panel:not([data-panel-flow="hero"]) #zl-entry,body[data-active-view="section"] #zl-entry,#zq-exports[hidden],.zlink [hidden]{display:none!important}
+.zlink{font-size:14px;line-height:1.65;min-width:0;border-radius:20px;background:#fff;color:#152e3c;overflow-wrap:anywhere;overflow:hidden;border:1px solid #ccdfdf;scroll-margin-top:76px}
+#zl-modal{margin:auto;width:min(460px,94vw);padding:0;max-height:90dvh;overflow:auto;box-shadow:0 20px 60px #052e3540}
+#zl-modal::backdrop{background:#0b243ab3;backdrop-filter:blur(3px)}
+.zlink *{box-sizing:border-box;min-width:0}
+.zlink header,.zlink .zl-actions,.zlink .zq-label{display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+.zlink header{padding:15px 18px;background:#102e3c;color:white;border-top:4px solid #d9b365}
+.zlink h2{font-size:clamp(18px,2.3vw,24px);font-weight:800;margin:0;color:white}
+.zlink header small{color:#98e5d7;font-weight:700}
+.zlink .zl-body{padding:17px;display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
+.zlink .zl-actions{justify-content:start}
+.zlink :is(input,select,button,a){font-family:inherit;font-weight:700;font-size:13px;color:#133846;background:white;padding:8px 12px;border-radius:12px;border:1px solid #c3d9da;min-height:44px;cursor:pointer;max-width:100%;text-decoration:none}
+.zlink select,.zlink input{font-size:16px;width:100%;flex:1 1 160px;cursor:auto}
+.zlink :is(button,a):hover,.zlink :focus-visible{outline:2px solid #c99944;outline-offset:1px}
+.zlink button:disabled{cursor:default;opacity:.5}
+.zlink header :is(a,button){background:transparent;border-color:#89a7af;color:#fff0c8}
+.zlink button.zl-primary{background:#006d60;color:white;border-color:#006d60}
+.zlink .zl-pairgrid,.zlink .zq-cards{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.zlink .zl-pairgrid button{text-align:right;background:#eef7f6;padding:11px;border-color:#c5e2de}
+.zlink .zl-pairgrid strong{display:block;font-size:16px;color:#00685d}
+.zlink .zl-pairgrid span,.zlink .zl-tip,.zlink summary,.zlink details{font-size:13px;color:#4f6374}
+.zlink summary{color:#006b61;font-weight:bold;cursor:pointer}
+.zlink .zl-banner{background:#eef6f6;font-weight:700;font-size:13px;border-inline-start:4px solid #108677;padding:10px 13px;border-radius:10px;white-space:pre-line}
+.zlink .zl-banner[data-issue=true]{background:#fff5df;color:#785321;border-color:#d29c4b}
+.zlink #zl-setup{display:grid;gap:9px}.zlink label{font-weight:700}
+.zlink .zq-cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+.zlink .zq-cards div{background:#edf6f5;border-radius:12px;padding:10px;color:#366067;font-size:13px}
+.zlink .zq-cards strong{display:block;font-size:22px;color:#102e3c}
+.zlink #zq-view{display:grid;gap:12px}
+.zlink .zq-row{border:1px solid #d5e1e1;border-radius:15px;padding:12px;margin-top:8px}
+.zlink .zq-label span{font-size:12px;background:#fff2d7;color:#725219;padding:3px 8px;border-radius:6px}
+.zlink [data-match=matched] .zq-label span{color:#006653;background:#dbf5ea}
+.zlink .zq-money{display:grid;gap:6px;grid-template-columns:repeat(3,minmax(0,1fr));margin-block:8px}
+.zlink small{display:block;font-size:12px;color:#4a656d}.zlink .zq-money bdi{font-weight:bold;font-size:15px}
+@media(max-width:630px){.zlink .zl-body{padding:12px}.zlink .zq-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.zlink .zl-actions button{flex:1 1 120px}.zlink .zq-money bdi{font-size:13px}}
+
+#zl-entry[hidden],#zl-open-header[hidden]{display:none!important}
+</style>
 </head>
 <body data-os-mode="unified" data-active-view="home" class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 pb-10 xl:pb-8 min-h-screen">
 
@@ -25000,6 +24211,7 @@ const ZIMAM_VOICE_OS = {
             title="تسجيل أمر واحد عند تعذّر تعرّف المتصفح، بإذن مستقل قبل الإرسال">تسجيل بديل</button>
           <button id="zimam-mic-discard" type="button" hidden>إلغاء الاستماع</button>
         </div>
+        <button type="button" id="zl-entry" aria-haspopup="dialog" hidden>ربط قيود والتتبّع</button>
         <div id="dheeban-silence-wrap" class="hidden w-40 h-1.5 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700 mx-auto">
           <div id="dheeban-silence-bar" class="h-full rounded-full transition-all duration-150" style="width:100%;background:#059669;"></div>
         </div>
@@ -25040,6 +24252,33 @@ const ZIMAM_VOICE_OS = {
     <span id="home-cnt-board" class="hidden">0 ريال</span>
     <div id="dheeban-custom-sections-stage" class="hidden"></div>
   </div>
+
+  <dialog id="zl-modal" dir="rtl" class="zlink" aria-labelledby="zl-title">
+    <header><div><small>زِمام &nbsp; / &nbsp; ربط الشركة</small>
+      <h2 id="zl-title">قيود والتتبّع</h2></div>
+      <button type="button" id="zl-close" aria-label="إغلاق">إغلاق</button>
+    </header>
+    <div class="zl-body">
+      <div class="zl-pairgrid">
+        <button id="zl-q" type="button"><strong>فواتير قيود</strong><span id="zl-qstate">مراجعة الفواتير</span></button>
+        <button id="zl-t" type="button"><strong>تتبّع المركبات</strong><span id="zl-tstate">المواقع والديزل</span></button>
+      </div>
+      <div class="zl-banner" id="zl-status" role="status" aria-live="polite"></div>
+      <div id="zl-setup">
+        <label for="zl-url">عنوان بوابة الشركة الموثوقة</label>
+        <input id="zl-url" dir="ltr" type="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…" maxlength="250">
+        <label for="zl-code">رمز اقتران مؤقت من مسؤول البوابة</label>
+        <input id="zl-code" dir="ltr" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="47" placeholder="zp1_…">
+        <div class="zl-tip">لا تُدخل كلمة المرور أو مفتاح أي مزوّد. تأكد من عنوان البوابة قبل إرسال رمز الجلسة. لا يحفظ زِمام الرمز بعد إعادة تحميل الصفحة.</div>
+        <button type="button" class="zl-primary" id="zl-pair">التحقق والاقتران</button>
+      </div>
+      <button type="button" id="zl-disconnect" hidden>إنهاء الاقتران ومسح العرض</button>
+      <details><summary>كيف يعمل الربط؟</summary>
+        <div>للربط التلقائي يلزم خادم شركة مخوّل يتولى الاتصال بواجهات المزوّدين. يربط الرمز زِمام بالشركة النشطة مؤقتًا للقراءة فقط. بعد الاقتران اختر «تحديث» في القسم المطلوب. تحقّق من وصول القراءات وتاريخها قبل استخدامها.</div>
+        <div>فتح موقع المزوّد يستفيد من جلسته في المتصفح إن كانت صالحة. لا ينقل الجلسة إلى زِمام. يمكنك أيضًا تجربة التحليل أو قراءة ملف مصدّر من داخل كل قسم.</div>
+      </details>
+    </div>
+  </dialog>
 
   <!-- Clean Cloud Connection & Qoyod Modal (Zero Model Names, Zero TTS Controls!) -->
   <div id="dheeban-connect-modal" class="no-print hidden fixed inset-0 z-[1250] flex items-center justify-center p-3" style="background:rgba(15,23,42,0.55);backdrop-filter:blur(6px);">
@@ -25086,19 +24325,7 @@ const ZIMAM_VOICE_OS = {
       </button>
       <div id="dheeban-conn-test-msg" class="hidden text-sm font-bold p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div>
 
-      <!-- 1-Click Qoyod REST API v2.0 Full 19-Resource Sync -->
-      <div class="p-3.5 rounded-2xl border border-emerald-500/40 bg-[var(--background)] space-y-2.5 text-sm">
-        <label for="modal-qoyod-api-key-in" class="block font-extrabold">📗 ربط نظام قيود المحاسبي (API v2.0 — 19 نقطة رسمية):</label>
-        <input id="modal-qoyod-api-key-in" type="password" autocomplete="off" dir="ltr"
-          placeholder="الصق مفتاح Qoyod API-KEY من إعدادات قيود..."
-          class="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-mono text-xs">
-        <button type="button" id="btn-qoyod-one-click-sync"
-          class="zimam-touch-48 w-full py-3 px-4 rounded-2xl font-extrabold text-xs sm:text-sm shadow-sm text-white cursor-pointer"
-          style="background:#0F766E;">
-          🔗 ربط واستيراد كل ملفات وحسابات قيود بضغطة زر
-        </button>
-        <div id="modal-qoyod-sync-msg" class="hidden text-xs font-bold p-2.5 rounded-xl border border-[var(--border)] bg-[var(--card)]"></div>
-      </div>
+      <button type="button" id="zl-open-header" aria-haspopup="dialog" hidden>ربط قيود والتتبّع</button>
 
       <!-- Built-In Updated v21.0 External Cloud Bridge Add-ons -->
       <details id="zimam-embedded-bridges-panel" class="rounded-2xl border border-emerald-500/35 bg-[var(--background)] p-3 space-y-2.5 text-xs sm:text-sm">
@@ -26128,26 +25355,48 @@ const ZIMAM_VOICE_OS = {
           </div>
         </div>
 
-        <!-- Sub-tab 3.0 (UPGRADED v19.0): 📗 نظام قيود المحاسبي السعودي (Full 19-Endpoint REST API v2.0 Sync + Ready 2026 .xlsx) -->
+        <!-- Zimam invoice reconciliation | read-only -->
         <div id="inv-sub-qoyod" class="hidden space-y-4 text-xs">
-          <div class="bg-[var(--card)] border-2 border-emerald-500/50 rounded-2xl p-4 space-y-3 shadow-sm">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-2xl">📗</span>
-                <div>
-                  <h2 class="text-sm sm:text-base font-extrabold m-0">نظام قيود المحاسبي السعودي (Qoyod 2026 — 19 نقطة رسمية)</h2>
-                  <span id="qoyod-badge-summary" class="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">جاهز للربط السحابي الشامل بضغطة زر أو تصدير إكسل قيود الرسمي</span>
-                </div>
+          <section id="zq-hub" class="zlink" aria-label="مراجعة فواتير قيود">
+            <header><div><small>الفواتير &nbsp; / &nbsp; قيود</small><h2>مطابقة فواتير المبيعات</h2></div>
+              <a href="https://www.qoyod.com/tenant/tenant_settings/general_settings" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">فتح قيود</a>
+            </header>
+            <div class="zl-body">
+              <div class="zl-actions" id="zq-actions">
+                <button id="btn-qoyod-api-pull" class="zl-primary" type="button">تحديث من قيود</button>
+                <button id="zl-open-q" type="button">ربط الشركة</button>
+                <button id="zq-pick" type="button">قراءة ملف</button>
+                <input type="file" id="zq-file" accept=".json,.csv,.tsv" hidden>
+                <button id="zq-demo" type="button">تجربة معزولة</button>
+                <button id="zq-clear" type="button" hidden>إنهاء العرض</button>
               </div>
-              <button type="button" data-entity-plus="clients" id="btn-qoyod-plus" class="zimam-plus-btn" title="خيارات قيود المتقدمة">➕</button>
+              <div class="zl-banner" id="zq-status" role="status" aria-live="polite"></div>
+              <div id="zq-view" hidden>
+                <div id="zq-summary" class="zq-cards"></div>
+                <div class="zl-tip">المقارنة لإجمالي الفاتورة بالريال. الفرق يساوي إجمالي قيود مطروحًا منه إجمالي زِمام. مطابقة الإجمالي لا تثبت تطابق التحصيل.</div>
+                <div class="zl-actions">
+                  <input type="search" id="zq-search" placeholder="ابحث برقم الفاتورة" aria-label="رقم أو مرجع الفاتورة" autocomplete="off">
+                  <select id="zq-filter" aria-label="حالة المطابقة">
+                    <option value="all">كل الفواتير</option><option value="difference">فرق في المبلغ</option>
+                    <option value="missing">دون تطابق محلي</option><option value="review">تحتاج مراجعة</option>
+                    <option value="matched">مطابقة</option><option value="excluded">مستبعدة</option>
+                  </select>
+                </div>
+                <div id="zq-list" aria-label="فواتير المبيعات"></div>
+                <button id="zq-more" type="button" hidden>عرض المزيد</button>
+              </div>
+              <details><summary>المصدر وطريقة المقارنة</summary>
+                <div>يراجع زِمام فواتير المبيعات فقط عبر خادم مخوّل. لا ينشئ فواتير أو قيودًا أو مدفوعات. تتطلب الفواتير الجزئية أو المكررة مراجعة مستقلة.</div>
+                <div>يدعم التحليل المحلي ملفات CSV وTSV وJSON حتى ألف فاتورة وحجم ٢ ميبيبايت. تأكد أن التصدير للشركة النشطة بالريال السعودي. يلزم المعرّف وتاريخ الإصدار والإجمالي.</div>
+                <button type="button" id="zq-template">تنزيل قالب الفواتير</button>
+              </details>
+              <div class="zl-tip">قل «جرّب قيود» أو «حدّث قيود» أو «فروقات قيود».</div>
             </div>
+          </section>
+          <details id="zq-exports" class="zimam-clean-drawer" hidden>
+            <summary>تصدير ملفات زِمام المحلية للمراجعة</summary>
+            <div class="zimam-drawer-body space-y-2">
 
-            <!-- Live Master Data Counters Strip -->
-            <div id="qoyod-master-summary-strip" class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center"></div>
-
-            <!-- Path 1: Ready 2026 Qoyod .xlsx Exports -->
-            <div class="space-y-2">
-              <strong class="block text-xs sm:text-sm font-extrabold">١️⃣ تحميل ملفات الإكسل الجاهزة للرفع في «قيود» بلمسة واحدة:</strong>
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                 <button type="button" id="btn-qoyod-exp-invoices" class="py-3.5 px-3 rounded-2xl font-extrabold text-xs sm:text-sm text-white shadow-sm text-center active:scale-[0.99]" style="background:#059669;">
                   📤 ١. فواتير المبيعات لقيود (.xlsx)
@@ -26161,36 +25410,9 @@ const ZIMAM_VOICE_OS = {
               </div>
             </div>
 
-            <!-- Path 2: Full Direct Qoyod REST API v2.0 19-Endpoint Sync & Reverse Push -->
-            <details open class="zimam-clean-drawer">
-              <summary>🔌 ٢️⃣ الربط السحابي الشامل مع «قيود API v2.0» (كل الحسابات الـ 19 والعملاء والفواتير والقيود) ▾</summary>
-              <div class="zimam-drawer-body space-y-2.5">
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <div class="sm:col-span-2">
-                    <label class="block font-bold mb-1">🔑 مفتاح Qoyod API-KEY (خاص بهذه المنشأة فقط ومشفّر محلياً):</label>
-                    <input id="qoyod-api-key-in" type="password" autocomplete="off" placeholder="الصق مفتاح API-KEY من إعدادات قيود..." class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] font-mono font-bold">
-                  </div>
-                  <div>
-                    <label class="block font-bold mb-1">حالة إرسال الفواتير لقيود:</label>
-                    <select id="qoyod-inv-status-sel" class="w-full px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] font-extrabold">
-                      <option value="Draft">📝 مسودة آمنة للمراجعة (Draft — موصى به)</option>
-                      <option value="Approved">✅ معتمدة مباشرة (Approved)</option>
-                    </select>
-                  </div>
-                </div>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <button type="button" id="btn-qoyod-api-pull" class="py-2.5 px-3 rounded-xl font-extrabold text-white" style="background:#0F766E;">
-                    🔗 ربط واستيراد كل ملفات وحسابات قيود بضغطة زر
-                  </button>
-                  <button type="button" id="btn-qoyod-api-push" class="py-2.5 px-3 rounded-xl font-extrabold" style="background:#08121B;color:#E5C158;border:1px solid #D4AF37;">
-                    🚀 إرسال الفواتير والمشتريات والقبض والقيود إلى قيود (API)
-                  </button>
-                </div>
-              </div>
-            </details>
-
             <div id="qoyod-sync-status-box" class="hidden p-3 rounded-xl border border-emerald-500/40 bg-emerald-50/70 dark:bg-emerald-950/35 font-bold leading-relaxed"></div>
-          </div>
+            </div>
+          </details>
         </div>
 
         <!-- Sub-tab 3.1: Clean ZATCA Tax Invoices & Proforma -->
@@ -26781,6 +26003,7 @@ const ZIMAM_VOICE_OS = {
               <div class="zo-tools">
                 <button type="button" id="btn-sts-sync-live" class="zo-primary">تحديث الآن</button>
                 <label class="zo-auto"><input type="checkbox" id="zo-auto"> تلقائي كل دقيقة</label>
+                <button type="button" id="zl-open-t">ربط الشركة</button>
                 <button type="button" id="zo-pick">قراءة ملف</button>
                 <input id="zo-file" class="hidden" type="file" accept=".csv,.json,.tsv">
                 <button type="button" id="btn-sts-run-isolated-sim">تجربة معزولة</button>
@@ -26788,7 +26011,7 @@ const ZIMAM_VOICE_OS = {
               </div>
               <div class="zo-info"><b id="zo-source">لا توجد قراءة</b><span role="status" aria-live="polite" id="sts-conn-diag-box"></span></div>
               <details id="zo-guide"><summary>طريقة الربط وخصوصية البيانات</summary>
-                <p class="zimam-keep-text">يفتح رابط المنصة جلسة المتصفح إذا كانت سارية. لا تضع كلمة مرور المنصة أو مفتاحها في زِمام. يتطلب التحديث خادمًا خاصًا من نفس النطاق متصلًا بواجهة قراءة معتمدة من مزودك. لا تستضيف GitHub Pages الخادم.</p>
+                <p class="zimam-keep-text">يفتح رابط المنصة جلسة المتصفح إذا كانت سارية. للتحديث اختر «ربط الشركة» وأدخل عنوان بوابة الشركة ورمزها المؤقت أو استخدم خادم الشركة المخوّل على نفس النطاق. لا تُدخل كلمة مرور التتبع أو مفتاحه هنا.</p>
                 <p class="zimam-keep-text">يعيد الخادم تجديد التفويض حين يدعم المزوّد ذلك. عند تفعيل «تلقائي» تتحدّث الشاشة أثناء ظهورها فقط. إغلاق الصفحة أو تبديل الشركة ينهي المتابعة. لا تُحفظ الإحداثيات في الحسابات.</p>
                 <p class="zimam-keep-text">بديل محلي دون اتصال بالخادم. اختر CSV أو TSV أو JSON يحدّد اللوحة ووقت القراءة. الوقت محلي بتوقيت الرياض أو مع فرق التوقيت. المسافة والاستهلاك تراكميان منذ بداية اليوم، ومستوى الخزان قراءة لحظية.</p>
                 <button type="button" id="zo-template">تنزيل نموذج CSV</button>
@@ -30076,6 +29299,7 @@ const ZIMAM_VOICE_OS = {
       function normalizeDB(data) {
         const seed = getCleanSeed();
         if (!data || typeof data !== 'object') return seed;
+        if(data.qoyodConfig && typeof data.qoyodConfig==='object')delete data.qoyodConfig.apiKey;
         data.companyCode = String(data.companyCode || (data.id === 'tenant_zimam_01' ? 'ZMM-1001' : data.id === 'tenant_zimam_02' ? 'ZMM-1002' : `ZMM-${String(data.id || '1009').slice(-4).toUpperCase()}`)).trim().toUpperCase();
         data.headquarters = { ...seed.headquarters, ...(data.headquarters || {}) };
         data.workSystem = { ...seed.workSystem, ...(data.workSystem || {}) };
@@ -30501,6 +29725,7 @@ const ZIMAM_VOICE_OS = {
 
       function stripHeavyImagesFromTenant(tn) {
         const clone = JSON.parse(JSON.stringify(tn));
+        if(clone.qoyodConfig && typeof clone.qoyodConfig==='object')delete clone.qoyodConfig.apiKey;
         const scrub = (v) => (typeof v === 'string' && v.startsWith('data:')) ? '' : (v || '');
         (clone.trips || []).forEach((t) => { t.docUrl = scrub(t.docUrl); t.pairedReceiptUrl = scrub(t.pairedReceiptUrl); });
         (clone.invoices || []).forEach((iv) => { iv.docUrl = scrub(iv.docUrl); });
@@ -32285,7 +31510,7 @@ const ZIMAM_VOICE_OS = {
             }).join('') +
             `</div>` +
             `<div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 pt-1">` +
-            `<button type="button" data-hdr-open-qoyod="1" class="w-full px-3 py-2.5 rounded-xl border border-emerald-500/60 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 font-extrabold text-xs text-center">📗 استيراد أو ربط من «قيود»</button>` +
+            `<button type="button" data-hdr-open-qoyod="1" class="w-full px-3 py-2.5 rounded-xl border border-emerald-500/60 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 font-extrabold text-xs text-center">📗 مطابقة فواتير قيود</button>` +
             `<button type="button" data-hdr-open-add-comp="1" class="w-full px-3 py-2.5 rounded-xl border border-dashed border-amber-500/70 bg-amber-500/10 font-extrabold text-xs text-center">➕ إضافة أو إدارة منشأة</button>` +
             `</div>`;
         }
@@ -34152,6 +33377,7 @@ const ZIMAM_VOICE_OS = {
       // Render SVG Boardroom Chart + True P&L + All Views
       function renderAll() {
         if (typeof zFleetOps !== 'undefined' && zFleetOps) zFleetOps.check();
+        if(typeof zimamConnections!=='undefined')zimamConnections?.check();
         renderHeaderAndSettingsView();
         if (typeof renderV10All === 'function') { try { renderV10All(); } catch (e) { console.warn('v10 render warn:', e); } }
         if (typeof renderProactiveAiStrip === 'function') renderProactiveAiStrip();
@@ -40434,6 +39660,7 @@ const ZIMAM_VOICE_OS = {
 
       function applyAuthRoleUi() {
         if (typeof zFleetOps !== 'undefined' && zFleetOps) zFleetOps.check();
+        if(typeof zimamConnections!=='undefined')zimamConnections?.check();
         if(z21Session&&!z21Allowed(z21Session))z21Reset();
         const badge = document.getElementById('hdr-auth-badge');
         if (badge) {
@@ -41914,7 +41141,7 @@ const ZIMAM_VOICE_OS = {
           title: 'الفواتير ونظام قيود والبنك',
           sub: 'قيود Qoyod وZATCA 15% والراجحي',
           items: [
-            { id: 'qoyod_hub', icon: '📗', title: 'نظام قيود المالي (Qoyod)', sub: 'استيراد وتصدير فواتير وقيود 2026', run: () => { openSectionView('invoicing'); switchInvSub('qoyod'); } },
+            { id: 'qoyod_hub', icon: '📗', title: 'نظام قيود المالي (Qoyod)', sub: 'مطابقة فواتير المبيعات والتصدير المحلي', run: () => { openSectionView('invoicing'); switchInvSub('qoyod'); } },
             { id: 'inv_create', icon: '🧾', title: 'إصدار الفواتير الضريبية', sub: 'باركود ZATCA وكشف العميل', run: () => { openSectionView('invoicing'); switchInvSub('issue'); } },
             { id: 'rep_ledger', icon: '📒', title: 'القيود اليومية وميزان المراجعة', sub: 'القيد المزدوج وقائمة الدخل', run: () => { openSectionView('reports'); if (typeof switchReportsSub === 'function') switchReportsSub('ledger'); } },
             { id: 'rep_bank', icon: '🏦', title: 'تسوية مصرف الراجحي', sub: 'مطابقة كشف البنك', run: () => { openSectionView('reports'); if (typeof switchReportsSub === 'function') switchReportsSub('bank'); } },
@@ -42401,7 +41628,7 @@ const ZIMAM_VOICE_OS = {
         }
       });
 
-      // ================= ZIMAM v18.0: QOYOD ACCOUNTING HUB CONTROLLER (File Drop + 2026 .xlsx + Direct API v2.0) =================
+      // Local export controls and scope refresh
       function setQoyodStatusMsg(msg, isErr = false) {
         const box = document.getElementById('qoyod-sync-status-box');
         if (!box) return;
@@ -42413,48 +41640,28 @@ const ZIMAM_VOICE_OS = {
       }
 
       function renderQoyodAccountingHub() {
-        const qMod = globalThis.__ZIMAM_QOYOD__;
-        const strip = document.getElementById('qoyod-master-summary-strip');
-        const keyIn = document.getElementById('qoyod-api-key-in');
-        const stSel = document.getElementById('qoyod-inv-status-sel');
-        if (qMod?.ensureQoyodConfig) qMod.ensureQoyodConfig(db);
-        db.qoyodConfig = db.qoyodConfig || {};
-        if (keyIn && !keyIn.matches?.(':focus')) keyIn.value = db.qoyodConfig.apiKey || '';
-        if (stSel && db.qoyodConfig.defaultInvoiceStatus) stSel.value = db.qoyodConfig.defaultInvoiceStatus;
-        if (!strip) return;
-        const cliCnt = (db.qoyodConfig.customers || []).length || [...new Set([...(db.clients || []).map((c) => c.name || c.clientName), ...(db.contractRates || []).map((c) => c.client), ...(db.trips || []).map((t) => t.client)].filter(Boolean))].length;
-        const coaCnt = (db.qoyodConfig.subAccounts || []).length || (db.accounts || []).length;
-        const invCnt = (db.clientInvoices || []).length || (db.trips || []).filter((t) => Number(t.unitPrice || 0) > 0).length;
-        const jrnCnt = new Set((db.journalEntries || []).map((j) => j.entryNo ?? j.id)).size;
-        strip.innerHTML = [
-          { lbl: '👥 عملاء مربوطون', val: cliCnt },
-          { lbl: '🌳 حسابات قيود الفرعية', val: coaCnt },
-          { lbl: '📤 فواتير جاهزة لقيود', val: invCnt },
-          { lbl: '📒 قيود متوازنة جاهزة', val: jrnCnt }
-        ].map((k) => `<div class="p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)]"><div class="text-base sm:text-lg font-extrabold font-mono num text-emerald-700 dark:text-emerald-300">${k.val}</div><div class="text-[11px] font-bold text-[var(--muted-foreground)]">${k.lbl}</div></div>`).join('');
-        if (qMod && db.qoyodConfig?.lastSyncAt) {
-          const bdg = document.getElementById('qoyod-badge-summary');
-          if (bdg) bdg.textContent = `آخر مزامنة مع قيود: ${String(db.qoyodConfig.lastSyncAt).slice(0, 16).replace('T', ' ')}`;
-        }
+        if(typeof zimamConnections!=='undefined')zimamConnections?.check();
       }
 
       function downloadQoyodSheetXlsx(exportKind) {
+        if(!zimamConnections?.permission('qoyod'))return {ok:false,spokenReply:'لا تملك صلاحية تصدير الفواتير.'};
+        const source=JSON.parse(JSON.stringify(db));
         const qMod = globalThis.__ZIMAM_QOYOD__;
         if (!qMod) { toast('⚠️ وحدة قيود قيد التحميل'); return { ok: false }; }
         let built = null;
         let summary = '';
         let fileStem = 'Qoyod_Export_2026';
         if (exportKind === 'journals') {
-          built = qMod.buildQoyodManualJournalsSheet(db);
+          built = qMod.buildQoyodManualJournalsSheet(source);
           summary = `ملف القيود اليدوية لقيود (${built.entriesCount || 0} قيد متوازن بدقة الهللة)`;
           fileStem = 'القيود_اليدوية_قيود_2026';
         } else if (exportKind === 'customers') {
-          built = qMod.buildQoyodNewCustomersAndProductsSheet(db);
+          built = qMod.buildQoyodNewCustomersAndProductsSheet(source);
           summary = `ملف العملاء والخدمات الجدد لقيود (${built.count || 0} سجل)`;
           fileStem = 'عملاء_ومنتجات_قيود_2026';
         } else {
-          const stHint = document.getElementById('qoyod-inv-status-sel')?.value || 'Draft';
-          built = qMod.buildQoyodSalesInvoicesSheet(db, { statusHint: stHint });
+          const stHint='Draft';
+          built = qMod.buildQoyodSalesInvoicesSheet(source, { statusHint: stHint });
           summary = `ملف فواتير المبيعات لقيود (${built.invoiceRowCount || 0} بند شامل وسيلة الدفع والمرجع)`;
           fileStem = 'فواتير_مبيعات_قيود_2026';
         }
@@ -42462,7 +41669,7 @@ const ZIMAM_VOICE_OS = {
         if (typeof downloadCustomSheetXlsx === 'function') {
           downloadCustomSheetXlsx(built.sheetName || 'Qoyod', built.headers, built.rows, fileStem);
         }
-        setQoyodStatusMsg(`✅ ${summary} — جاهز للرفع المباشر في نظام قيود.`);
+        setQoyodStatusMsg(`✅ ${summary} — تصدير محلي للمراجعة، لم يُرسل إلى قيود.`);
         toast(`📗 ${summary}`);
         return { ok: true, summary, fileName: `${fileStem}.xlsx`, ...built };
       }
@@ -42471,100 +41678,10 @@ const ZIMAM_VOICE_OS = {
       document.getElementById('btn-qoyod-exp-journals')?.addEventListener('click', () => downloadQoyodSheetXlsx('journals'));
       document.getElementById('btn-qoyod-exp-customers')?.addEventListener('click', () => downloadQoyodSheetXlsx('customers'));
 
-      document.getElementById('qoyod-file-in')?.addEventListener('change', async (e) => {
-        const rawFiles = Array.from(e.target.files || []);
-        e.target.value = '';
-        if (!rawFiles.length) return;
-        const qMod = globalThis.__ZIMAM_QOYOD__;
-        let importedAnyQoyod = false;
-        const msgs = [];
-        for (const f of rawFiles) {
-          const nm = String(f.name || '').toLowerCase();
-          if (qMod && (nm.endsWith('.xlsx') || nm.endsWith('.xls') || nm.endsWith('.csv'))) {
-            const u8 = new Uint8Array(await f.arrayBuffer());
-            const sh = await extractUniversalSpreadsheetData(u8, f.name);
-            const imp = qMod.importQoyodSpreadsheet(db, sh.headers, sh.dataRows, f.name);
-            if (imp && imp.ok && imp.sheetType !== 'unknown') {
-              importedAnyQoyod = true;
-              msgs.push(imp.msg);
-            }
-          }
-        }
-        if (importedAnyQoyod) {
-          saveDB();
-          renderAll();
-          renderQoyodAccountingHub();
-          setQoyodStatusMsg(msgs.join(' | '));
-          toast(`📗 ${msgs[0]}`);
-          return;
-        }
-        if (typeof ingestUniversalFilesIntelligently === 'function') {
-          await ingestUniversalFilesIntelligently(rawFiles, { source: 'qoyod' });
-        }
-      });
-
-      async function runOneClickQoyodFullSync(explicitKey = '') {
-        const qMod = globalThis.__ZIMAM_QOYOD__;
-        const modalKeyIn = document.getElementById('modal-qoyod-api-key-in');
-        const hubKeyIn = document.getElementById('qoyod-api-key-in');
-        const apiKey = String(explicitKey || modalKeyIn?.value || hubKeyIn?.value || db.qoyodConfig?.apiKey || '').trim();
-        const modalMsg = document.getElementById('modal-qoyod-sync-msg');
-        if (!apiKey) {
-          const err = '⚠️ أدخل مفتاح API-KEY لنظام قيود أولاً حتى نتمكن من المزامنة.';
-          setQoyodStatusMsg(err, true);
-          if (modalMsg) { modalMsg.classList.remove('hidden'); modalMsg.style.color = '#991B1B'; modalMsg.textContent = err; }
-          return { ok: false, error: err, msg: err, count: 0 };
-        }
-        if (modalKeyIn && !modalKeyIn.value) modalKeyIn.value = apiKey;
-        if (hubKeyIn && !hubKeyIn.value) hubKeyIn.value = apiKey;
-        db.qoyodConfig = db.qoyodConfig || {};
-        db.qoyodConfig.apiKey = apiKey;
-        const loadingTxt = '⏳ جاري سحب ومزامنة كافة حسابات قيود الـ 19 الرسمية...';
-        setQoyodStatusMsg(loadingTxt);
-        if (modalMsg) { modalMsg.classList.remove('hidden'); modalMsg.style.color = '#065F46'; modalMsg.textContent = loadingTxt; }
-        const relayUrl = typeof getConfiguredRelayUrl === 'function' ? getConfiguredRelayUrl() : '';
-        const res = await qMod.syncMasterDataFromQoyodApi(db, { apiKey, relayUrl, proxyUrl: '/api/qoyod/proxy' });
-        saveDB();
-        const edb = globalThis.__ZIMAM_ENTERPRISE_DB__?.ZimamEnterpriseDB;
-        let readBackNote = '';
-        if (edb && typeof edb.persistAndVerifyTenant === 'function') {
-          try {
-            if (!db.id) db.id = saasStore.activeTenantId;
-            const vb = await edb.persistAndVerifyTenant(db);
-            if (vb?.ok) readBackNote = ` (تمت القراءة الراجعة: ${vb.readBackCount} سجل موثق)`;
-          } catch (_) {}
-        }
-        renderAll();
-        renderQoyodAccountingHub();
-        const finalMsg = `${res.msg || (res.ok ? '✅ تمت مزامنة قيود' : '⚠️ تعذر الاتصال بقيود')}${readBackNote}`;
-        setQoyodStatusMsg(finalMsg, !res.ok);
-        if (modalMsg) {
-          modalMsg.classList.remove('hidden');
-          modalMsg.style.color = res.ok ? '#065F46' : '#991B1B';
-          modalMsg.textContent = finalMsg;
-        }
-        toast(finalMsg || '📗 قيود');
-        return { ...res, finalMsg };
+      async function runOneClickQoyodFullSync(explicitKey=''){
+        if(explicitKey||!zimamConnections?.permission('qoyod'))return {ok:false,msg:'التفويض عبر بوابة الشركة فقط.'};
+        return await zimamConnections.refresh()||{ok:false,msg:'افتح فواتير قيود أولًا.'};
       }
-
-      document.getElementById('btn-qoyod-api-pull')?.addEventListener('click', () => runOneClickQoyodFullSync());
-
-      document.getElementById('btn-qoyod-api-push')?.addEventListener('click', async () => {
-        const qMod = globalThis.__ZIMAM_QOYOD__;
-        const apiKey = String(document.getElementById('qoyod-api-key-in')?.value || document.getElementById('modal-qoyod-api-key-in')?.value || db.qoyodConfig?.apiKey || '').trim();
-        const invStatus = document.getElementById('qoyod-inv-status-sel')?.value || 'Draft';
-        if (!apiKey) { setQoyodStatusMsg('⚠️ أدخل مفتاح API-KEY أولاً، أو حمّل ملف الإكسل الجاهز للرفع اليدوي في قيود.', true); return; }
-        db.qoyodConfig = db.qoyodConfig || {};
-        db.qoyodConfig.apiKey = apiKey;
-        db.qoyodConfig.defaultInvoiceStatus = invStatus;
-        setQoyodStatusMsg(`⏳ جاري إرسال الفواتير (${invStatus}) والمشتريات وسندات القبض والقيود إلى قيود...`);
-        const relayUrl = typeof getConfiguredRelayUrl === 'function' ? getConfiguredRelayUrl() : '';
-        const res = await qMod.pushInvoicesAndJournalsToQoyodApi(db, { apiKey, status: invStatus, relayUrl, proxyUrl: '/api/qoyod/proxy' });
-        saveDB();
-        renderQoyodAccountingHub();
-        setQoyodStatusMsg(res.msg || (res.ok ? '✅ تم الإرسال لقيود' : '⚠️ تعذر الإرسال'), !res.ok);
-        toast(res.msg || '🚀 قيود');
-      });
 
       document.getElementById('btn-open-trash-modal')?.addEventListener('click', () => { closeEdgeDrawer(); renderTrashAndDriverAdvV10(); document.getElementById('zimam-trash-modal')?.classList.remove('hidden'); });
       document.getElementById('btn-close-trash-modal')?.addEventListener('click', () => document.getElementById('zimam-trash-modal')?.classList.add('hidden'));
@@ -43178,12 +42295,11 @@ const ZIMAM_VOICE_OS = {
         },
         {
           name: 'qoyod_accounting_hub',
-          description: 'ربط ومزامنة جميع نقاط قيود الـ 19 الرسمية بضغطة زر أو تصدير فواتير المبيعات والقيود اليدوية والعملاء لنظام قيود API v2.0.',
+          description: 'مراجعة فواتير المبيعات عبر بوابة الشركة أو تصدير ملفات زِمام محليًا. لا تطلب أسرارًا.',
           parameters: {
             type: 'OBJECT',
             properties: {
-              action: { type: 'STRING', description: 'open | api_pull_all_19 | api_push_reverse | export_invoices | export_journals | export_customers' },
-              apiKey: { type: 'STRING' }
+              action: { type: 'STRING', description: 'open | export_invoices | export_journals | export_customers' }
             },
             required: ['action']
           }
@@ -46508,7 +45624,6 @@ const ZIMAM_VOICE_OS = {
         if (z21TrialActive) return {ok:false,spokenReply:'أنه التجربة أولاً للعودة إلى سجلك.'};
         const write = toolName === 'add_expense_or_diesel_by_voice' || toolName === 'generate_client_invoice' ||
           toolName === 'sync_company_google_sheet_now' ||
-          (toolName === 'qoyod_accounting_hub' && ['api_pull_all_19','api_push_reverse'].includes(args.action)) ||
           (toolName === 'modify_app_sections_or_layout' && args.action === 'delete_section');
         if (write && authorization !== confirmedAssistantAction)
           return {ok:false,spokenReply:'اطلب العملية من المساعد وراجعها قبل التأكيد.'};
@@ -46550,54 +45665,12 @@ const ZIMAM_VOICE_OS = {
           return { ok: true, openedDest: dest, label, keepSpotlightClosed: true, spokenReply: spoken };
         }
 
-        // Instant Qoyod Accounting Hub Voice Tool (19-Resource API v2.0 Sync, Reverse Push & 2026 .xlsx Exports)
+        // No model-provided action or credential can invoke a provider API.
         if (toolName === 'qoyod_accounting_hub') {
           const act = String(args.action || 'open').toLowerCase();
-          if (act === 'api_pull_all_19' || act === 'sync_all') {
-            const syncRes = await runOneClickQoyodFullSync(args.apiKey || '');
-            if (!syncRes.ok) {
-              renderDheebanStageCard(
-                'ربط نظام قيود (API v2.0)',
-                `<div class="zimam-calm-explain">${esc(syncRes.error || syncRes.msg)}</div>
-                 <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
-                   <button type="button" onclick="openDheebanConnectModal()" class="zimam-action-link-green">إدخال مفتاح قيود والربط الآن</button>
-                   <button type="button" data-awn-quick-cmd="افتح نظام قيود" class="zimam-action-link-green">فتح شاشة قيود</button>
-                 </div>`,
-                syncRes.msg
-              );
-              return { ok: false, error: syncRes.error || syncRes.msg, spokenReply: syncRes.error || syncRes.msg };
-            }
-            renderDheebanStageCard(
-              'تمت مزامنة نظام قيود بالكامل (19 نقطة رسمية)',
-              `<div class="zimam-calm-explain">${esc(syncRes.finalMsg || syncRes.msg)}</div>
-               <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
-                 <button type="button" data-awn-quick-cmd="افتح نظام قيود" class="zimam-action-link-green">فتح شاشة قيود</button>
-                 <button type="button" data-awn-quick-cmd="صدر فواتير قيود" class="zimam-action-link-green">تحميل فواتير قيود (.xlsx)</button>
-               </div>`,
-              syncRes.finalMsg || syncRes.msg
-            );
-            return { ok: true, ...syncRes, spokenReply: `تم سحب ومزامنة كافة حسابات وبيانات قيود الـ 19 بنجاح.` };
-          }
-          if (act === 'api_push_reverse') {
-            const qMod = globalThis.__ZIMAM_QOYOD__;
-            const apiKey = String(args.apiKey || db.qoyodConfig?.apiKey || '').trim();
-            if (!apiKey || !qMod) {
-              const errMsg = 'مفتاح قيود API-KEY غير مضبوط — أدخله من الإعدادات أولاً.';
-              return { ok: false, error: errMsg, spokenReply: errMsg };
-            }
-            const relayUrl = typeof getConfiguredRelayUrl === 'function' ? getConfiguredRelayUrl() : '';
-            const pOut = await qMod.pushInvoicesAndJournalsToQoyodApi(db, { apiKey, status: db.qoyodConfig?.defaultInvoiceStatus || 'Draft', relayUrl, proxyUrl: '/api/qoyod/proxy' });
-            saveDB();
-            renderDheebanStageCard(
-              pOut.ok ? 'تم الترحيل العكسي إلى قيود' : 'تعذر الترحيل لقيود',
-              `<div class="zimam-calm-explain">${esc(pOut.msg || 'تعذر الاتصال')}</div>
-               <div class="flex flex-wrap items-center gap-x-4 gap-y-1 pt-1">
-                 <button type="button" data-awn-quick-cmd="افتح نظام قيود" class="zimam-action-link-green">فتح شاشة قيود</button>
-               </div>`,
-              pOut.msg
-            );
-            return { ...pOut, spokenReply: pOut.msg };
-          }
+          if(!zimamConnections?.permission('qoyod'))return {ok:false,spokenReply:'تتطلب المراجعة صلاحية الفواتير.'};
+          if(!['open','export_invoices','export_journals','export_customers','invoices','journals','customers'].includes(act)||args.apiKey)
+            return {ok:false,spokenReply:'للقراءة فقط. افتح قيود واختر تحديث من قيود، دون إرسال مفاتيح.'};
           if (act === 'export_invoices' || act === 'invoices') {
             const out = downloadQoyodSheetXlsx('invoices');
             const spoken = `أبشر، حمّلت لك ملف فواتير المبيعات الجاهز لنظام قيود بعدد ${out.invoiceRowCount || out.rows?.length || 0} بند.`;
@@ -47526,15 +46599,7 @@ const ZIMAM_VOICE_OS = {
             return { ok: true, count: uniqDocs.length, expiringCount: expiring.length, spokenReply: msgComp };
           }
           if (/(حسابات قيود|في قيود|نقاط قيود|موردين قيود|عملاء قيود)/.test(qNorm)) {
-            const qc = db.qoyodConfig || {};
-            const msgQ = `قيود مربوطة: ${(qc.customers || []).length} عميل، ${(qc.vendors || []).length} مورد، ${(qc.subAccounts || []).length} حساب، ${(qc.products || []).length} منتج، ${(qc.bills || []).length} فاتورة مشتريات، ${(qc.receipts || []).length} سند قبض.`;
-            renderDheebanStageCard(
-              'ملخص قاعدة بيانات قيود المربوطة',
-              `<div class="zimam-calm-explain">${esc(msgQ)}</div>
-               <div class="pt-1"><button type="button" data-awn-quick-cmd="افتح نظام قيود" class="zimam-action-link-green">فتح نظام قيود</button></div>`,
-              msgQ
-            );
-            return { ok: true, msg: msgQ, spokenReply: msgQ };
+            return zimamConnections.ask('ملخص قيود');
           }
           return await executeDheebanToolCall('search_entity_or_document_image', { query: qStr, profileFocus: true });
         }
@@ -49693,11 +48758,8 @@ const ZIMAM_VOICE_OS = {
 
         // 3) How to Connect or Export to Qoyod (طريقة الربط أو التصدير لقيود)
         if (/(?:كيف|طريق[ةه]|شرح|خطوات).*(?:ربط|اربط|أربط|تصدير|اصدر|أصدر|مزامن).*(?:قيود|qoyod)|(?:قيود|qoyod).*(?:كيف|طريق[ةه]|شرح)/iu.test(t)) {
-          const hasQKey = Boolean(String(db?.qoyodConfig?.apiKey || '').trim());
-          const spoken = `الربط والتصدير لنظام قيود متاح بطريقتين من قسم الفواتير وقيود: الأولى الربط المباشر بلصق مفتاح قيود والضغط على مزامنة تسع عشرة نقطة لسحب وترحيل الفواتير والقيود تلقائياً${hasQKey ? ' ومفتاح قيود مفعّل لديك حالياً' : ''}. الثانية التصدير اليدوي بتنزيل ملف إكسل جاهز بصيغة قيود للفواتير أو القيود اليومية ورفعه في قيود مباشرة.`;
-          const html = `<div class="space-y-2 text-xs sm:text-sm font-bold text-[var(--foreground)] leading-relaxed">
-            <div>1️⃣ <strong>الربط السحابي المباشر (API):</strong> افتح قسم «الفواتير وقيود»، الصق مفتاح API من حسابك في قيود واضغط «مزامنة شاملة» لسحب وترحيل العملاء والفواتير والقيود آلياً.</div>
-            <div>2️⃣ <strong>التصدير الجاهز بصيغة قيود (.xlsx):</strong> نزّل قوالب فواتير المبيعات أو القيود اليدوية أو العملاء بصيغة قيود المعتمدة بضغطة زر.</div>
+          const spoken='افتح ربط قيود والتتبّع وأدخل رمز بوابة الشركة ثم حدّث الفواتير. يمكنك أيضًا قراءة ملف محلي. لا ترسل كلمة المرور أو مفتاح قيود.';
+          const html=`<div class="space-y-2 text-xs sm:text-sm font-bold"><div>${spoken}</div>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1">
               <button type="button" data-awn-open-sec="invoicing" class="zimam-action-link-green">📗 فتح قسم الفواتير وقيود</button>
               <button type="button" data-awn-quick-cmd="صدر فواتير قيود" class="zimam-action-link-green">📥 تصدير فواتير قيود (.xlsx)</button>
@@ -49861,14 +48923,10 @@ const ZIMAM_VOICE_OS = {
           return { name: 'inspect_and_resolve_red_alerts', args: { focus: 'all' } };
         }
 
-        // Priority 0.3 (v19.0 / v20.0): Qoyod Accounting Voice Commands (Pull 19 Endpoints, Reverse Push, Exports & Navigation)
-        if (/(زامن|مزامن|اسحب|استيراد|استورد|اربط|ربط|تحديث|حدّث).*(?:مع\s+|من\s+)?(?:قيود|qoyod)/i.test(t)
-          && !/(?:كيف|طريق[ةه]|شرح)/u.test(t)) {
-          return { name: 'qoyod_accounting_hub', args: { action: 'api_pull_all_19' } };
-        }
-        if (/(ارسل|أرسل|رحل|رحّل|مزامنة عكسية).*(?:لقيود|الى قيود|إلى قيود|مع قيود|qoyod)/i.test(t)) {
-          return { name: 'qoyod_accounting_hub', args: { action: 'api_push_reverse' } };
-        }
+        if (/(ارسل|أرسل|رحل|رحّل|مزامنة عكسية|ارفع).*(?:لقيود|الى قيود|إلى قيود|مع قيود|qoyod)/i.test(t))
+          return {name:'qoyod_accounting_hub',args:{action:'blocked'}};
+        if (/(زامن|مزامن|اسحب|استيراد|استورد|اربط|ربط|تحديث|حدّث).*(?:قيود|qoyod)/i.test(t)&&!/(كيف|طريقة|شرح)/.test(t))
+          return {name:'open_section_immediately',args:{dest:'qoyod'}};
         if (/(صدر|صدّر|نزل|نزّل|حمل|حمّل|تصدير|استخرج).*(?:فاتور|فواتير).*(?:قيود|qoyod)/i.test(t)
           && !/(?:كيف|طريق[ةه]|شرح)/u.test(t)) {
           return { name: 'qoyod_accounting_hub', args: { action: 'export_invoices' } };
@@ -50164,7 +49222,6 @@ const ZIMAM_VOICE_OS = {
           hrSummaries.push(n);
         });
         const regClients = Array.from(new Set((db.trips || []).map((t) => cleanClient(t.client)).filter((c) => c && c !== 'غير محدد'))).slice(0, 20);
-        const qc = db.qoyodConfig || {};
         const compCount = (db.govComplianceDocs || []).length + (db.complianceDocs || []).length;
         const advCount = (db.driverAdvances || []).length;
         const payRunCount = (db.payrollRuns || []).length;
@@ -50184,7 +49241,7 @@ const ZIMAM_VOICE_OS = {
             : `3) كن قليل الكلام وسريع البديهة (4 إلى 12 كلمة سعودية بيضاء مثل: «أبشر، نفّذتها وجهّزت لك النتيجة قدامك»).`,
           `4) بوابة السائق للمالك: (1) يختار المالك اسم السائق ويرسل له الرابط ورمز الدخول بالواتساب، (2) يفتح السائق شاشة معزولة للتحضير بالـ GPS وتصوير السندات ومتابعة رحلاته ومستحقاته دون رؤية مالية الشركة، (3) السندات المصورة تصل تلقائياً لجدول المراجعة عند المالك.`,
           `5) بيانات المنشأة (${snap.todayDate}): الشاحنات ${(db.trucks || []).length}، الردود ${m.totalTrips} (مسعرة ${m.pricedCount}، غير مسعرة ${m.unpricedCount})، الإيرادات ${money(m.grossRevenueExVat)} ريال، المصروفات ${money(m.totalExpenses)} ريال، صافي الربح ${money(m.netProfit)} ريال، الوثائق ${compCount}، السلف ${advCount}، مسيرات الرواتب ${payRunCount}.`,
-          `6) قيود المحاسبية: الربط عبر API Key (مزامنة 19 نقطة) أو تصدير قوالب إكسل قيود الجاهزة من قسم الفواتير وقيود (${(qc.customers || []).length} عميل، ${(qc.vendors || []).length} مورد، ${(qc.subAccounts || []).length} حساب).`,
+          '6) قيود يدعم قراءة فواتير المبيعات للمطابقة فقط عبر بوابة الشركة أو ملف محلي. لا تطلب مفاتيح أو كلمات مرور ولا تفترض اتصالًا.',
           `7) السائقون والموظفون (${hrSummaries.length}): ${hrSummaries.join(' || ') || 'لا يوجد'}.`,
           `8) العملاء: ${regClients.join('، ') || 'لا يوجد'}.`
         ].join('\n');
@@ -50414,8 +49471,6 @@ const ZIMAM_VOICE_OS = {
         if (name === 'add_expense_or_diesel_by_voice' || name === 'generate_client_invoice')
           return planVoicePosting(name,args);
         if (name === 'sync_company_google_sheet_now') return {ok:true,summary:'مزامنة بيانات الشركة الحالية مع جداول جوجل المرتبطة'};
-        if (name === 'qoyod_accounting_hub' && ['api_pull_all_19','api_push_reverse'].includes(args.action))
-          return {ok:true,summary:args.action==='api_push_reverse'?'إرسال الفواتير والقيود إلى حساب قيود المرتبط':'استيراد بيانات قيود إلى الشركة الحالية'};
         if (name === 'modify_app_sections_or_layout' && args.action === 'delete_section')
           return {ok:true,summary:'حذف أو إخفاء القسم «' + args.sectionName + '»'};
         return null;
@@ -50591,6 +49646,8 @@ const ZIMAM_VOICE_OS = {
         }
         if (pending) clearDheebanResultStage();
 
+        const connectionReply=!mute&&typeof zimamConnections!=='undefined'&&zimamConnections?.ask(q);
+        if(connectionReply){awnVoiceEditContext=null;return finish(connectionReply)}
         const fleetReply = !mute && typeof zFleetOps !== 'undefined' && zFleetOps?.ask(q);
         if(fleetReply){awnVoiceEditContext=null;return finish(fleetReply)}
 
@@ -50609,6 +49666,7 @@ const ZIMAM_VOICE_OS = {
           renderDheebanStageCard('دليل الأوامر الصوتية',
             '<div class="space-y-2" id="voice-guide"><p>اضغط على الميكروفون وقل أمرًا واحدًا. يمكنك كتابة الأمر نفسه.</p>' +
             '<p><b>للتنقّل</b> · افتح الصيانة، افتح الرواتب، افتح الديزل.</p>' +
+            '<p><b>لقيود</b> · افتح ربط الشركة، جرّب قيود، حدّث قيود، فروقات قيود.</p>' +
             '<p><b>للتتبّع</b> · جرّب التتبّع، وين السيارات، وش يحتاج تعبئة، مين أكثر انتظار، أعلى معدل استهلاك.</p>' +
             '<p><b>عند تعثّر الميكروفون</b> · افتح «الصوت والربط» لفحص الإذن واختيار التفريغ ثم جرّب «تسجيل بديل». لتجربة نطق الرد اضغط «جرّب الصوت».</p>' +
             '<p><b>للاستعلام</b> · ملخص اليوم، افتح السند ١٨٤١، اقرأ النتيجة.</p>' +
@@ -51379,10 +50437,8 @@ const ZIMAM_VOICE_OS = {
         zimamRouteUi();
         const kIn = document.getElementById('dheeban-key-vault-in');
         const rIn = document.getElementById('dheeban-relay-url-in');
-        const qkIn = document.getElementById('modal-qoyod-api-key-in');
         if (kIn) kIn.value = getActiveGeminiKey() || '';
         if (rIn) rIn.value = (localStorage.getItem(CLOUD_RELAY_STORAGE_KEY) || '').trim() || getConfiguredRelayUrl() || '';
-        if (qkIn) qkIn.value = String(db?.qoyodConfig?.apiKey || '').trim();
         mdl.classList.remove('hidden');
       }
 
@@ -51479,15 +50535,11 @@ const ZIMAM_VOICE_OS = {
       document.getElementById('dheeban-workspace-status-btn')?.addEventListener('click', openDheebanConnectModal);
       document.getElementById('btn-dheeban-open-addon-cfg')?.addEventListener('click', openDheebanConnectModal);
       document.getElementById('btn-close-dheeban-conn')?.addEventListener('click', closeDheebanConnectModal);
-      document.getElementById('btn-qoyod-one-click-sync')?.addEventListener('click', () => {
-        runOneClickQoyodFullSync();
-      });
 
       // Clean Fast Cloud Connection Save (Zero TTS Calls, Zero Model Names!)
       document.getElementById('btn-save-dheeban-conn')?.addEventListener('click', async () => {
         const kVal = sanitizeGeminiApiKey(document.getElementById('dheeban-key-vault-in')?.value || '');
         const rVal = String(document.getElementById('dheeban-relay-url-in')?.value || '').trim();
-        const qkVal = String(document.getElementById('modal-qoyod-api-key-in')?.value || '').trim();
         const msgEl = document.getElementById('dheeban-conn-test-msg');
         if(!kVal&&document.getElementById('dheeban-key-vault-in').value.trim()){
           msgEl.classList.remove('hidden');msgEl.textContent='هذا الحقل لمفتاح Gemini فقط. لا تحفظ مفتاح OpenAI على الجهاز.';return;
@@ -51505,11 +50557,6 @@ const ZIMAM_VOICE_OS = {
           }
           const rMain = document.getElementById('ai-relay-url');
           if (rMain) rMain.value = rVal;
-          if (qkVal) {
-            db.qoyodConfig = db.qoyodConfig || {};
-            db.qoyodConfig.apiKey = qkVal;
-            saveDB();
-          }
         } catch (_) {persisted=false}
         dheebanDiscoveredCatalog = null;
         dheebanWorkingChatModel = '';
@@ -52871,6 +51918,7 @@ const ZIMAM_VOICE_OS = {
         if(example&&decision.action==='leave'&&!hasAudio){
           z21TrialActive=false;
           if (typeof zFleetOps !== 'undefined' && zFleetOps) zFleetOps.check();
+        if(typeof zimamConnections!=='undefined')zimamConnections?.check();
           z21Reset();
           return done('انتهت التجربة. لم تتغير سجلاتك.');
         }
@@ -52915,6 +51963,7 @@ const ZIMAM_VOICE_OS = {
         if(example){
           z21TrialActive=true;
           if (typeof zFleetOps !== 'undefined' && zFleetOps) zFleetOps.check();
+        if(typeof zimamConnections!=='undefined')zimamConnections?.check();
           scope.undo=begin?null:prior.undo;
           if(typeof lastVoiceEditUndoSnapshot!=='undefined')lastVoiceEditUndoSnapshot=null;
         }
@@ -53578,15 +52627,14 @@ const ZIMAM_VOICE_OS = {
         const errors={forbidden:'تحقّق من جلسة الخادم وصلاحية الشركة.',upstream_auth:'رفض مزوّد التتبّع التفويض. راجع إعدادات الخادم.',
           bad_feed:'تعذرت مطابقة بيانات التتبّع. تحقق من اللوحات والوقت والوحدات.',timeout:'انتهت مهلة الاتصال بخادم التتبّع.',
           rate_limited:'بلغ الاتصال حدّ الطلبات. حاول بعد قليل.',upstream:'تعذّر الوصول إلى مزوّد التتبّع.',
-          older:'وصلت قراءة أقدم من المعروضة. لم نستبدل البيانات.',missing:'يلزم خادم ربط خاص على نفس النطاق. جرّب ملفًا أو افتح منصة التتبّع.'};
+          older:'وصلت قراءة أقدم من المعروضة. لم نستبدل البيانات.',missing:'يلزم خادم ربط خاص. اختر «ربط الشركة». جرّب ملفًا أو افتح منصة التتبّع.'};
         async function sync(){
           if(!allowed()||!visible()||busy)return;
           if(current?.mode!=='live'){const keep=auto.checked;erase();auto.checked=keep}
           const op=start();message('جارٍ التحديث من خادم الشركة…');
           const timer=setTimeout(()=>op.ctrl.abort(),12500);
           try{
-            if(!window.isSecureContext||!/^https?:$/.test(location.protocol)||/(^|\.)github\.io$/i.test(location.hostname))throw Error('missing');
-            const r=await fetch('/api/telematics/snapshot',{method:'GET',credentials:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{'X-Zimam-Company':String(op.scope.tenantId),'Accept':'application/json'},signal:op.ctrl.signal});
+            const r=await zimamConnections.request('tracking',op.ctrl.signal);
             if(!valid(op))return;
             if(r.status===429)throw Error('rate_limited');
             if([401,403].includes(r.status))throw Error('forbidden');
@@ -53826,6 +52874,574 @@ const ZIMAM_VOICE_OS = {
       }
 
       zFleetOps.check();
+      // ZIMAM-QOYOD-MATCH-BEGIN
+      // Compare only the gross amounts of unambiguous invoices. No imports, posts, payments or writes.
+      function zimamCompareQoyod(snapshot, db) {
+        const obj=x=>!!x&&typeof x==='object'&&!Array.isArray(x);
+        const str=x=>typeof x==='string'||Number.isSafeInteger(x)?String(x).trim():'';
+        const list=xs=>Array.isArray(xs)?xs:[];
+        const digits=s=>str(s).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15));
+        const key=s=>digits(s).normalize('NFC');
+        const valid=v=>{if(!v)throw Error('bad_feed')};
+        if(!obj(db)||!str(db.id)||snapshot?.companyId!==str(db.id))throw Error('forbidden');
+        const same=x=>obj(x)&&['companyId','company_id','tenantId','tenant_id'].every(k=>
+          x[k]===undefined||str(x[k])===str(db.id));
+        if(!same(snapshot))throw Error('forbidden');
+        valid(snapshot.ok===true&&Array.isArray(snapshot.invoices)&&snapshot.invoices.length<=1000);
+        const isDay=s=>typeof s==='string'&&/^(19|20|21)\d\d-\d\d-\d\d$/.test(s)&&
+          Number.isFinite(Date.parse(s))&&new Date(s).toISOString().slice(0,10)===s;
+        function localDay(value){
+          const s=digits(value);
+          const m=s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{4})$/);
+          if(m)return m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+          return s.replaceAll('/','-');
+        }
+        const amount=n=>Number.isSafeInteger(n)&&n>=0&&n<=999999999999;
+        function halalas(value){
+          const s=digits(typeof value==='number'&&Number.isFinite(value)?String(value):value)
+            .replace(/٫/g,'.').replace(/٬/g,',');
+          const m=s.match(/^(\d{1,10}|\d{1,3}(?:,\d{3}){1,3})(?:\.(\d{1,2})0{0,10})?$/);
+          if(!m)return null;
+          const result=Number(m[1].replaceAll(',',''))*100+Number((m[2]||'').padEnd(2,'0'));
+          return amount(result)?result:null;
+        }
+        const removed=new Set(list(db.deletedTombstones).filter(x=>same(x)&&(!x.table||x.table==='clientInvoices'))
+          .map(x=>key(x.recordId)).filter(Boolean));
+        const adjustments=new Set([...list(db.creditNotes),...list(db.creditDebitNotes)]
+          .filter(same).map(x=>key(x.originalInvoiceNo)).filter(Boolean));
+        const localsById=new Map(),localsByNo=new Map(),remoteIds=new Set(),remoteNos=new Map();
+        function index(map,k,row){if(k)map.set(k,map.has(k)?null:row)}
+        for(const v of list(db.clientInvoices)){
+          if(!same(v))continue;
+          const no=key(v.invoiceNo);
+          const ids=[...new Set([v.qoyodRemoteId,v.qoyodSyncedId].filter(x=>x!=null&&x!=='').map(str))];
+          const record={v,no,ids};
+          index(localsByNo,no,record);
+          for(const id of ids)index(localsById,id,record);
+        }
+        for(const inv of snapshot.invoices){
+          valid(obj(inv));
+          if(!same(inv))throw Error('forbidden');
+          const {id,reference,issueDate,dueDate,status,totalHalalas:t,paidHalalas:p,dueHalalas:d}=inv;
+          valid(typeof id==='string'&&/^[1-9]\d{0,17}$/.test(id)&&!remoteIds.has(id));
+          valid(reference===null||(typeof reference==='string'&&reference===reference.trim()&&/^[\p{L}\p{N} ._#/-]{1,80}$/u.test(reference)));
+          valid(isDay(issueDate)&&(dueDate===null||isDay(dueDate)&&dueDate>=issueDate));
+          valid(['approved','paid','partial','unpaid','draft','void','unknown'].includes(status));
+          valid(amount(t)&&(p===null||amount(p))&&(d===null||amount(d))&&(p??0)+(d??0)<=t&&!(status==='paid'&&d>0));
+          valid(!(status==='unpaid'&&p>0)&&!(status==='partial'&&(p===0||d===0)));
+          remoteIds.add(id);
+          index(remoteNos,key(reference),inv);
+        }
+        const totals={count:snapshot.invoices.length,matched:0,difference:0,missing:0,review:0,excluded:0};
+        const rows=snapshot.invoices.map(inv=>{
+          const {id,reference,issueDate,dueDate,status,totalHalalas,paidHalalas,dueHalalas}=inv;
+          function row(match,label,localHalalas=null){
+            totals[match]++;
+            return {id,reference,issueDate,dueDate,status,totalHalalas,paidHalalas,dueHalalas,match,label,
+              localHalalas,deltaHalalas:localHalalas===null?null:totalHalalas-localHalalas};
+          }
+          if(status==='draft'||status==='void')return row('excluded','مسودة أو فاتورة ملغاة في قيود');
+          if(status==='unknown')return row('review','حالة الفاتورة غير معروفة');
+          if(status==='partial'||paidHalalas>0&&paidHalalas<totalHalalas)
+            return row('review','سداد جزئي يحتاج مراجعة');
+          if(paidHalalas!==null&&dueHalalas!==null&&paidHalalas+dueHalalas!==totalHalalas)
+            return row('review','راجع تسويات قيود');
+          const no=key(reference),byNo=localsByNo.get(no),byId=localsById.get(id);
+          if(remoteNos.get(no)===null||byNo===null||byId===null||byNo&&byId&&byNo!==byId)
+            return row('review','مرجع مكرر أو ارتباط متعارض');
+          const record=byId||byNo;
+          if(!record)return no?row('missing','لا يوجد مرجع محلي مطابق'):row('review','لا يوجد مرجع للمقارنة');
+          const {v,ids}=record;
+          if(ids.some(x=>x!==id)||no&&record.no&&record.no!==no||
+             !no&&record.no&&(remoteNos.has(record.no)||localsByNo.get(record.no)===null))
+            return row('review','مرجع الفاتورة ومعرّف قيود غير متوافقين');
+          const flags=[v.status,v.state,v.paymentStatus,v.lifecycleStage,v.auditStatus,v.qoyodSyncedStatus].map(str).join(' ');
+          if(removed.has(key(v.id??v.recordId??v.invoiceNo))||v.isDeleted||v.deleted||v.deletedAt||v.deleted_at||
+             v.is_deleted||v._deleted||v.cancelled||v.canceled||v.isCancelled||v.isCanceled||v.cancelledAt||v.canceledAt||
+             v.isDraft||v.isProforma||v.isVoid||v.isVoided||v.voided||v.voidedAt||v.reversed||v.isReversed||v.reversalOf||v.reversedAt||
+             /cancel|revers|void|delet|reject|draft|proforma|ملغ|معكوس|عكسي|محذوف|مرفوض|مسودة|مبدئي/i.test(flags))
+            return row('excluded','سجل زِمام غير فعّال');
+          if(/^CINV-QYD-/.test(str(v.id)))return row('review','نسخة مستوردة من قيود وليست فاتورة محلية مستقلة');
+          if(v.disputeReason||adjustments.has(record.no)||/adjust|disput|partial|جزئي|إشعار|اعتراض/i.test(flags)||
+             [v.creditNotesTotal,v.creditedAmount,v.creditNoteTotal,v.debitedAmount].some(x=>x!=null&&halalas(x)!==0))
+            return row('review','فاتورة معدلة أو معترض عليها أو مسددة جزئيًا');
+          if(localDay(v.date)!==issueDate)return row('review','تحقق من تاريخ الإصدار');
+          if([v.currency,v.currencyCode,v.currency_code].some(x=>x!=null&&str(x).toUpperCase()!=='SAR'))
+            return row('review','تحقق من عملة الفاتورة');
+          const local=halalas(v.totalWithVat);
+          if(local===null)return row('review','الإجمالي المحلي غير صالح للمقارنة');
+          const paid=halalas(v.paidAmount),due=halalas(v.remainingBalance);
+          if(v.paidAmount!=null&&(paid===null||paid>0&&paid!==local)||
+             v.remainingBalance!=null&&(due===null||due>0&&due!==local)||
+             paid!==null&&due!==null&&paid+due!==local)return row('review','راجع تسويات زِمام');
+          return local===totalHalalas?row('matched','إجمالي الفاتورة مطابق',local):row('difference','فرق في إجمالي الفاتورة',local);
+        });
+        return {rows,totals};
+      }
+      // ZIMAM-QOYOD-MATCH-END
+
+      // ZIMAM-QOYOD-FILE-BEGIN
+      // A local, read-only snapshot. All amounts in the source are SAR, not halalas.
+      async function zimamReadQoyodFile(file, companyId) {
+        const fail=message=>{throw Object.assign(new Error(message),{name:'QoyodImportError'})};
+        const format=String(file?.name||'').split('.').pop().toLowerCase();
+        if(!['csv','tsv','json'].includes(format))fail('اختر ملف فواتير CSV أو TSV أو JSON بترميز UTF-8.');
+        if(!Number.isSafeInteger(file?.size)||file.size<=0||file.size>2*1024*1024)
+          fail('يلزم ملف غير فارغ بحجم لا يتجاوز ٢ ميبيبايت.');
+        const text=x=>typeof x==='string'||Number.isSafeInteger(x)?String(x).trim():'';
+        const active=text(companyId);
+        if(!active)fail('تعذّر التحقق من الشركة النشطة.');
+        let raw;
+        try{
+          const bytes=await file.arrayBuffer();
+          if(bytes.byteLength!==file.size)throw Error();
+          raw=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+        }catch{fail('تعذّرت قراءة الملف. تحقق من ترميز UTF-8.')}
+        if(!raw.trim()||raw.includes('\0'))fail('ملف الفواتير فارغ أو غير نصي.');
+        const invoices=[],seen=new Set();
+        const bad=msg=>fail('سجل الفاتورة رقم '+(invoices.length+1)+' — '+msg);
+        const digits=v=>text(v).replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15));
+        const norm=x=>x.normalize('NFKC').toLowerCase().replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه')
+          .replace(/[\u0640\u064b-\u065f\s_./()-]/g,'');
+        const names=new Map(),states=new Map();
+        function alias(map,k,n){for(const value of [k,...n.split('|')])map.set(norm(value),k)}
+        alias(names,'companyId','tenantId|organizationId|organisationId|معرف الشركة|رقم الشركة|معرف المنشأة');
+        alias(names,'organization','organisation');
+        alias(names,'id','invoiceId|معرف الفاتورة|معرف قيود');
+        alias(names,'reference','invoiceNumber|invoiceNo|الرقم المرجعي|مرجع الفاتورة|رقم الفاتورة|المرجع');
+        alias(names,'issueDate','invoiceDate|date|تاريخ الإصدار|تاريخ الفاتورة|تاريخ إصدار الفاتورة');
+        alias(names,'dueDate','تاريخ الاستحقاق');
+        alias(names,'status','invoiceStatus|حالة الفاتورة|الحالة');
+        alias(names,'currency','currencyCode|العملة|رمز العملة');
+        alias(names,'total','totalAmount|grandTotal|invoiceTotal|totalWithVat|الإجمالي|إجمالي الفاتورة|المجموع شامل الضريبة|الإجمالي شامل الضريبة');
+        alias(names,'paidAmount','paid|المدفوع|المبلغ المدفوع|المسدد');
+        alias(names,'dueAmount','balanceDue|المتبقي|المبلغ المتبقي|المبلغ المستحق|المستحق');
+        alias(states,'paid','Fully Paid|مدفوعة|مدفوع|مسدد|مسددة');
+        alias(states,'partial','Partially Paid|مدفوعة جزئيا|مسددة جزئيا|سداد جزئي|مدفوع جزئي');
+        alias(states,'unpaid','Not Paid|غير مدفوعة|غير مدفوع|غير مسددة|غير مسدد');
+        alias(states,'approved','معتمدة|معتمد');
+        alias(states,'draft','مسودة');
+        alias(states,'void','voided|cancelled|canceled|ملغاة|ملغي');
+        function columns(keys){
+          if(keys.length>96)bad('عدد الأعمدة أكبر من المسموح.');
+          const mapped=keys.map(k=>names.get(norm(k)));
+          const used=mapped.filter(Boolean);
+          if(new Set(used).size!==used.length)bad('تكرر حقل للفاتورة. استخدم عمودًا واحدًا لكل حقل.');
+          if(!['id','issueDate','total'].every(k=>used.includes(k)))
+            bad('يلزم معرّف الفاتورة وتاريخ الإصدار والإجمالي بالريال.');
+          return mapped;
+        }
+        function verify(k,v){
+          if(k==='organization'&&v&&typeof v==='object'&&Object.hasOwn(v,'id'))verify('companyId',v.id);
+          if(k==='companyId'&&text(v)!==active)fail('هوية الشركة في الملف لا تطابق الشركة النشطة.');
+          if(k==='currency'&&v&&typeof v==='object')v=v.code;
+          if(k==='currency'&&!['sar','ريالسعودي','رس'].includes(norm(text(v))))bad('تأكد من أن العملة هي الريال السعودي.');
+        }
+        const absent=v=>v==null||typeof v==='string'&&!v.trim();
+        function date(v){
+          const s=digits(v).replaceAll('/','-');
+          const m=s.match(/^(\d{1,2})-(\d{1,2})-(\d{4})$/);
+          const iso=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):s;
+          if(!/^(19|20|21)\d\d-\d\d-\d\d$/.test(iso)||!Number.isFinite(Date.parse(iso))||
+             new Date(iso).toISOString().slice(0,10)!==iso)bad('راجع تاريخ الفاتورة. استخدم سنة وشهرًا ويومًا.');
+          return iso;
+        }
+        function halalas(v){
+          if(absent(v))return null;
+          const n=digits(typeof v==='number'?String(v):v).replace(/٫/g,'.').replace(/٬/g,',');
+          const m=n.match(/^(\d{1,10}|\d{1,3}(?:,\d{3}){1,3})(?:\.(\d{1,2})0{0,10})?$/);
+          if(!m)bad('راجع المبالغ بالريال ودقة الهللات.');
+          const result=Number(m[1].replaceAll(',',''))*100+Number((m[2]||'').padEnd(2,'0'));
+          if(result>999999999999)bad('يتجاوز المبلغ الحد المسموح.');
+          return result;
+        }
+        function accept(keys,cells){
+          if(invoices.length>=1000)fail('الحد الأقصى ١٠٠٠ فاتورة في الملف.');
+          if(keys.length!==cells.length)bad('عدد الخانات لا يطابق العناوين.');
+          const r=Object.create(null);
+          keys.forEach((k,i)=>{if(k){verify(k,cells[i]);r[k]=cells[i]}});
+          const id=digits(r.id);
+          if(!/^[1-9]\d{0,17}$/.test(id)||seen.has(id))bad('معرّف الفاتورة غير صالح أو مكرر.');
+          seen.add(id);
+          const reference=absent(r.reference)?null:text(r.reference).normalize('NFC');
+          if(reference!==null&&!/^[\p{L}\p{N} ._#/-]{1,80}$/u.test(reference))bad('تحقق من مرجع الفاتورة.');
+          const issueDate=date(r.issueDate),dueDate=absent(r.dueDate)?null:date(r.dueDate);
+          if(dueDate!==null&&dueDate<issueDate)bad('تاريخ الاستحقاق يسبق تاريخ الإصدار.');
+          if(r.status!=null&&(typeof r.status!=='string'||r.status.length>80))bad('تحقق من حالة الفاتورة.');
+          const status=states.get(norm(text(r.status)))||'unknown';
+          const totalHalalas=halalas(r.total),paidHalalas=halalas(r.paidAmount),dueHalalas=halalas(r.dueAmount);
+          if(totalHalalas===null||(paidHalalas??0)+(dueHalalas??0)>totalHalalas||
+             status==='paid'&&dueHalalas>0||status==='unpaid'&&paidHalalas>0||
+             status==='partial'&&(paidHalalas===0||dueHalalas===0))
+            bad('راجع الإجمالي والمدفوع والمستحق وحالة السداد.');
+          invoices.push({id,reference,issueDate,dueDate,status,totalHalalas,paidHalalas,dueHalalas});
+        }
+        if(format==='json'){
+          let data;
+          try{data=JSON.parse(raw)}catch{fail('بنية ملف JSON غير صالحة.')}
+          // JSON.parse keeps the last duplicate. Prevent an overwritten company or total
+          // from quietly changing the financial meaning of a valid JSON document.
+          const groups=[];
+          for(const token of raw.matchAll(/"(?:\\.|[^"\\])*"|[{}]/g)){
+            if(token[0]==='{')groups.push(new Set());
+            else if(token[0]==='}')groups.pop();
+            else{
+              let next=token.index+token[0].length;
+              while(/\s/.test(raw[next]))next++;
+              if(raw[next]!==':')continue;
+              const field=JSON.parse(token[0]),group=groups.at(-1);
+              if(group.has(field))fail('يوجد حقل مكرر في ملف JSON.');
+              group.add(field);
+            }
+          }
+          if(data&&typeof data==='object'&&!Array.isArray(data)){
+            if(data.ok===false||data.success===false||data.error)fail('الملف يحتوي على رد خطأ.');
+            for(const [k,v] of Object.entries(data))verify(names.get(norm(k)),v);
+            data=data.invoices;
+          }
+          if(!Array.isArray(data))fail('يلزم جدول فواتير في ملف JSON.');
+          for(const row of data){
+            if(!row||typeof row!=='object'||Array.isArray(row))bad('صيغة السجل غير صالحة.');
+            accept(columns(Object.keys(row)),Object.values(row));
+          }
+        }else{
+          raw=raw.replace(/^[\r\n]+/,'');
+          const hint=raw.match(/^sep=([;,،\t])\r?\n/i);
+          if(hint)raw=raw.slice(hint[0].length);
+          let sep=hint?.[1]||(format==='tsv'?'\t':'');
+          for(let i=0,q=false;!sep&&i<raw.length;i++){
+            const c=raw[i];
+            if(c==='"')q=!q;
+            else if(!q&&/[;,،\t]/.test(c))sep=c;
+            else if(c==='\n'||c==='\r')break;
+          }
+          if(!sep)fail('تحقق من فاصل الأعمدة وعناوين جدول الفواتير.');
+          let keys,cells=[],value='',quoted=false,closed=false;
+          for(let i=0;i<=raw.length;i++){
+            const c=raw[i]??'\n';
+            if(value.length>4096||cells.length>=96)bad('تجاوز حجم الخلية أو عدد الأعمدة الحد المسموح.');
+            if(quoted){
+              if(c!=='"')value+=c;
+              else if(raw[i+1]==='"'){value+='"';i++}
+              else{quoted=false;closed=true}
+            }else if(c===sep||c==='\n'||c==='\r'){
+              cells.push(value);value='';closed=false;
+              if(c===sep)continue;
+              if(c==='\r'&&raw[i+1]==='\n')i++;
+              if(cells.some(v=>v.trim())){
+                if(!keys)keys=columns(cells);else accept(keys,cells);
+              }
+              cells=[];
+            }else if(closed){
+              if(c!==' ')bad('يوجد نص بعد علامة الاقتباس.');
+            }else if(c==='"'){
+              if(value)bad('علامة اقتباس في غير موضعها.');
+              quoted=true;
+            }else value+=c;
+          }
+          if(quoted)bad('علامة اقتباس غير مغلقة.');
+        }
+        if(!invoices.length)fail('الملف لا يتضمن فواتير.');
+        return {ok:true,companyId:active,fetchedAt:new Date().toISOString(),invoices};
+      }
+      // ZIMAM-QOYOD-FILE-END
+
+      // Company connections. Browser grants are short lived, bound to this tab and never part of a backup.
+      var zimamConnections = (()=>{
+        const $=id=>document.getElementById(id), modal=$('zl-modal'),hub=$('zq-hub');
+        const filter=$('zq-filter'), search=$('zq-search');
+        const providers={tracking:'/api/telematics/snapshot',qoyod:'/api/qoyod/snapshot'};
+        let link=null, pairing=null, dialogOwner=null, expiryTimer=null, owner=null, pending=null, snapshot=null, limit=24;
+        const labels={demo:'تجربة معزولة',file:'ملف محلي',live:'قراءة من قيود'};
+        const states={unpaid:'غير مسددة',partial:'سداد جزئي',paid:'مسددة',approved:'معتمدة',draft:'مسودة',void:'ملغاة',unknown:'الحالة غير معروفة'};
+        const errors={
+          bad_feed:'لم تكتمل مطابقة بيانات الفواتير. تحقق من المرجع والتاريخ والعملة والشركة.',
+          forbidden:'تعذّر التحقق من صلاحية الشركة. أعد الاقتران برمز صالح.',
+          missing:'يلزم خادم ربط خاص. اختر «ربط الشركة» أو اقرأ ملفًا من جهازك.',
+          upstream_auth:'رفض المزوّد التفويض. راجع إعدادات الخادم.',rate_limited:'بلغت الخدمة حدّ الطلبات. حاول لاحقًا.',
+          unavailable:'هذه الخدمة غير مفعّلة على خادم الشركة.',limit:'تجاوزت الفواتير حدّ القراءة. استخدم ملفًا أصغر.',
+          timeout:'انتهت مهلة الاتصال بخادم الشركة.',upstream:'تعذّر الاتصال بخادم الشركة. راجع الاتصال وإعدادات الخادم.'
+        };
+        const problem=e=>Object.hasOwn(errors,e?.message)?errors[e.message]:errors.upstream;
+        const stamp=iso=>new Date(iso).toLocaleString('ar-SA-u-ca-gregory',{timeZone:'Asia/Riyadh',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+        const digits=x=>x.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).toLowerCase().trim();
+        const format=n=>Number.isSafeInteger(n)?(n/100).toLocaleString('ar-SA',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
+        function permission(kind){
+          const a=authSession;
+          if(!a||z21TrialActive||z21ExternalChange||!db?.id||db.id!==saasStore.activeTenantId||saasStore.tenants[db.id]!==db||
+             a.focusedAccountant||a.rolePreset==='focused_accountant'||['driver','driver_field','client'].includes(a.portalRole))return false;
+          const station=kind==='tracking'?'fleet':'invoicing';
+          return (a.role==='super_admin'||a.role==='company_admin'&&a.tenantId===db.id)&&
+            (a.allowedStations==null||Array.isArray(a.allowedStations)&&a.allowedStations.includes(station));
+        }
+        const allowed=()=>permission('qoyod')||permission('tracking');
+        function capture(){
+          return {...voiceEditScope(),rights:[permission('qoyod'),permission('tracking')].join()};
+        }
+        function current(scope){
+          return !!scope&&allowed()&&scope.auth===authSession&&scope.tenant===db&&scope.tenantId===db.id&&
+            scope.authTenant===authSession.tenantId&&scope.role===authSession.role&&scope.actor===authSession.userName&&
+            scope.rights===[permission('qoyod'),permission('tracking')].join();
+        }
+        function notice(id,txt,issue=false){
+          $(id).textContent=txt;$(id).dataset.issue=String(issue);
+        }
+        function update(){
+          const active=!!link;
+          for(const id of ['zl-entry','zl-open-header']){
+            $(id).dataset.active=String(active);
+            $(id).textContent=active?'اقتران الشركة · قيود والتتبّع':'ربط قيود والتتبّع';
+            $(id).hidden=!allowed();
+          }
+          $('zl-q').disabled=!permission('qoyod');$('zl-t').disabled=!permission('tracking');
+          for(const [k,id] of [['qoyod','zl-qstate'],['tracking','zl-tstate']]){
+            $(id).textContent=!permission(k)?'خارج صلاحية الحساب':!active?'ملف أو تجربة':link.services[k]?'متاح للقراءة':'لم تُفعّل الخدمة';
+          }
+          $('zl-setup').hidden=active;
+          $('zl-disconnect').hidden=!active;
+          $('zl-pair').disabled=!!pairing;
+          $('zl-open-t').textContent=$('zl-open-q').textContent=active?'إدارة الاقتران':'ربط الشركة';
+          $('zl-url').disabled=$('zl-code').disabled=!!pairing;
+        }
+        function cancelPair(){
+          const old=pairing;pairing=null;old?.ctrl.abort();
+          $('zl-code').value='';$('zl-url').value='';
+        }
+        function unlink(msg){
+          cancelPair();link=null;clearTimeout(expiryTimer);
+          reset();zFleetOps?.erase();update();
+          notice('zl-status',msg||'أُنهي الاقتران ومُسحت نتائج العرض.');
+        }
+        function open(){
+          check();
+          if(!allowed())return;
+          closeDheebanConnectModal();
+          dialogOwner=capture();update();
+          notice('zl-status',link?'اقتران مع '+link.host+' حتى '+stamp(link.expiresAt)+' بتوقيت الرياض. تحقّق من كل خدمة بالتحديث.':
+            'اختر قسمًا للاطّلاع أو اربط بوابة الشركة. المعرّف الحالي '+String(db.id));
+          if(!modal.open)modal.showModal();
+        }
+        function dismiss(){
+          dialogOwner=null;cancelPair();update();
+          if(modal.open)modal.close();
+        }
+        function serviceReady(){
+          if(!link)return false;
+          if(!current(link.scope)||Date.now()>=Date.parse(link.expiresAt)){
+            unlink('انتهت صلاحية الاقتران.');return false;
+          }
+          return true;
+        }
+        async function request(kind,signal,trial){
+          const before=link;
+          if(before&&!serviceReady())throw Error('forbidden');
+          const session=trial||link;
+          if(!window.isSecureContext||!/^https?:$/.test(location.protocol)||!session&&/(^|\.)github\.io$/i.test(location.hostname))throw Error('missing');
+          if(!allowed()||!trial&&!permission(kind)||session&&!current(session.scope))throw Error('forbidden');
+          if(!trial&&(!Object.hasOwn(providers,kind)||session&&!session.services[kind]))throw Error('unavailable');
+          const scope=capture();
+          const headers={'X-Zimam-Company':String(db.id),Accept:'application/json'};
+          if(session)headers.Authorization='Bearer '+session.code;
+          const path=trial?'/api/connect/status':providers[kind];
+          const res=await fetch((session?.host||'')+path,{method:'GET',credentials:session?'omit':'same-origin',
+            mode:session?'cors':'same-origin',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',headers,signal});
+          if(!current(scope)||link!==before||signal.aborted)throw Error('forbidden');
+          if(session&&!trial&&([401,403].includes(res.status)||!serviceReady())){
+            if(link===session)unlink('انتهى التفويض أو رُفض.');throw Error('forbidden');
+          }
+          return res;
+        }
+        async function body(res){
+          if([401,403].includes(res.status))throw Error('forbidden');
+          if(res.status===429)throw Error('rate_limited');
+          if(!/^application\/json\b/i.test(res.headers.get('content-type')||''))throw Error('missing');
+          if(+res.headers.get('Content-Length')>1200000)throw Error('bad_feed');
+          let doc;
+          try{doc=await res.json()}catch{throw Error('bad_feed')}
+          if(!res.ok||doc?.ok!==true)throw Error(Object.hasOwn(errors,doc?.code)?doc.code:'upstream');
+          if(doc.companyId!==String(db.id))throw Error('forbidden');
+          return doc;
+        }
+        async function pair(){
+          if(!modal.open||pairing||link||!current(dialogOwner))return;
+          const code=$('zl-code').value.trim(),raw=$('zl-url').value.trim();
+          $('zl-code').value='';
+          let host;
+          try{
+            if(!/^https:\/\/[a-z\d.-]+(?::[0-9]{1,5})?\/?$/i.test(raw))throw Error();
+            const u=new URL(raw);
+            if(!u.hostname.includes('.')||u.origin===location.origin||/(^|\.)(github\.io|sactracking\.com|qoyod\.com)$/i.test(u.hostname))throw Error();
+            host=u.origin;
+          }catch{return notice('zl-status','استخدم عنوان HTTPS لبوابة الشركة فقط دون مسار أو بيانات دخول.',true)}
+          if(!/^zp1_[\w-]{43}$/.test(code))return notice('zl-status','أدخل رمز الاقتران المؤقت الصادر من بوابة زِمام فقط.',true);
+          const op=pairing={scope:capture(),ctrl:new AbortController()};
+          update();notice('zl-status','جارٍ التحقق من البوابة…');
+          const timer=setTimeout(()=>op.ctrl.abort(),10000);
+          try{
+            const a=await body(await request(null,op.ctrl.signal,{scope:op.scope,code,host}));
+            if(pairing!==op||!current(op.scope)||!modal.open||op.ctrl.signal.aborted)return;
+            const ms=typeof a.expiresAt==='string'?zimamFleetAnalytics.instant(a.expiresAt):null;
+            if(!Number.isFinite(ms)||ms<=Date.now()||ms-Date.now()>43200000||
+               typeof a.services?.tracking!=='boolean'||typeof a.services?.qoyod!=='boolean'||
+               !(a.services.qoyod&&permission('qoyod')||a.services.tracking&&permission('tracking')))throw Error('forbidden');
+            link={scope:op.scope,host,code,expiresAt:a.expiresAt,services:{qoyod:a.services.qoyod,tracking:a.services.tracking}};
+            expiryTimer=setTimeout(()=>unlink('انتهت صلاحية الاقتران.'),Math.max(1,ms-Date.now()));
+            zFleetOps.erase();reset();$('zl-url').value='';
+            notice('zl-status','تم التحقق من بوابة الشركة حتى '+stamp(a.expiresAt)+' بتوقيت الرياض. اختر قسمًا ثم حدّث لاختبار وصول البيانات.');
+          }catch(e){
+            if(pairing===op)notice('zl-status',op.ctrl.signal.aborted?errors.timeout:problem(e),true);
+          }finally{
+            clearTimeout(timer);
+            if(pairing===op){pairing=null;update()}
+          }
+        }
+        function reset(msg,issue=false){
+          const old=pending;pending=null;old?.ctrl.abort();snapshot=null;limit=24;
+          filter.value='all';search.value='';$('zq-file').value='';
+          $('zq-view').hidden=$('zq-clear').hidden=true;
+          $('zq-list').replaceChildren();$('zq-summary').replaceChildren();
+          $('btn-qoyod-api-pull').disabled=false;
+          notice('zq-status',msg||(!permission('qoyod')?'تتطلب المراجعة صلاحية مدير الفواتير.':
+            'لم تُحمّل فواتير. اختر التحديث أو ملفًا محليًا أو تجربة دون اتصال.'),issue);
+        }
+        function visible(){
+          return !document.hidden&&document.body.dataset.activeView==='section'&&hub.getClientRects().length>0;
+        }
+        function check(){
+          if(link)serviceReady();
+          if(dialogOwner&&!current(dialogOwner))dismiss();
+          if(!current(owner)){
+            reset();owner=allowed()?capture():null;
+            $('qoyod-sync-status-box').classList.add('hidden');$('qoyod-sync-status-box').textContent='';
+          }
+          const access=permission('qoyod');
+          $('zq-actions').hidden=$('zq-exports').hidden=!access;
+          if(!access)$('zq-exports').open=false;
+          if(pending&&!visible())reset();
+          if(snapshot&&access&&visible())display();
+          update();
+        }
+        function assess(){
+          if(!snapshot||!current(snapshot.scope)||!permission('qoyod'))return null;
+          return zimamCompareQoyod(snapshot.data,snapshot.sample||db);
+        }
+        function display(){
+          const a=assess();if(!a)return;
+          const t=a.totals;
+          const kpi=(s,v)=>'<div>'+s+'<strong>'+v.toLocaleString('ar-SA')+'</strong></div>';
+          $('zq-summary').innerHTML=kpi('كل الفواتير',t.count)+kpi('مطابقة',t.matched)+kpi('فرق في المبلغ',t.difference)+kpi('دون تطابق محلي',t.missing);
+          const order={difference:0,review:1,missing:2,matched:3,excluded:4};
+          const txt=digits(search.value);
+          const list=a.rows.filter(r=>(filter.value==='all'||filter.value===r.match)&&digits((r.reference||'')+' '+r.id).includes(txt))
+            .sort((x,y)=>order[x.match]-order[y.match]||y.issueDate.localeCompare(x.issueDate));
+          const val=(s,n)=>'<div><small>'+s+'</small><bdi dir="ltr">'+format(n)+'</bdi></div>';
+          $('zq-view').hidden=false;$('zq-more').hidden=list.length<=limit;
+          $('zq-list').innerHTML=list.slice(0,limit).map(r=>
+            '<article class="zq-row" data-match="'+r.match+'"><div class="zq-label"><bdi><b>'+esc(r.reference||'#'+r.id)+'</b></bdi><span>'+esc(r.label)+'</span></div>'+
+            '<small>تاريخ الإصدار <bdi>'+r.issueDate+'</bdi> · '+states[r.status]+'</small>'+
+            '<div class="zq-money">'+val('قيود',r.totalHalalas)+val('زِمام',r.localHalalas)+val('الفرق',r.deltaHalalas)+'</div>'+
+            '<small>المتبقي في قيود <bdi>'+format(r.dueHalalas)+'</bdi>'+(r.dueDate?' · الاستحقاق <bdi>'+r.dueDate+'</bdi>':'')+'</small></article>'
+          ).join('')||'<div class="zl-tip">لا توجد فواتير لهذه النتيجة.</div>';
+          notice('zq-status',labels[snapshot.mode]+' · '+stamp(snapshot.data.fetchedAt)+' بتوقيت الرياض. للمراجعة '+t.review+'، مستبعدة '+t.excluded+'. لم يتم ترحيل أي بيانات.');
+        }
+        function example(){
+          const day=zimamRiyadhDay();
+          const invoices=[125000,235050,92000].map((v,i)=>({id:String(301+i),reference:'INV-'+(301+i),issueDate:day,dueDate:null,
+            status:'unpaid',totalHalalas:v,paidHalalas:0,dueHalalas:v}));
+          const sample={id:db.id,clientInvoices:[1250,2300].map((v,i)=>({invoiceNo:'INV-'+(301+i),date:day,lifecycleStage:'POSTED',
+            totalWithVat:v,paidAmount:0,remainingBalance:v}))};
+          return {data:{ok:true,companyId:String(db.id),fetchedAt:new Date().toISOString(),invoices},sample};
+        }
+        async function load(mode,file){
+          if(!permission('qoyod')||!visible())return;
+          reset('جارٍ فحص الفواتير…');
+          const op=pending={scope:capture(),ctrl:new AbortController()};
+          $('zq-clear').hidden=false;$('btn-qoyod-api-pull').disabled=true;
+          const valid=()=>op===pending&&current(op.scope)&&visible()&&permission('qoyod');
+          const timer=setTimeout(()=>op.ctrl.abort(),13000);
+          try{
+            let data,sample;
+            if(mode==='demo')({data,sample}=example());
+            else if(mode==='file')data=await zimamReadQoyodFile(file,db.id);
+            else{
+              data=await body(await request('qoyod',op.ctrl.signal));
+              const time=typeof data.fetchedAt==='string'?zimamFleetAnalytics.instant(data.fetchedAt):null;
+              if(!Number.isFinite(time)||Math.abs(time-Date.now())>300000)throw Error('bad_feed');
+            }
+            if(!valid())return;
+            if(op.ctrl.signal.aborted)throw Error('timeout');
+            const result=zimamCompareQoyod(data,sample||db);
+            // Retain only the fields needed for the on-screen comparison.
+            data={ok:true,companyId:String(db.id),fetchedAt:data.fetchedAt,
+              invoices:result.rows.map(({id,reference,issueDate,dueDate,status,totalHalalas,paidHalalas,dueHalalas})=>
+                ({id,reference,issueDate,dueDate,status,totalHalalas,paidHalalas,dueHalalas}))};
+            snapshot={scope:op.scope,data,sample,mode};display();
+            return {ok:true};
+          }catch(e){
+            if(valid())reset(op.ctrl.signal.aborted?errors.timeout:e.name==='QoyodImportError'?e.message:problem(e),true);
+          }finally{
+            clearTimeout(timer);
+            if(pending===op){pending=null;$('btn-qoyod-api-pull').disabled=false;if(!visible()||!current(op.scope))reset()}
+          }
+          return {ok:false};
+        }
+        function navigate(kind){
+          if(!permission(kind))return false;
+          dismiss();clearDheebanResultStage();
+          if(kind==='tracking'){zFleetOps.ask('افتح التتبع');return true}
+          openSectionView('invoicing');switchInvSub('qoyod');check();
+          requestAnimationFrame(()=>{if(visible())hub.scrollIntoView({block:'start'})});
+          return true;
+        }
+        function ask(q){
+          const cmd=q.toLowerCase().replace(/[؟?]+$/,'').replace(/^(?:لو سمحت|من فضلك) /,'').trim();
+          const setup=/^(?:(?:افتح|ورني) )?(?:ربط الشركه|الربط|ربط قيود والتتبع|اربط قيود والتتبع|اربط قيود|ربط قيود|اربط التتبع|ربط التتبع|اربط شركه التتبع)$/.test(cmd);
+          const demo=/^(?:جرب|تجربه) (?:فواتير )?قيود$/.test(cmd);
+          const refresh=/^(?:حدث|تحديث|اسحب|زامن) (?:فواتير )?(?:من )?(?:نظام )?قيود$/.test(cmd);
+          const diff=/^(?:(?:ورني|اعرض|كم|وش) )?(?:فروقات|فروق|اختلافات) (?:فواتير )?قيود$/.test(cmd);
+          const summary=/^(?:(?:افتح|ورني|اعرض|كم عدد|راجع|لخص) )?(?:ملخص |فواتير |نظام |مطابقه فواتير )?(?:قيود|qoyod)$/.test(cmd);
+          const blocked=/(?:رحل|ارسل|ادفع|اعتمد|مزامنه عكسيه|ارفع|احذف).*(?:قيود|qoyod)/.test(cmd);
+          if(!setup&&!demo&&!refresh&&!diff&&!summary&&!blocked)return null;
+          if(blocked)return {ok:false,spokenReply:'ربط قيود للقراءة والمطابقة فقط. لم أرسل أو أعدّل شيئًا.'};
+          if(setup&&allowed()){open();return {ok:true,spokenReply:'فتحت ربط الشركة. لا تنطق كلمة المرور أو رمز الاقتران.'}}
+          if(!navigate('qoyod'))return {ok:false,spokenReply:'مراجعة قيود تتطلب صلاحية مدير الفواتير.'};
+          const out={ok:true,openedDest:'qoyod'};
+          if(refresh){
+            load('live');return {...out,spokenReply:pending?'طلبت قراءة فواتير قيود. راجع حالة التحديث في الشاشة.':$('zq-status').textContent};
+          }
+          if(demo)load('demo');
+          const a=assess();
+          if(!a)return {...out,spokenReply:'فتحت قيود. اختر التحديث أو اقرأ ملفًا أو قل جرّب قيود.'};
+          filter.value=diff?'difference':'all';search.value='';limit=24;display();
+          return {...out,spokenReply:labels[snapshot.mode]+'. عدد الفواتير '+a.totals.count+'، وفروق المبالغ '+a.totals.difference+'، وتحتاج '+a.totals.review+' إلى مراجعة.'};
+        }
+        for(const id of ['zl-entry','zl-open-header','zl-open-q','zl-open-t'])$(id).onclick=open;
+        $('zl-close').onclick=dismiss;
+        modal.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
+        modal.addEventListener('close',()=>{if(!modal.open){dialogOwner=null;cancelPair()}});
+        $('zl-pair').onclick=pair;$('zl-disconnect').onclick=()=>unlink();
+        $('zl-q').onclick=()=>navigate('qoyod');$('zl-t').onclick=()=>navigate('tracking');
+        $('btn-qoyod-api-pull').onclick=()=>load('live');
+        $('zq-demo').onclick=()=>load('demo');$('zq-clear').onclick=()=>reset();
+        $('zq-pick').onclick=()=>{if(permission('qoyod')&&visible()&&confirm('تأكّد أن ملف الفواتير يخص الشركة النشطة وبالريال السعودي. هل تريد اختياره للقراءة المحلية؟'))$('zq-file').click()};
+        $('zq-file').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)load('file',f)};
+        $('zq-more').onclick=()=>{limit+=24;display()};
+        search.oninput=filter.onchange=()=>{limit=24;display()};
+        $('zq-template').onclick=()=>{
+          const a=document.createElement('a');
+          a.href=URL.createObjectURL(new Blob(['\uFEFFid,reference,issue_date,due_date,status,total,paid_amount,due_amount,currency\r\n'],{type:'text/csv;charset=utf-8'}));
+          a.download='zimam-qoyod.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+        };
+        for(const id of ['inv-sub-qoyod','role-cfo','cfo-cinv']){
+          const node=$(id);if(node)new MutationObserver(check).observe(node,{attributes:true,attributeFilter:['class']});
+        }
+        window.addEventListener('pagehide',()=>{dismiss();unlink()});
+        window.addEventListener('storage',e=>{if(!e.key||[AUTH_SESSION_STORAGE_KEY,SAAS_STORE_KEY].includes(e.key))check()});
+        document.addEventListener('visibilitychange',()=>{if(document.hidden&&modal.open)dismiss();check()});
+        return {ask,check,request,permission,refresh:()=>load('live')};
+      })();
+      zimamConnections.check();
+
 
       // Wire Command Palette Listeners
       document.getElementById('btn-open-cmd-palette')?.addEventListener('click', () => openV17CommandPalette());

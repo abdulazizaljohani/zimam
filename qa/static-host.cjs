@@ -16,6 +16,12 @@ const {randomUUID}=require('node:crypto');
     await page.route('**/*',route=>{
       const req=route.request();
       if(req.url()===url)return route.fulfill({body:html,contentType:'text/html; charset=utf-8'});
+      // The app checks the public latest commit after 2.5 s. On slower runs
+      // this can fire before the last tap. Permit only that exact anonymous GET.
+      if(req.url()==='https://api.github.com/repos/abdulazizaljohani/zimam/commits?per_page=1'&&
+        req.method()==='GET'&&req.resourceType()==='fetch'&&req.postData()===null&&
+        !Object.keys(req.headers()).some(k=>/^(authorization|cookie|api-key|x-.*)$/i.test(k)))
+        return route.fulfill({json:[]});
       if(['xhr','fetch','websocket','eventsource'].includes(req.resourceType())||req.method()!=='GET'||
           req.url().includes('sactracking'))requests.push(new URL(req.url()).pathname);
       return route.abort();
@@ -62,6 +68,6 @@ const {randomUUID}=require('node:crypto');
     await el('zo-view').waitFor();
     assert.equal(await page.locator('[data-zo-row]').count(),3);
     assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
-    console.log('PASS provider URL carries no credentials, demo is usable without requests');
+    console.log('PASS provider URL carries no credentials, demo runs without provider or gateway requests');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
