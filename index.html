@@ -23953,6 +23953,29 @@ const ZIMAM_VOICE_OS = {
 .zlink small{display:block;font-size:12px;color:#4a656d}.zlink .zq-money bdi{font-weight:bold;font-size:15px}
 @media(max-width:630px){.zlink .zl-body{padding:12px}.zlink .zq-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.zlink .zl-actions button{flex:1 1 120px}.zlink .zq-money bdi{font-size:13px}}
 
+#zt-card .zr-brand {display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 9px;margin-bottom:11px;color:#103b3c;font-size:16px}
+#zt-card .zr-brand bdi {font-size:12px;letter-spacing:.2px;color:#436964}
+#zt-card #zt-open {font-size:18px;min-height:56px}
+#zt-card #zr-how {font-size:14px;line-height:1.7;margin-top:10px}
+#zt-card #zr-how b {color:#094e48}
+#zo-control #btn-sts-sync-live {background:#e8f4f1;color:#064f49;border:1px solid #bddcd5}
+.zops #zo-map-bar {scroll-margin-top:72px;display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;margin:0 0 9px}
+.zops #zo-map-refresh {border:0;display:flex;align-items:center;justify-content:center;gap:7px;font-size:15px;min-height:49px;padding:10px 13px;color:#fff;background:#006957;box-shadow:0 2px 6px #133b471a;flex:0 0 auto;touch-action:manipulation}
+.zops #zo-map-refresh:disabled{background:#2c5e5b;opacity:1}
+.zops #zo-map-summary {flex:1 1 138px;line-height:1.55;color:#224d54;font-size:13px;font-weight:600;white-space:pre-line;font-variant-numeric:tabular-nums}
+.zops #zo-map-summary[data-state="error"]{color:#963b18}
+@media(max-width:380px){.zops #zo-map-refresh{width:100%}.zops #zo-map-bar{gap:6px}.zops #zo-map-summary{text-align:center}}
+.zops #zr-data {border-block-start:1px solid #d8e5e4;margin-top:15px;padding-top:4px}
+.zops #zr-data>summary {cursor:pointer;min-height:44px;line-height:1.65;padding:10px 1px;font-size:15px;font-weight:bold;color:#144859}
+.zops #zr-data #zt-local {margin:0 0 12px}
+@media(max-width:600px){
+  .zops #zo-voice {padding-inline:45px;text-align:center;line-height:1.7}
+  #zt-card #zt-explain {padding-inline:8px;text-align:center}
+  .zops #zr-data > summary {text-align:center}
+  #zo-manual > summary {padding-inline:43px;text-align:center}
+}
+#fld-sub-gps {min-height:calc(100vh - 60px);min-height:calc(100svh - 60px)}
+
 #zt-quick[hidden],#awn-spotlight-panel:not([data-panel-flow="hero"]) #zt-quick,body[data-active-view="section"] #zt-quick,#zt-dialog:not([open]){display:none!important}
 #zt-quick {width:100%;max-width:580px;display:flex;align-items:stretch;margin-inline:auto;overflow:hidden;box-sizing:border-box;border:1px solid #0c5c53;border-radius:17px;background:#0a514b;color:white;box-shadow:0 4px 12px #12393b12}
 #zt-home,#zt-open,#zt-options{display:flex;align-items:center;justify-content:center;box-sizing:border-box;gap:12px;text-decoration:none;cursor:pointer;font-weight:800;font-family:inherit;min-height:51px;color:#fff;background:#0a514b;line-height:1.45;touch-action:manipulation}
@@ -26111,28 +26134,32 @@ const ZIMAM_VOICE_OS = {
         <div id="fld-sub-gps" class="space-y-4">
           <section id="sts-telematics-hub-card" class="zops" aria-label="مراقبة الأسطول والديزل">
             <header>
-              <div><div class="zo-tag">العمليات &nbsp; / &nbsp; التتبّع</div><h2>حركة المركبات والديزل</h2></div>
-
+              <div><div class="zo-tag">العمليات &nbsp; / &nbsp; التتبّع</div><h2>خريطة المركبات والديزل</h2></div>
             </header>
             <div class="zo-access" id="zo-control">
               <div id="zt-card">
-                <a id="zt-open" href="https://sactracking.com/live" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">
-                  <span>افتح خريطة المركبات</span>
-                  <svg width="19" height="19" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 16 16 4 M5 4h11v11" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+                <div class="zr-brand">
+                  <strong>خريطة الشركة</strong>
+                  <bdi dir="ltr">sactracking.com</bdi>
+                </div>
+                <a id="zt-open" href="https://sactracking.com/live" target="_self" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-describedby="zr-how">
+                  <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M20 10a8 8 0 1 0-.8 6M20 4v6h-6"/></svg>
+                  <span>تحديث الخريطة</span>
                 </a>
-                <div class="zt-hint">تفتح في <bdi dir="ltr">sactracking.com</bdi> بجلسة هذا المتصفح. سجّل الدخول لدى الشركة فقط.</div>
+                <div id="zr-how" class="zt-hint">يفتح موقع الشركة مجددًا لعرض آخر مواقع الشاحنات المتاحة. داخل الخريطة اختر <b>إعادة التحميل ↻</b> من قائمة المتصفح، أو ارجع هنا واضغط الزر مرة أخرى.</div>
                 <label id="zt-switch">
                   <input id="zt-start" type="checkbox" autocomplete="off" aria-describedby="zt-explain">
-                  <span>افتح الخريطة تلقائيًا عند بدء زِمام</span>
+                  <span>فتح تلقائي عند بدء زِمام</span>
                 </label>
-                <div id="zt-explain" class="zt-hint" role="status">لهذا الحساب على هذا الجهاز. يمكنك إلغاء الانتقال خلال ٤ ثوانٍ.</div>
+                <div id="zt-explain" class="zt-hint" role="status">من الصفحة الرئيسية، مع مهلة ٤ ثوانٍ للإلغاء.</div>
               </div>
+              <details id="zr-data" open>
+                <summary>قراءات زِمام وربط البيانات</summary>
               <div id="zt-local">
-                <strong>القراءات داخل زِمام</strong>
-                <span>لعرض المواقع هنا، اربط مصدر البيانات أو افتح تقريرًا. فتح الخريطة وحده لا ينقل المواقع.</span>
+                <span>لعرض المواقع هنا، اربط مصدر البيانات أو افتح تقريرًا. تبقى مواقع خريطة الشركة في موقعها.</span>
               </div>
               <div class="zo-tools">
-                <button type="button" id="btn-sts-sync-live" class="zo-primary">تحديث الآن</button>
+                <button type="button" id="btn-sts-sync-live" class="zo-primary">جلب القراءات</button>
                 <div class="zo-polling"><label class="zo-auto"><input type="checkbox" id="zo-auto"> متابعة تلقائية</label>
                   <select id="zo-poll" aria-label="فاصل طلب الموقع">
                     <option value="60">كل دقيقة</option><option value="30">كل ٣٠ ثانية</option><option value="15">كل ١٥ ثانية</option><option value="5">كل ٥ ثوانٍ</option>
@@ -26151,9 +26178,17 @@ const ZIMAM_VOICE_OS = {
                 <p class="zimam-keep-text">بديل محلي دون اتصال بالخادم. اختر CSV أو TSV أو JSON يحدّد اللوحة ووقت القراءة. الوقت محلي بتوقيت الرياض أو مع فرق التوقيت. المسافة والاستهلاك تراكميان منذ بداية اليوم، ومستوى الخزان قراءة لحظية.</p>
                 <button type="button" id="zo-template">تنزيل نموذج CSV</button>
               </details>
+              </details>
             </div>
             <div id="zo-denied" hidden>المراقبة متاحة لمالك أو مدير مخوّل بالأسطول في جلسة نشطة.</div>
             <div id="zo-view" hidden>
+              <div id="zo-map-bar" hidden>
+                <button type="button" id="zo-map-refresh" aria-controls="zo-map" aria-describedby="zo-map-summary">
+                  <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-.8 6M20 4v6h-6"/></svg>
+                  <span>تحديث الخريطة</span>
+                </button>
+                <div id="zo-map-summary" role="status" aria-live="polite" aria-atomic="true"></div>
+              </div>
               <div id="zo-map" aria-label="خريطة التتبّع"></div>
               <div id="zo-rollup"></div>
               <div class="zo-tools zo-filters">
@@ -26171,7 +26206,7 @@ const ZIMAM_VOICE_OS = {
                 <div><div id="zo-detail"></div></div>
               </div>
             </div>
-            <p class="zimam-keep-text" id="zo-voice">قل للمساعد «افتح التتبّع المباشر» أو «خريطة التتبّع» أو «وين السيارات؟» أو «وش يحتاج تعبئة؟» أو «وين الشاحنة ١٢٣٤؟» أو «مين أكثر انتظار؟»</p>
+            <p class="zimam-keep-text" id="zo-voice">قل للمساعد «حدّث الخريطة» أو «وين السيارات؟»</p>
           </section>
           <details id="zo-manual" hidden>
             <summary>سجل القراءات والفحص اليدوي</summary>
@@ -52605,19 +52640,37 @@ const ZIMAM_VOICE_OS = {
           return !document.hidden && document.body.dataset.activeView==='section' && panel.getClientRects().length>0 &&
             !$('cfo-field').classList.contains('hidden') && !$('fld-sub-gps').classList.contains('hidden');
         }
+        const mapBar=$('zo-map-bar'),mapRefresh=$('zo-map-refresh'),summary=$('zo-map-summary');
+        function updateBar(){
+          const active=current?.mode==='live'&&same(current.scope);
+          mapBar.hidden=!active;
+          mapRefresh.disabled=!!busy||!active;
+          mapRefresh.setAttribute('aria-busy',String(!!busy));
+          mapRefresh.querySelector('span').textContent=active&&busy?'جارٍ التحديث…':'تحديث الخريطة';
+          if(!active){summary.textContent='';delete summary.dataset.state;return}
+          const state=busy?'pending':failed?'error':'ready';
+          summary.dataset.state=state;
+          const at=stamp(Date.parse(current.at));
+          const label=state==='pending'?'جارٍ طلب مواقع الأسطول':
+            state==='error'?'تعذّر التحديث · آخر خريطة متاحة':
+            'مواقع صالحة '+fmt(current.mapped)+' من '+fmt(current.items.length);
+          summary.textContent=label+'\nآخر استلام '+at+' · الرياض';
+        }
         function message(s='',error=false){
+          if(error||current||busy)$('zr-data').open=true;
           if(error||!current)failed=error;
           $('zo-control').dataset.mode=failed?'error':current?.mode||'empty';
           $('zo-source').textContent=(modes[current?.mode]||modes.empty)+(current&&error?' · آخر قراءة محفوظة في الذاكرة':'');
           meter.textContent=s||'لم تُحمّل قراءات إلى زِمام.';
           $('zo-clear').hidden=!current&&!busy&&!auto.checked;
+          updateBar();
           if(current)clockUpdate();
         }
         function interrupt(){
           serial++;const old=busy;busy=null;old?.ctrl?.abort();
           clearTimeout(refreshTimer);refreshDue=0;
           clearInterval(tick);tick=null;
-          $('btn-sts-sync-live').disabled=false;
+          $('btn-sts-sync-live').disabled=false;updateBar();
         }
         function resetFilters(){find.value='';filter.value='all';chosen='';shown=30}
         function erase(reason=''){
@@ -52940,7 +52993,7 @@ const ZIMAM_VOICE_OS = {
         function start(){
           interrupt();
           busy={id:serial,scope:voiceEditScope(),ctrl:new AbortController()};
-          $('btn-sts-sync-live').disabled=true;
+          $('btn-sts-sync-live').disabled=true;updateBar();
           return busy;
         }
         function valid(op){return op===busy&&op.id===serial&&same(op.scope)&&visible()}
@@ -52958,7 +53011,7 @@ const ZIMAM_VOICE_OS = {
         function revealMap(snapshot){
           if(!snapshot||snapshot!==current||!same(snapshot.scope)||!visible()||
              !mapBox.childElementCount||document.querySelector('dialog[open]'))return;
-          mapBox.scrollIntoView({block:'start',behavior:'instant'});
+          (mapBar.hidden?mapBox:mapBar).scrollIntoView({block:'start',behavior:'instant'});
         }
         function accept(op,items,mode,at,demoDb){
           if(!valid(op))return;
@@ -52972,7 +53025,11 @@ const ZIMAM_VOICE_OS = {
               if(Date.parse(at)<Date.parse(current.at)||a.rows.some(r=>Date.parse(r.observedAt)<prev.get(r.key)))throw Error('older');
             }
           }
-          if(mode!=='live'||current?.mode!==mode)resetFilters();
+          // Only a successful, explicitly requested refresh resets the map view.
+          // Reject partial, conflicting or old responses before touching the camera.
+          const fitAll=mode==='live'&&op.fitAll;
+          if(mode!=='live'||current?.mode!==mode||fitAll)resetFilters();
+          if(fitAll)clearLens();
           if(mode==='live')fixes.accept(a.rows,Date.now());else fixes.clear();
           failed=false;
           // Bring the initial live map into view once. Polls must not pull the
@@ -52980,10 +53037,13 @@ const ZIMAM_VOICE_OS = {
           const initial=mode==='live'&&current?.mode!=='live';
           const snapshot=current={scope:op.scope,items,mode,at,demoDb};
           paint(a);
-          if(initial)requestAnimationFrame(()=>revealMap(snapshot));
+          if(mode==='live'){
+            snapshot.mapped=a.rows.reduce((count,r)=>count+Number(goodPoint(r)),0);
+          }
+          if(initial||fitAll)requestAnimationFrame(()=>revealMap(snapshot));
           message((mode==='live'?'استلام الخادم ':mode==='demo'?'أمثلة وهمية دون اتصال · ':'قراءة محلية دون حفظ · ')+when(at)+(auto.checked?' · التحديث التلقائي يعمل.':''));
         }
-        function finish(op){if(op===busy){busy=null;$('btn-sts-sync-live').disabled=false;schedule()}}
+        function finish(op){if(op===busy){busy=null;$('btn-sts-sync-live').disabled=false;updateBar();schedule()}}
         function demo(){
           if(!allowed()||!visible())return;
           erase();
@@ -53000,11 +53060,11 @@ const ZIMAM_VOICE_OS = {
           bad_feed:'تعذرت مطابقة بيانات التتبّع. تحقق من اللوحات والوقت والوحدات.',timeout:'انتهت مهلة الاتصال بخادم التتبّع.',
           rate_limited:'بلغ الاتصال حدّ الطلبات. حاول بعد قليل.',upstream:'تعذّر الوصول إلى مزوّد التتبّع.',
           older:'وصلت قراءة أقدم من المعروضة. لم نستبدل البيانات.',missing:'يلزم خادم ربط خاص. اختر «ربط الشركة». جرّب ملفًا أو افتح منصة التتبّع.'};
-        async function sync(){
+        async function sync(fitAll=false){
           if(!allowed()||!visible()||busy)return;
           if(current&&!same(current.scope)){erase();return}
           if(current?.mode!=='live'){const keep=auto.checked;erase();auto.checked=keep}
-          const op=start();message('جارٍ التحديث من خادم الشركة…');
+          const op=start();op.fitAll=fitAll===true;message('جارٍ التحديث من خادم الشركة…');
           if(current)showFixTime();
           const timer=setTimeout(()=>op.ctrl.abort(),12500);
           try{
@@ -53016,6 +53076,7 @@ const ZIMAM_VOICE_OS = {
             if(Number(r.headers.get('Content-Length')||0)>1500000)throw Error('bad_feed');
             const body=await r.json();
             if(!valid(op))return;
+            if(op.ctrl.signal.aborted)throw Error('timeout');
             if(!r.ok||body?.ok!==true)throw Error(Object.hasOwn(errors,body?.code)?body.code:'upstream');
             if(body.companyId!==String(op.scope.tenantId))throw Error('forbidden');
             if(!Array.isArray(body.vehicles)||body.vehicles.length>1000||
@@ -53066,7 +53127,11 @@ const ZIMAM_VOICE_OS = {
         $('zo-file').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';openFile(file)});
         $('zo-pick').onclick=()=>{if(allowed())$('zo-file').click()};
         $('zo-clear').onclick=()=>erase();
-        $('btn-sts-sync-live').onclick=sync;
+        $('btn-sts-sync-live').onclick=()=>sync(true);
+        mapRefresh.onclick=()=>{
+          if(busy||current?.mode!=='live'||!same(current.scope)||!visible())return;
+          sync(true);
+        };
         $('btn-sts-run-isolated-sim').onclick=demo;
         auto.onchange=()=>{
           if(!allowed())return check();
@@ -53096,7 +53161,7 @@ const ZIMAM_VOICE_OS = {
           const trial=/^(?:جرب|جرّب|تجربه|اعرض مثال) (?:التتبع|تتبع المركبات)$/.test(cmd);
           const lookup=cmd.match(/^(?:وين|اين|تتبع|موقع|كم ديزل|كم استهلاك|حاله) (?:ال)?(?:السياره|سياره|شاحنه|مركبه|تريلا|تريله)(?: رقم)? ([\p{L}\d٠-٩۰-۹ -]{1,40})$/u);
           const refuel=/^(?:كم استهلاك (?:الاسطول|السيارات|الشاحنات|الديزل)|كم استهلك الاسطول|استهلاك الاسطول|كم صرفت السيارات|ديزل الاسطول)(?: اليوم)?$/.test(cmd);
-          const refresh=/^(?:حدث|تحديث) (?:التتبع|مواقع السيارات|مواقع المركبات)$/.test(cmd);
+          const refresh=/^(?:حدث|تحديث|جدد) (?:لي )?(?:التتبع|مواقع (?:السيارات|المركبات|الشاحنات)|(?:ال)?خريط[هة](?: (?:التتبع|المركبات|الشاحنات|السيارات|الاسطول))?)(?: الان| الحين)?$/.test(cmd);
           const alerts=/^(?:وش |ورني |اعرض )?(?:تنبيهات|ملاحظات) (?:الديزل|الاسطول|التتبع)$/.test(cmd);
           if(!portal&&!showMap&&!low&&!wait&&!rate&&!trial&&!lookup&&!refuel&&!refresh&&!alerts&&!/^(?:(?:افتح|ورني|اعرض|ودني|وين|اين|تابع|كم عدد|ملخص) (?:لي )?(?:قسم )?)?(?:التتبع|تتبع|تتبع المركبات|تتبع السيارات|الجي بي اس|جي بي اس|gps|حركه السيارات|مواقع السيارات|السيارات المتحركه|السيارات|المركبات|الشاحنات|مواقع المركبات)(?: الحين| الان| اليوم)?$/.test(cmd))return null;
           if(/^(افتح|ودني|اعرض|ورني) (السيارات|المركبات|الشاحنات)$|^(السيارات|المركبات|الشاحنات)$/.test(cmd))return null;
@@ -53110,13 +53175,20 @@ const ZIMAM_VOICE_OS = {
           });
           if(portal){
             $('zt-open').focus({preventScroll:true});
-            return {ok:true,openedDest:'gps',spokenReply:'اضغط افتح خريطة المركبات لعرض الخريطة الرسمية في متصفحك.'};
+            return {ok:true,openedDest:'gps',spokenReply:'اضغط تحديث الخريطة لفتح آخر المواقع المتاحة عند شركة التتبع.'};
           }
           if(trial)demo();
-          if(refresh){if(!busy)sync();return {ok:true,openedDest:'gps',spokenReply:busy?'طلبت تحديث التتبع. راجع حالة الاتصال على الشاشة.':meter.textContent}}
+          if(refresh){
+            if(!zimamConnections.canReadTracking()){
+              $('zt-open').focus({preventScroll:true});
+              return {ok:true,openedDest:'gps',spokenReply:'اضغط تحديث الخريطة لإعادة فتح موقع الشركة وعرض آخر مواقع الشاحنات المتاحة.'};
+            }
+            if(!busy)sync(true);
+            return {ok:true,openedDest:'gps',spokenReply:busy?'جارٍ طلب مواقع المركبات. راجع وقت الرصد على الخريطة.':meter.textContent};
+          }
           const a=assess(),out={ok:true,openedDest:'gps'};
           if(showMap){
-            if(!a)return {...out,spokenReply:'فتحت شاشة التتبع. لم تصل مواقع مركبات. اضغط افتح خريطة المركبات لعرضها في موقع الشركة.'};
+            if(!a)return {...out,spokenReply:'فتحت شاشة التتبع. لم تصل مواقع مركبات. اضغط تحديث الخريطة لعرضها في موقع الشركة.'};
             clearLens();resetFilters();paint(a);
             const n=a.rows.filter(goodPoint).length;
             const source=current.mode==='demo'?'مثال وهمي':current.mode==='file'?'تقرير ثابت':failed?'تعذر التحديث، آخر مواقع متاحة':'آخر مواقع مستلمة';
@@ -53593,6 +53665,9 @@ const ZIMAM_VOICE_OS = {
             $('zl-login-'+key).hidden=$('zl-file-'+key).hidden=!permission(k);
             $(id).textContent=!permission(k)?'خارج صلاحية الحساب':!active?'عرض وتحليل':link.services[k]?'متاح للقراءة':'لم تُفعّل الخدمة';
           }
+          // Preserve an in-memory gateway grant when consulting the separate portal.
+          $('zt-open').target=active?'_blank':'_self';
+          if(active&&link.services.tracking)$('zr-data').open=true;
           $('zl-advanced').hidden=active;
           $('zl-setup').hidden=active;
           $('zl-disconnect').hidden=!active;
@@ -53863,7 +53938,12 @@ const ZIMAM_VOICE_OS = {
           }
           check();
         });
-        return {ask,check,request,permission,refresh:()=>load('live')};
+        function canReadTracking(){
+          if(!permission('tracking')||!window.isSecureContext||!/^https?:$/.test(location.protocol))return false;
+          if(link)return serviceReady()&&!!link.services.tracking;
+          return !/(^|\.)github\.io$/i.test(location.hostname);
+        }
+        return {ask,check,request,permission,canReadTracking,refresh:()=>load('live')};
       })();
       zimamConnections.check();
 
@@ -53893,7 +53973,7 @@ const ZIMAM_VOICE_OS = {
         const selected=()=>{try{return !!preference&&localStorage.getItem(preference)==='1'}catch{return false}};
         function explain(){
           box.checked=selected();
-          note.textContent=box.checked?'سيُفتح موقع الشركة تلقائيًا عند بدء زِمام على هذا الجهاز. أزل العلامة لإلغاء ذلك.':normalHint;
+          note.textContent=box.checked?'سيفتح موقع الشركة تلقائيًا من الصفحة الرئيسية. أزل العلامة للإلغاء.':normalHint;
         }
         function stop(){
           clearInterval(timer);timer=0;
@@ -53952,6 +54032,7 @@ const ZIMAM_VOICE_OS = {
           const guard=bound;
           if(!guard||window.self!==window.top||document.hidden||hadFragment||location.hash)return;
           if(location.search==='?view=fleet-map'){
+            byId('zr-data').open=zimamConnections.canReadTracking();
             tracking();return;
           }
           if(!homeUrl()||performance.getEntriesByType('navigation')[0]?.type!=='navigate'||

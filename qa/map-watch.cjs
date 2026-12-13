@@ -138,7 +138,7 @@ const point = (seconds, props = {}) => ({...sample,observedAt:iso(seconds),...pr
     pass('An initial observation is a single fix, without fabricated history');
 
     await p.waitForFunction(()=>{
-      const map=document.getElementById('zo-map').getBoundingClientRect();
+      const map=document.getElementById('zo-map-bar').getBoundingClientRect();
       const layer=document.querySelector('#zo-map svg').getBoundingClientRect();
       return map.top>=55&&map.top<=110&&layer.bottom<innerHeight;
     });

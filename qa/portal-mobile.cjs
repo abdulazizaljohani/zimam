@@ -29,12 +29,13 @@ const horizon = deadline + 700;
       hasTouch:true,isMobile:true,viewport:{width:390,height:844},serviceWorkers:'block',permissions:[]});
     context.setDefaultTimeout(8500);
     const errors=[], visits=[];
-    let count=0;
+    let count=0,openedPages=0;
     const pass=label=>{
       assert.deepEqual(errors,[]);
       console.log('PASS',++count,label);
     };
     context.on('page',page=>{
+      openedPages++;
       page.on('pageerror',e=>errors.push(e.name));
       page.on('dialog',async dialog=>{
         if(dialog.type()==='confirm'&&/خريطة|التتبّع|التتبع/.test(dialog.message()))return dialog.accept();
@@ -77,11 +78,11 @@ const horizon = deadline + 700;
       assert.equal(await p.locator('#zo-map [data-zo-point]').count(),0);
       assert.equal(await p.locator('#zl-code').inputValue(),'');
     };
-    const checkLink=async(p,selector)=>{
+    const checkLink=async(p,selector,target)=>{
       const link=p.locator(selector);
       assert.equal(await link.count(),1);
       assert.equal(await link.getAttribute('href'),portal);
-      assert.equal(await link.getAttribute('target'),'_blank');
+      assert.equal(await link.getAttribute('target'),target);
       const rel=(await link.getAttribute('rel')).split(/\s+/);
       assert(rel.includes('noopener')&&rel.includes('noreferrer'));
       assert.equal(await link.getAttribute('referrerpolicy'),'no-referrer');
@@ -98,8 +99,11 @@ const horizon = deadline + 700;
         }),selector+' overflow or small target at '+width);
       }
       await p.setViewportSize({width:390,height:844});
+    };
+    const openFromHome=async p=>{
+      await checkLink(p,'#zt-home','_blank');
       const before=visits.length,here=p.url();
-      const [popup]=await Promise.all([context.waitForEvent('page'),link.tap()]);
+      const [popup]=await Promise.all([context.waitForEvent('page'),p.locator('#zt-home').tap()]);
       await popup.waitForURL(portal);
       assert(await popup.evaluate(()=>window.opener===null&&document.referrer===''&&window===window.top));
       await popup.close();
@@ -123,7 +127,7 @@ const horizon = deadline + 700;
     await stay(home,0);
     await detached(home);
     pass('Ordinary start does not call a provider or show invented fixes');
-    await checkLink(home,'#zt-home');
+    await openFromHome(home);
     assert.deepEqual(visits,[portal]);
     pass('Home link works at five widths and one tap opens only the fixed isolated map');
     await home.locator('#zt-options').tap();
@@ -142,39 +146,66 @@ const horizon = deadline + 700;
         abort(){} stop(){}
       };
     });
-    await voice.goto(app);
-    await voice.locator('#dheeban-emblem-wrap').tap();
-    await voice.waitForFunction(()=>!!window.testRecognition);
-    assert.equal(await voice.evaluate(()=>{
-      const recognizer=window.testRecognition;
-      recognizer.onresult({resultIndex:0,results:[Object.assign([{transcript:'افتح التتبّع المباشر'}],{isFinal:true})]});
-      recognizer.onend();
-      return recognizer.lang;
-    }),'ar-SA');
-    await voice.waitForFunction(()=>document.activeElement.id==='zt-open');
-    await voice.waitForFunction(()=>{
-      const rect=document.getElementById('zt-open').getBoundingClientRect();
-      return rect.top>56&&rect.bottom<innerHeight;
-    });
-    await detached(voice);
-    assert.deepEqual(visits,[portal]);
+    for(const phrase of ['افتح التتبّع المباشر','حدّث الخريطة']){
+      await voice.goto(app);
+      await voice.locator('#dheeban-emblem-wrap').tap();
+      await voice.waitForFunction(()=>!!window.testRecognition);
+      assert.equal(await voice.evaluate(transcript=>{
+        const recognizer=window.testRecognition;
+        recognizer.onresult({resultIndex:0,results:[Object.assign([{transcript}],{isFinal:true})]});
+        recognizer.onend();
+        return recognizer.lang;
+      },phrase),'ar-SA');
+      await voice.waitForFunction(()=>document.activeElement.id==='zt-open');
+      await voice.waitForFunction(()=>{
+        const rect=document.getElementById('zt-open').getBoundingClientRect();
+        return rect.top>56&&rect.bottom<innerHeight;
+      });
+      await detached(voice);
+      assert.deepEqual(visits,[portal]);
+      pass('Simulated Arabic speech focuses the company map without claiming a live fix '+phrase);
+    }
     await voice.close();
-    pass('Simulated Arabic speech brings the provider button into view without claiming a live fix');
 
     const panel=await open(shortcut);
     await panel.locator('#zo-control').waitFor();
     assert(!await panel.locator('#zt-start').isChecked());
     await stay(panel,1);
     pass('Manifest shortcut opens the fleet screen with automatic launch off by default');
-    await checkLink(panel,'#zt-open');
-    assert.deepEqual(visits,[portal,portal]);
-    pass('Tracking panel link preserves the screen, sends no referrer and makes no pairing claim');
+    assert(!await panel.locator('#btn-sts-sync-live').isVisible());
+    await panel.locator('#zr-data > summary').tap();
+    assert(await panel.locator('#btn-sts-sync-live').isVisible());
+    await panel.locator('#zr-data > summary').tap();
+    pass('The direct phone shortcut prioritizes the company map and still provides access to the data tools');
+    await checkLink(panel,'#zt-open','_self');
+    assert.equal(panel.url(),shortcut);
+    assert.equal(visits.length,1);
+    const openedBefore=openedPages;
+    for(let tap=1;tap<=2;tap++){
+      const refresh=panel.locator('#zt-open');
+      assert.match(await refresh.innerText(),/تحديث الخريطة/);
+      await Promise.all([panel.waitForURL(portal),refresh.tap()]);
+      assert.equal(context.pages().length,1);
+      assert.equal(openedPages,openedBefore);
+      assert.equal(visits.length,1+tap);
+      assert(await panel.evaluate(()=>document.referrer===''&&window.opener===null&&window===window.top));
+      await panel.goBack({timeout:20000});
+      await panel.locator('#zo-control').waitFor();
+      assert.equal(panel.url(),shortcut);
+      await stay(panel,1+tap);
+      await detached(panel);
+      assert.equal(openedPages,openedBefore);
+      pass(tap===1?'Refresh opens the exact provider route in place and Back restores the tracking panel':
+        'A second tap makes a fresh request without extra tabs, automatic retries or a live status');
+    }
+    const manualVisits=visits.length;
+    assert.deepEqual(visits,[portal,portal,portal]);
     await panel.locator('#zt-start').check();
     await panel.close();
 
     const skip=await open(app);
     await skip.locator('#zt-skip').tap({timeout:3000});
-    await stay(skip,2);
+    await stay(skip,manualVisits);
     assert(await skip.locator('#zt-start').isChecked());
     await skip.close();
     pass('Skipping once prevents a visit without disabling the preference');
@@ -190,7 +221,7 @@ const horizon = deadline + 700;
     });
     await unsaved.locator('#zt-cancel').tap();
     assert.match(await unsaved.locator('#zt-explain').textContent(),/هذه المرة فقط/);
-    await stay(unsaved,2);
+    await stay(unsaved,manualVisits);
     await unsaved.close();
     pass('Storage failure stops the current visit and warns that the preference could not be removed');
 
@@ -200,10 +231,10 @@ const horizon = deadline + 700;
     assert(await stop.isEnabled());
     assert((await stop.textContent()).trim()||await stop.getAttribute('aria-label'));
     await stop.tap();
-    await stay(cancel,2);
+    await stay(cancel,manualVisits);
     await cancel.close();
     const again=await open(app);
-    await stay(again,2);
+    await stay(again,manualVisits);
     await again.close();
     pass('A visible stop control cancels the pending visit and disables the next one');
 
@@ -213,14 +244,14 @@ const horizon = deadline + 700;
     await choice.check();
     await opt.close();
     const unrelated=await open(other);
-    await stay(unrelated,2);
+    await stay(unrelated,manualVisits);
     await unrelated.close();
     pass('Unrelated launch parameters cannot select or redirect to any provider');
 
     const marked=await open(bookmark);
     await marked.locator('#zt-skip').waitFor({timeout:3000});
     await marked.evaluate(()=>location.hash='stay-here');
-    await stay(marked,2);
+    await stay(marked,manualVisits);
     assert(!await marked.locator('#zt-dialog').isVisible());
     await marked.close();
     pass('A versioned mobile bookmark offers the countdown and a change of location cancels it');
@@ -231,15 +262,15 @@ const horizon = deadline + 700;
     await launch.waitForFunction(()=>document.getElementById('zt-remain').textContent==='ثانيتين',{},{timeout:1700});
     await launch.waitForFunction(()=>document.getElementById('zt-remain').textContent==='ثانية واحدة',{},{timeout:1500});
     pass('Countdown uses actual seconds with Arabic singular and plural units');
-    assert.equal(visits.length,2,'The countdown should allow cancellation');
+    assert.equal(visits.length,manualVisits,'The countdown should allow cancellation');
     await launch.waitForURL(portal,{timeout:6000});
     assert(await launch.evaluate(()=>document.referrer===''&&window.opener===null&&window===window.top));
-    assert.deepEqual(visits,[portal,portal,portal]);
+    assert.deepEqual(visits.slice(manualVisits),[portal]);
     assert.equal(context.pages().length,1);
     pass('An opted-in fresh launch waits before opening the exact first-party route in the same tab');
 
     await launch.goBack({timeout:20000});
-    await stay(launch,3);
+    await stay(launch,manualVisits+1);
     await detached(launch);
     pass('Phone Back returns to Zimam without a redirect loop or a false live status');
 
@@ -249,12 +280,12 @@ const horizon = deadline + 700;
     })));
     await launch.close();
     const restricted=await open(app);
-    await stay(restricted,3);
+    await stay(restricted,manualVisits+1);
     assert(!await restricted.locator('#zt-home').isVisible());
     await restricted.goto(shortcut);
     assert(!await restricted.locator('#zt-open').isVisible());
     assert(!await restricted.locator('#zt-start').isVisible());
-    assert.equal(visits.length,3);
+    assert.equal(visits.length,manualVisits+1);
     pass('A user without fleet rights cannot inherit the device preference or open the shortcut controls');
     console.log(count+' isolated mobile map launch checks passed');
   }finally{await browser.close()}
