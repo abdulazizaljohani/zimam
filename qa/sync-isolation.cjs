@@ -57,6 +57,11 @@ const journal = entryNo => [
 ];
 const tests = [];
 const check=(title,fn)=>tests.push({title,fn});
+check('الاستضافة الخاصة دون إعداد مزامنة لا ترسل سجل الشركة تلقائياً', async ({c,a,calls})=>{
+  a.syncConfig={};c.location.hostname='zimam.test';
+  const result=await c.runLiveRecordSyncNow(true);
+  assert.equal(result.direction,'local');assert.equal(calls.length,0);
+});
 check('عزل مؤقت الرفع عند التبديل لشركة بلا ربط', async ({c,swap,runTimers,calls})=>{
   c.triggerBackgroundCloudSync();swap();c.triggerBackgroundCloudSync();await runTimers();
   assert.equal(calls.length,0);

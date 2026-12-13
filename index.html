@@ -19380,7 +19380,7 @@ function buildActionableRedAlerts(tenant = {}) {
   if (overdue60 > 0) alerts.push({ id: 'alert-60d', severity: 'critical', category: 'invoicing', label: `${overdue60} فاتورة متأخرة أكثر من 60 يوماً`, count: overdue60, station: 'invoicing', actionType: 'open_ar_aging', ctaLabel: 'كشف الحساب' });
 
   const theftAlerts = gpsLogs.filter((g) => g.theftSuspected || Number(g.stationaryDropLiters || 0) >= 25).length;
-  if (theftAlerts > 0) alerts.push({ id: 'alert-diesel', severity: 'critical', category: 'fleet', label: `${theftAlerts} تنبيه سرقة أو هدر ديزل GPS`, count: theftAlerts, station: 'field', actionType: 'open_gps_fuel', ctaLabel: 'رادار الديزل' });
+  if (theftAlerts > 0) alerts.push({ id: 'alert-diesel', severity: 'critical', category: 'fleet', label: `${theftAlerts} تنبيه استهلاك يحتاج مراجعة`, count: theftAlerts, station: 'field', actionType: 'open_gps_fuel', ctaLabel: 'رادار الديزل' });
 
   const unrecBank = bankTx.filter((b) => b.status === 'unmatched').length;
   if (unrecBank > 0) alerts.push({ id: 'alert-bank', severity: 'warning', category: 'reports', label: `${unrecBank} حركة بنكية بانتظار التسوية`, count: unrecBank, station: 'reports', actionType: 'open_bank_recon', ctaLabel: 'تسوية الراجحي' });
@@ -24246,6 +24246,34 @@ const ZIMAM_VOICE_OS = {
     #zimam-ingest-bar-fill {
       transition: width 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
     }
+    #zimam-voice-tools {
+      display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:4px 12px;
+    }
+    #zimam-voice-tools [hidden], #zimam-live-audio-bars[hidden] {display:none !important}
+    #zimam-record-once, #zimam-mic-discard {
+      border:1px solid var(--border); border-radius:13px; padding:7px 12px;
+      background:var(--card); color:var(--foreground); font-weight:700; font-size:14px;
+      min-height:42px; cursor:pointer;
+    }
+    #zimam-record-once:focus-visible, #zimam-mic-discard:focus-visible {
+      outline:3px solid #059669; outline-offset:2px;
+    }
+    #dheeban-emblem-wrap {touch-action:pan-y pinch-zoom}
+    #zimam-live-audio-lvl-txt {display:block; line-height:1.6}
+    @media(max-width:480px) {
+      #zimam-mic-text-morph-host[data-workspace-state="mic"] {gap:6px; padding-inline:0}
+      #zimam-mic-text-morph-host[data-workspace-state="mic"] #zimam-morph-voice-slot {
+        flex:1 1 auto; max-width:232px; min-width:0; padding:10px 2px; gap:3px;
+      }
+      #zimam-mic-text-morph-host[data-workspace-state="mic"] :is(#btn-mic-tilt-to-text,#zimam-single-upload-btn) {
+        width:44px !important; height:44px !important; min-height:44px !important;
+      }
+      #zimam-mic-text-morph-host[data-workspace-state="mic"] #dheeban-emblem-wrap {
+        width:108px !important; height:108px !important;
+      }
+      #zimam-live-audio-bars {gap:2px; padding-inline:3px}
+      #zimam-live-audio-lvl-txt {font-size:12px}
+    }
     #voice-guide-btn {font-size:14px; min-height:40px; padding:4px 12px;}
     #awn-spotlight-panel:not([data-panel-flow="hero"]) #voice-guide-btn,
     #zimam-controls-center-wrap:has([data-workspace-state="mic"]) #voice-guide-btn {display:none !important}
@@ -24630,6 +24658,52 @@ const ZIMAM_VOICE_OS = {
       }
     }
   </style>
+<style>
+.zops {scroll-margin-top:70px;--zo-edge:#d2e3e4;--zo-pale:#f0f7f6;--zo-text:#102d3e;--zo-mid:#476172;--zo-sea:#006d60;background:#fff;color:var(--zo-text);border:1px solid var(--zo-edge);border-radius:19px;overflow:hidden;font-size:14px;min-width:0;line-height:1.65;box-shadow:0 5px 26px #122a3a0b;overflow-wrap:anywhere}
+.zops [hidden]{display:none!important}.zops * {box-sizing:border-box;min-width:0}.zops header,.zops .zo-info,.zops .zo-tools,.zops .zo-label{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:9px}
+.zops header {background:#0c2b39;color:#fff;padding:18px 20px;border-top:4px solid #e3b863}
+.zops h2{font-size:clamp(18px,2.2vw,26px);font-weight:800;margin:0;color:white}.zops .zo-tag {color:#8ee8d4;font-size:12px;font-weight:bold}
+.zops header a{color:#fff4ce;font-weight:bold;border:1px solid #72868c;text-decoration:none;border-radius:11px;padding:8px 12px}
+.zops #zo-control,.zops #zo-view,.zops #zo-denied{padding:14px 18px}
+.zops #zo-view {padding-top:0}
+.zops .zo-tools{justify-content:flex-start;gap:8px}
+.zops button,.zops select,.zops input[type=search],.zops .zo-auto{border:1px solid #c6d9da;font-size:13px;background:white;min-height:42px;padding:8px 13px;color:var(--zo-text);font-weight:700;cursor:pointer;border-radius:10px;max-width:100%}
+.zops .zo-auto{display:inline-flex;gap:7px;align-items:center}.zops .zo-auto input{width:17px;height:17px;accent-color:var(--zo-sea)}
+.zops button.zo-primary{background:var(--zo-sea);color:white;border-color:var(--zo-sea)}
+.zops button:hover,.zops button:focus-visible{outline:2px solid #ca9c45;outline-offset:1px}.zops button:disabled{opacity:.65;cursor:wait}
+.zops .zo-info{font-size:13px;justify-content:start;margin:13px 0 8px;color:var(--zo-mid)}
+.zops .zo-info b,.zops .zo-state{border-radius:6px;background:#e1f5ec;padding:3px 9px;font-size:12px;color:#006555}
+.zops [data-mode=demo] #zo-source,.zops [data-mode=error] #zo-source,.zops [data-mode=file] #zo-source,.zops .zo-warn{background:#fff1d5;color:#784b03}
+.zops summary{color:var(--zo-sea);font-size:13px;cursor:pointer;font-weight:bold}.zops details p,.zops small,.zops .zo-tip,.zops #zo-count{display:block;color:var(--zo-mid);font-size:12px;line-height:1.7}
+.zops details p{margin:6px 0}.zops .zo-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-bottom:10px}
+.zops .zo-k{padding:12px;background:var(--zo-pale);border-radius:12px;color:var(--zo-mid);font-size:13px}
+.zops .zo-k strong{display:block;font-size:21px;font-weight:800;color:var(--zo-text);font-variant-numeric:tabular-nums}
+.zops .zo-focus{padding:10px 13px;border-right:4px solid #e3b863;background:#fff7e8;color:#67460e;font-size:13px;margin:10px 0}
+.zops .zo-filters{margin:14px 0}.zops #zo-find{flex:1 1 175px;cursor:text;font-size:16px}.zops #zo-filter{flex:1 1 150px}
+.zops .zo-split{display:grid;grid-template-columns:minmax(250px, .95fr) minmax(0,1.55fr);gap:13px;align-items:start}
+.zops #zo-list{max-height:485px;overflow:auto;padding:3px}
+.zops .zo-car{display:block;text-align:right;width:100%;margin-bottom:8px;font-size:15px}
+.zops .zo-car[aria-pressed=true]{background:var(--zo-pale);box-shadow:inset -4px 0 var(--zo-sea);border-color:var(--zo-sea)}
+.zops .zo-car small{font-weight:500;margin-top:4px}.zops .zo-info-card{background:#fff;border:1px solid var(--zo-edge);border-radius:15px;padding:13px}
+.zops #zo-detail h3{font-size:18px;font-weight:800;margin:0}.zops .zo-details{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.zops .zo-details div{border-bottom:1px solid var(--zo-edge);padding:6px 0}.zops .zo-details b{font-size:15px}
+.zops .zo-fill{height:7px;background:#dde9ec;border-radius:8px;margin:6px 0;overflow:hidden}.zops .zo-fill span{background:#12997a;display:block;height:100%}
+.zops #zo-map{margin-top:8px}.zops #zo-map svg{display:block;width:100%;border-radius:13px;margin:6px 0;background:#0c2b39}
+.zops #zo-voice{font-weight:700;border-top:1px solid var(--zo-edge);background:#f8fafc;color:var(--zo-sea);font-size:13px;padding:12px 18px;margin:0}
+@media(max-width:775px){.zops .zo-split{grid-template-columns:1fr}.zops #zo-list{max-height:245px}.zops .zo-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.zops #zo-control,.zops #zo-view,.zops #zo-denied,.zops header{padding-left:11px;padding-right:11px}.zops .zo-tools>*{flex-grow:1;justify-content:center}.zops .zo-tools button,.zops .zo-auto{padding:7px 8px}.zops .zo-details{grid-template-columns:repeat(2,minmax(0,1fr))}.zops .zo-k{padding:8px}.zops .zo-k strong{font-size:18px}}
+#zo-manual>summary {cursor:pointer;font-weight:bold;padding:14px}
+#zo-manual[hidden]{display:none!important}
+#zo-voice-setup{font-size:13px;line-height:1.7;padding:12px 14px;border:1px solid var(--border);border-radius:16px;background:var(--background)}
+#zo-voice-setup label{font-size:15px;font-weight:800}
+#zo-voice-setup select,#zo-mic-check{max-width:100%;padding:8px;border-radius:10px;font:inherit;font-weight:bold;color:var(--foreground);background:var(--card);border:1px solid var(--border);cursor:pointer;min-height:44px;margin:6px 0}
+#zo-voice-setup select{width:100%}
+#zo-mic-check{background:#006d60;color:white;padding-inline:13px}
+#zo-route-info,#zo-mic-status{font-weight:700;overflow-wrap:anywhere}
+
+.zops #zo-map g[data-zo-point] {cursor:pointer}
+.zops #zo-map g[data-zo-point]:hover circle{stroke:#fff;stroke-width:2}
+.zops #zo-detail p{font-size:13px;line-height:1.8}
+</style>
 </head>
 <body data-os-mode="unified" data-active-view="home" class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 pb-10 xl:pb-8 min-h-screen">
 
@@ -24763,7 +24837,7 @@ const ZIMAM_VOICE_OS = {
             class="px-3 py-1.5 rounded-full border border-emerald-500/45 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200 text-xs font-extrabold cursor-pointer shrink-0">
             ↩<span class="hidden sm:inline"> ساحة العمل الرئيسية</span>
           </button>
-          <button type="button" id="dheeban-workspace-status-btn" title="إعدادات مفتاح API والربط السحابي وقيود"
+          <button type="button" id="dheeban-workspace-status-btn" title="إعدادات الصوت والربط"
             class="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] hover:border-emerald-500/50 transition cursor-pointer min-w-0">
             <span id="dheeban-conn-dot" class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0"></span>
             <span id="dheeban-conn-label" class="text-xs font-extrabold text-[var(--muted-foreground)] truncate">ساحة العمل جاهزة</span>
@@ -24779,6 +24853,11 @@ const ZIMAM_VOICE_OS = {
             <option value="instant">🔊 دائمًا</option>
             <option value="text_only">🔇 صامت</option>
           </select>
+          <button id="zimam-speaker-test" type="button" aria-controls="zimam-speaker-test-msg"
+            title="اختبار نطق العربية بجملة تجريبية دون تشغيل الميكروفون"
+            class="h-10 px-2 rounded-2xl border bg-[var(--secondary)] border-[var(--border)] text-xs font-bold cursor-pointer">
+            جرّب الصوت
+          </button>
           <!-- Single Proactive Alerts Bell Button (100% Clickable) -->
           <button type="button" id="btn-awn-alerts-popover" title="التنبيهات" aria-label="التنبيهات"
             class="relative w-10 h-10 rounded-2xl border bg-[var(--secondary)] border-[var(--border)] flex items-center justify-center text-base cursor-pointer transition hover:border-emerald-500/50 active:scale-95">
@@ -24795,6 +24874,8 @@ const ZIMAM_VOICE_OS = {
         </div>
       </div>
 
+      <div id="zimam-speaker-test-msg" role="status" aria-live="polite"
+        class="hidden text-sm font-bold text-[var(--foreground)] p-2 rounded-xl bg-[var(--secondary)]"></div>
       <!-- Anchored Proactive Alerts Popover -->
       <div id="awn-alerts-popover-menu" class="hidden p-3.5 border-2 border-amber-400/70 bg-[var(--card)] text-[var(--foreground)] space-y-2.5 text-sm">
         <div class="flex items-center justify-between gap-2 border-b border-[var(--border)] pb-2">
@@ -24910,10 +24991,15 @@ const ZIMAM_VOICE_OS = {
           <input id="dheeban-file-in" type="file" multiple accept="image/*,audio/*,video/*,application/pdf,.pdf,.doc,.docx,.xlsx,.xls,.csv,.tsv,.txt,.mp3,.wav,.m4a,.ogg,.webm,.mp4,.mov,.json,.xml,.rtf,.gsr,.kml" class="hidden">
         </div>
 
-        <button id="voice-guide-btn" type="button" data-awn-quick-cmd="دليل الصوت"
-          class="zimam-action-link-green" aria-controls="dheeban-result-stage">
-          دليل الأوامر الصوتية
-        </button>
+        <div id="zimam-voice-tools">
+          <button id="voice-guide-btn" type="button" data-awn-quick-cmd="دليل الصوت"
+            class="zimam-action-link-green" aria-controls="dheeban-result-stage">
+            دليل الأوامر الصوتية
+          </button>
+          <button id="zimam-record-once" type="button" aria-controls="dheeban-live-caption"
+            title="تسجيل أمر واحد عند تعذّر تعرّف المتصفح، بإذن مستقل قبل الإرسال">تسجيل بديل</button>
+          <button id="zimam-mic-discard" type="button" hidden>إلغاء الاستماع</button>
+        </div>
         <div id="dheeban-silence-wrap" class="hidden w-40 h-1.5 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700 mx-auto">
           <div id="dheeban-silence-bar" class="h-full rounded-full transition-all duration-150" style="width:100%;background:#059669;"></div>
         </div>
@@ -24959,7 +25045,7 @@ const ZIMAM_VOICE_OS = {
   <div id="dheeban-connect-modal" class="no-print hidden fixed inset-0 z-[1250] flex items-center justify-center p-3" style="background:rgba(15,23,42,0.55);backdrop-filter:blur(6px);">
     <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border-2 p-4 sm:p-5 space-y-3.5 shadow-2xl select-text bg-[var(--card)] text-[var(--foreground)]" style="border-color:rgba(16,185,129,0.45);">
       <div class="flex items-center justify-between gap-2 border-b pb-2.5 border-[var(--border)]">
-        <strong class="text-base font-extrabold">🔗 إعدادات الربط السحابي وقيود وجوجل شيت</strong>
+        <strong class="text-base font-extrabold">إعدادات الصوت والربط</strong>
         <button type="button" id="btn-close-dheeban-conn" class="px-3 py-1 rounded-xl text-sm font-extrabold bg-[var(--secondary)] text-[var(--foreground)] cursor-pointer">✕</button>
       </div>
 
@@ -24969,22 +25055,34 @@ const ZIMAM_VOICE_OS = {
       <select id="dheeban-voice-sel" class="hidden" aria-hidden="true"><option value="muted" selected>muted</option></select>
       <select id="dheeban-engine-mode-sel" class="hidden" aria-hidden="true"><option value="fast_text" selected>fast_text</option></select>
 
+      <div id="zo-voice-setup">
+        <label for="zimam-voice-route">تفريغ التسجيل البديل</label>
+        <select id="zimam-voice-route">
+          <option value="gemini">Gemini أو الجسر المضبوط</option>
+          <option value="private">OpenAI عبر خادم الشركة الخاص</option>
+        </select>
+        <p class="zimam-keep-text">يحاول زر الميكروفون تعرّف المتصفح بالعربية أولًا. لا يمنح المفتاح إذن الميكروفون. لاستخدام الخدمة المحددة اختر «تسجيل بديل» ووافق لكل مقطع.</p>
+        <p id="zo-route-info"></p>
+        <button id="zo-mic-check" type="button">فحص جاهزية الصوت</button>
+        <div id="zo-mic-status" role="status" aria-live="polite"></div>
+      </div>
+
       <div class="space-y-1.5 text-sm">
-        <label for="dheeban-key-vault-in" class="block font-extrabold">1️⃣ مفتاح الذكاء السحابي (لقراءة الملفات والبحث والدمج الفوري):</label>
+        <label for="dheeban-key-vault-in" class="block font-extrabold">مفتاح Google Gemini فقط (اختياري)</label>
         <input id="dheeban-key-vault-in" type="password" autocomplete="off" dir="ltr"
-          placeholder="الصق مفتاح الربط السحابي هنا"
+          placeholder="Google Gemini"
           class="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono text-xs">
       </div>
 
       <div class="space-y-1.5 text-sm">
-        <label for="dheeban-relay-url-in" class="block font-extrabold">2️⃣ رابط جوجل شيت / الجسر السحابي الخارجي (اختياري):</label>
+        <label for="dheeban-relay-url-in" class="block font-extrabold">رابط الجسر السحابي الخارجي (اختياري)</label>
         <input id="dheeban-relay-url-in" type="url" autocomplete="off" dir="ltr"
           placeholder="https://script.google.com/macros/s/.../exec"
           class="w-full px-3.5 py-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-mono text-xs">
       </div>
 
       <button type="button" id="btn-save-dheeban-conn" class="zimam-touch-48 w-full py-3 px-4 rounded-2xl font-extrabold text-sm sm:text-base shadow-sm text-white cursor-pointer" style="background:#059669;">
-        ⚡ حفظ وفحص الاتصال السريع الآن
+        حفظ إعدادات الربط
       </button>
       <div id="dheeban-conn-test-msg" class="hidden text-sm font-bold p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div>
 
@@ -25344,7 +25442,7 @@ const ZIMAM_VOICE_OS = {
           <button type="button" data-quick-tile="field_gps" class="zimam-icon-tile">
             <span id="tile-cnt-gps" class="tile-badge num">0</span>
             <span class="tile-ico">🛰️</span>
-            <span class="tile-title">GPS وسرقة الديزل</span>
+            <span class="tile-title">التتبّع والديزل</span>
           </button>
           <button type="button" data-quick-tile="field_attend" class="zimam-icon-tile">
             <span id="tile-cnt-att" class="tile-badge num">0</span>
@@ -26656,7 +26754,7 @@ const ZIMAM_VOICE_OS = {
         <!-- 5 Big-Icon Sub-Tabs -->
         <div class="no-print grid grid-cols-2 sm:grid-cols-5 gap-2 bg-[var(--card)] border border-[var(--border)] p-2.5 rounded-2xl">
           <button type="button" data-fld-sub="gps" class="fld-sub-btn px-3 py-3 rounded-xl text-sm font-extrabold flex items-center justify-center gap-1.5" style="background:#08121B;color:#E5C158;">
-            <span class="text-lg">🛰️</span><span>GPS وسرقة الديزل</span>
+            <span class="text-lg">🛰️</span><span>التتبّع والديزل</span>
           </button>
           <button type="button" data-fld-sub="attend" class="fld-sub-btn px-3 py-3 rounded-xl text-sm font-bold text-[var(--muted-foreground)] flex items-center justify-center gap-1.5">
             <span class="text-lg">📍</span><span>التحضير بالـ GPS</span>
@@ -26674,65 +26772,55 @@ const ZIMAM_VOICE_OS = {
 
         <!-- 7.1: GPS Tracking & Diesel Theft Radar -->
         <div id="fld-sub-gps" class="space-y-4">
-          <!-- ZIMAM STS TELEMATICS: SAUDI VEHICLE TRACKING CO. (sactracking.com / tracking.sa) 4-CHANNEL BRIDGE -->
-          <div id="sts-telematics-hub-card" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3 shadow-sm text-xs">
-            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border)] pb-3">
-              <div>
-                <span class="px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-emerald-500/15 text-emerald-700">🛰️ الربط الرسمي مع الشركة السعودية لتتبع المركبات (STS)</span>
-                <h2 class="text-sm sm:text-base font-extrabold m-0 mt-1">مركز الربط الموحد مع (sactracking.com / tracking.sa / إكسبريس / باتركس / وصل)</h2>
+          <section id="sts-telematics-hub-card" class="zops" aria-label="مراقبة الأسطول والديزل">
+            <header>
+              <div><div class="zo-tag">العمليات &nbsp; / &nbsp; التتبّع</div><h2>حركة المركبات والديزل</h2></div>
+              <a href="https://sactracking.com/live" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">فتح منصة التتبّع</a>
+            </header>
+            <div class="zo-access" id="zo-control">
+              <div class="zo-tools">
+                <button type="button" id="btn-sts-sync-live" class="zo-primary">تحديث الآن</button>
+                <label class="zo-auto"><input type="checkbox" id="zo-auto"> تلقائي كل دقيقة</label>
+                <button type="button" id="zo-pick">قراءة ملف</button>
+                <input id="zo-file" class="hidden" type="file" accept=".csv,.json,.tsv">
+                <button type="button" id="btn-sts-run-isolated-sim">تجربة معزولة</button>
+                <button type="button" id="zo-clear" hidden>إنهاء العرض</button>
               </div>
-              <div class="flex flex-wrap gap-1.5">
-                <button type="button" id="btn-sts-single-truck-toggle" class="px-3 py-1.5 rounded-xl font-extrabold border border-[var(--border)] bg-[var(--secondary)]">🚛 وضع المركبة الواحدة (10 ثوانٍ)</button>
-                <button type="button" id="btn-sts-run-isolated-sim" class="px-3 py-1.5 rounded-xl font-extrabold text-white" style="background:#0F172A;">🧪 محاكاة رحلة حية STS (معزول للتجربة)</button>
+              <div class="zo-info"><b id="zo-source">لا توجد قراءة</b><span role="status" aria-live="polite" id="sts-conn-diag-box"></span></div>
+              <details id="zo-guide"><summary>طريقة الربط وخصوصية البيانات</summary>
+                <p class="zimam-keep-text">يفتح رابط المنصة جلسة المتصفح إذا كانت سارية. لا تضع كلمة مرور المنصة أو مفتاحها في زِمام. يتطلب التحديث خادمًا خاصًا من نفس النطاق متصلًا بواجهة قراءة معتمدة من مزودك. لا تستضيف GitHub Pages الخادم.</p>
+                <p class="zimam-keep-text">يعيد الخادم تجديد التفويض حين يدعم المزوّد ذلك. عند تفعيل «تلقائي» تتحدّث الشاشة أثناء ظهورها فقط. إغلاق الصفحة أو تبديل الشركة ينهي المتابعة. لا تُحفظ الإحداثيات في الحسابات.</p>
+                <p class="zimam-keep-text">بديل محلي دون اتصال بالخادم. اختر CSV أو TSV أو JSON يحدّد اللوحة ووقت القراءة. الوقت محلي بتوقيت الرياض أو مع فرق التوقيت. المسافة والاستهلاك تراكميان منذ بداية اليوم، ومستوى الخزان قراءة لحظية.</p>
+                <button type="button" id="zo-template">تنزيل نموذج CSV</button>
+              </details>
+            </div>
+            <div id="zo-denied" hidden>المراقبة متاحة لمالك أو مدير مخوّل بالأسطول في جلسة نشطة.</div>
+            <div id="zo-view" hidden>
+              <div id="zo-rollup"></div>
+              <div class="zo-tools zo-filters">
+                <input type="search" autocomplete="off" id="zo-find" aria-label="ابحث بلوحة المركبة" placeholder="رقم المركبة أو اللوحة">
+                <select id="zo-filter" aria-label="حالة المركبات">
+                  <option value="all">كل المركبات</option><option value="moving">متحركة</option>
+                  <option value="idle">انتظار والمحرك يعمل</option><option value="parked">متوقفة</option>
+                  <option value="low">تحتاج تعبئة</option><option value="long">انتظار ساعتين فأكثر</option>
+                  <option value="flagged">تحتاج مراجعة</option><option value="stale">قراءة قديمة</option>
+                </select>
+                <span id="zo-count"></span>
+              </div>
+              <div class="zo-split">
+                <div id="zo-list" aria-label="قائمة المركبات"></div>
+                <div><div id="zo-detail"></div><div id="zo-map"></div></div>
               </div>
             </div>
-
-            <!-- Isolated Sandbox Simulation Box (Zero Mock Data in Real DB!) -->
-            <div id="sts-isolated-sim-box" class="hidden p-3.5 rounded-xl border-2 border-amber-500 bg-amber-500/10 space-y-2"></div>
-
-            <!-- 10-Second Single-Truck Quick Mode Box -->
-            <div id="sts-single-truck-panel" class="hidden p-3.5 rounded-xl border border-emerald-500/50 bg-emerald-500/5 space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <strong>🚛 وضع المركبة الواحدة والسائق الواحد السريع (خلاصة صاحب الحلال اليومية):</strong>
-                <input id="sts-single-plate-in" type="text" placeholder="اكتب لوحة سيارتك (مثال: 8247 ر ل أ)" class="px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-extrabold">
-              </div>
-              <div id="sts-single-truck-digest" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1"></div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-3">
-              <!-- Channel 1: Live GPS-Server HTTP API (CORS-Proof via GS / Server Bridge) -->
-              <div class="lg:col-span-7 p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2">
-                <strong class="block">1️⃣ الربط الحي المباشر عبر بروتوكول GPS-server API (متجاوز لحظر المتصفح CORS):</strong>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                  <select id="sts-provider-sel" class="px-2.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] font-extrabold">
-                    <option value="sactracking">الشركة السعودية لتتبع المركبات (sactracking.com)</option>
-                    <option value="expressit">إكسبريس لتتبع المركبات (track3.expressit.com.sa)</option>
-                    <option value="batrix">منصة باتركس الذكية (Batrix.ai)</option>
-                    <option value="wasl_wialon">منصة وصل (TGA) / Wialon / GPSwox</option>
-                  </select>
-                  <input id="sts-server-url" type="url" value="https://sactracking.com" placeholder="https://sactracking.com" class="px-2.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] font-mono num">
-                  <input id="sts-api-key" type="password" placeholder="مفتاح User API Key من إعدادات حساب التتبع" class="px-2.5 py-2 rounded-xl border border-[var(--border)] bg-[var(--card)] font-mono">
-                </div>
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" id="btn-sts-sync-live" class="flex-1 py-2 px-3 rounded-xl font-extrabold text-white" style="background:#059669;">🔌 سحب المركبات والمسارات والرقابة التلقائية الآن</button>
-                  <button type="button" id="btn-sts-save-cfg" class="py-2 px-3 rounded-xl font-bold border border-[var(--border)] bg-[var(--card)]">💾 حفظ الإعداد</button>
-                </div>
-                <div id="sts-conn-diag-box" class="text-[11px] text-[var(--muted-foreground)] leading-relaxed">💡 من حسابك في sactracking.com على الكمبيوتر: افتح (الإعدادات ⚙️ ⬅️ API) وانسخ مفتاح User API Key، أو استخدم السحب والإفلات بالجهة اليسرى بدون أي إعدادات!</div>
-              </div>
-
-              <!-- Channel 2 & 3: Single Unified Upload Hint for STS CSV/GSR/KML/Screenshot -->
-              <div class="lg:col-span-5 p-3.5 rounded-xl border border-[var(--border)] bg-[var(--background)] space-y-2">
-                <strong class="block">2️⃣ استيراد ملف «سجل المركبة» أو لقطة شاشة التتبع:</strong>
-                <div class="text-xs text-[var(--muted-foreground)] leading-relaxed">
-                  📎 ارفع ملف التتبع <strong class="font-mono">CSV / XLS / GSR / KML / JSON</strong> أو لقطة شاشة التتبع مباشرة عبر أيقونة الملف الموحدة بجانب المايك ليتم فرزها تلقائياً في مسارات الأسطول.
-                </div>
-              </div>
-            </div>
-          </div>
+            <p class="zimam-keep-text" id="zo-voice">قل للمساعد «وين السيارات؟» أو «وش يحتاج تعبئة؟» أو «وين الشاحنة ١٢٣٤؟» أو «مين أكثر انتظار؟»</p>
+          </section>
+          <details id="zo-manual" hidden>
+            <summary>سجل القراءات والفحص اليدوي</summary>
+            <p class="zimam-keep-text">هذا تقدير للمراجعة فقط. يعتمد لكل كيلومتر ٠٫٤٢ لتر وللساعة ١٤ لترًا للكمبروسر و٤ لترات للانتظار. لا ينتج عنه قيد أو خصم.</p>
           <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
             <div class="lg:col-span-6 bg-[var(--card)] border-2 rounded-2xl p-4 space-y-3" style="border-color:#D4AF37;">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <h2 class="text-base font-extrabold m-0">🛰️ رادار GPS وكشف سرقة الديزل (1.79 ر.س/لتر)</h2>
+                <h2 class="text-base font-extrabold m-0">🛰️ رادار GPS ومراجعة الديزل (1.79 ر.س/لتر)</h2>
                 <button type="button" id="btn-gps-capture-truck" class="px-3 py-2 rounded-xl text-xs font-extrabold" style="background:#08121B;color:#E5C158;">📍 التقاط GPS الآن</button>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
@@ -26771,12 +26859,8 @@ const ZIMAM_VOICE_OS = {
               </div>
               <div id="gps-fuel-live-verdict" class="hidden p-3 rounded-xl font-extrabold text-sm"></div>
               <button type="button" id="btn-run-diesel-theft-check" class="w-full py-3 rounded-xl font-extrabold text-white text-base shadow-sm" style="background:#059669;">
-                🕵️ فحص استهلاك وسرقة الديزل وحفظ التقرير ✓
+                🕵️ فحص المدخلات وحفظ القراءة اليدوية
               </button>
-              <div class="pt-2 border-t border-[var(--border)] flex flex-wrap items-center gap-2">
-                <input id="gps-feed-url-in" type="url" placeholder="رابط جهاز تتبع GPS (Traccar / Wialon / Webhook اختياري)" class="flex-1 px-3 py-2 rounded-xl border border-[var(--border)] bg-[var(--background)] font-mono text-xs">
-                <button type="button" id="btn-save-gps-feed" class="px-3.5 py-2 rounded-xl font-extrabold text-xs" style="background:#08121B;color:#E5C158;">ربط GPS</button>
-              </div>
             </div>
 
             <div class="lg:col-span-6 bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
@@ -26788,6 +26872,7 @@ const ZIMAM_VOICE_OS = {
               <div id="gps-fuel-logs-list" class="space-y-2 max-h-[420px] overflow-y-auto"></div>
             </div>
           </div>
+          </details>
         </div>
 
         <!-- 7.2: Geofenced GPS Employee & Driver Attendance (IRONCLAD ON-SITE LOCK!) -->
@@ -27110,7 +27195,7 @@ const ZIMAM_VOICE_OS = {
               <button type="button" data-xlsx="assets" class="px-3 py-2 rounded-xl border border-[var(--border)] font-bold text-xs">١٠- الأصول والبنك</button>
               <button type="button" data-xlsx="contracts" class="px-3 py-2 rounded-xl border border-[var(--border)] font-bold text-xs">١١- ذاكرة العقود</button>
               <button type="button" data-xlsx="forensic" class="px-3 py-2 rounded-xl border border-[var(--border)] font-bold text-xs">١٢- الفحص الرقابي للأوزان</button>
-              <button type="button" data-xlsx="gps_fuel" class="px-3 py-2 rounded-xl border border-amber-500 font-bold text-xs">١٣- GPS وسرقة الديزل</button>
+              <button type="button" data-xlsx="gps_fuel" class="px-3 py-2 rounded-xl border border-amber-500 font-bold text-xs">١٣- التتبّع والديزل</button>
               <button type="button" data-xlsx="attendance" class="px-3 py-2 rounded-xl border border-emerald-500 font-bold text-xs">١٤- التحضير GPS</button>
               <button type="button" data-xlsx="cameras" class="px-3 py-2 rounded-xl border border-[var(--border)] font-bold text-xs">١٥- الكاميرات AI</button>
               <button type="button" data-xlsx="comms" class="px-3 py-2 rounded-xl border border-[var(--border)] font-bold text-xs">١٦- المواعيد والرسائل</button>
@@ -27769,11 +27854,12 @@ const ZIMAM_VOICE_OS = {
       }
 
       function sanitizeGeminiApiKey(rawKey) {
-        return String(rawKey || '')
+        const value=String(rawKey || '')
           .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
           .replace(/^[A-Z0-9_]*KEY\s*=\s*/i, '')
           .replace(/^["'`\s]+|["'`\s]+$/g, '')
           .replace(/\s+/g, '');
+        return /^(?:Bearer)?sk-/i.test(value)?'':value;
       }
 
       async function saveGeminiKeyToAesVault(plainKey) {
@@ -27798,11 +27884,11 @@ const ZIMAM_VOICE_OS = {
             localStorage.removeItem(LOCAL_GEMINI_KEY_STORAGE);
             await saveEncryptedKeyToIdb(payloadStr);
           } else {
-            localStorage.setItem(LOCAL_GEMINI_KEY_STORAGE, clean);
-            await saveEncryptedKeyToIdb(JSON.stringify({ plain: clean }));
+            return false;
           }
+          return true;
         } catch (_) {
-          try { localStorage.setItem(LOCAL_GEMINI_KEY_STORAGE, clean); } catch (__) {}
+          return false; // Keep a temporary runtime value only. Never fall back to a plaintext write.
         }
       }
       const encryptAndPersistKeyVault = saveGeminiKeyToAesVault;
@@ -28612,7 +28698,7 @@ const ZIMAM_VOICE_OS = {
         { num: 10, scope: 'assets', title: '١٠- الأصول والبنك والرجيع' },
         { num: 11, scope: 'contracts', title: '١١- ذاكرة العقود والتسعير' },
         { num: 12, scope: 'forensic', title: '١٢- الفحص الرقابي للأوزان' },
-        { num: 13, scope: 'gps_fuel', title: '١٣- الـ GPS وكشف سرقة الديزل' },
+        { num: 13, scope: 'gps_fuel', title: '١٣- الـ GPS ومراجعة الديزل' },
         { num: 14, scope: 'attendance', title: '١٤- التحضير الذكي بالـ GPS' },
         { num: 15, scope: 'cameras', title: '١٥- رقابة الكاميرات الذكية' },
         { num: 16, scope: 'comms', title: '١٦- المواعيد والرسائل الداخلية' },
@@ -29016,7 +29102,7 @@ const ZIMAM_VOICE_OS = {
           });
         }
 
-        // Sheet 13: ١٣- الـ GPS وكشف سرقة الديزل
+        // Sheet 13: ١٣- الـ GPS ومراجعة الديزل
         if (all || scope === 'gps_fuel') {
           const gRows = (t.gpsFuelLogs || []).map((g) => [
             g.timestamp || '', g.plate || '-', g.driver || '-', Number(g.distanceKm || 0), Number(g.compressorHrs || 0),
@@ -29024,8 +29110,8 @@ const ZIMAM_VOICE_OS = {
             Number(g.stationaryDropLiters || 0), Number(g.lossSar || 0), g.coords || '-', g.verdictAr || ''
           ]);
           sheets.push({
-            name: all ? '١٣- الـ GPS وكشف سرقة الديزل' : 'الـ GPS وكشف سرقة الديزل',
-            title: 'تتبع الـ GPS ورادار كشف سرقة وهدر الديزل (1.79 ر.س/لتر)',
+            name: all ? '١٣- الـ GPS ومراجعة الديزل' : 'الـ GPS ومراجعة الديزل',
+            title: 'تتبع الـ GPS ومراجعة استهلاك الديزل (1.79 ر.س/لتر)',
             cols: ['التاريخ والوقت', 'لوحة الشاحنة', 'السائق', 'المسافة (كم)', 'الكمبروسر (س)', 'المتوقع (لتر)', 'المسحوب (لتر)', 'الفرق (لتر)', 'هبوط متوقفاً (لتر)', 'الخسارة (ر.س)', 'GPS', 'التقييم الأمني'],
             kinds: ['', '', '', 'qty', 'qty', 'qty', 'qty', 'qty', 'qty', 'cur', '', ''],
             rows: gRows,
@@ -29287,7 +29373,7 @@ const ZIMAM_VOICE_OS = {
           fleet: `${cleanComp}_الرواتب_ومسير_السائقين.xlsx`,
           contracts: `${cleanComp}_ذاكرة_العقود_والأسعار_التلقائية.xlsx`,
           forensic: `${cleanComp}_المدقق_الجنائي_لسندات_الميزان.xlsx`,
-          gps_fuel: `${cleanComp}_رادار_GPS_وسرقة_الديزل.xlsx`,
+          gps_fuel: `${cleanComp}_رادار_GPS_ومراجعة_الديزل.xlsx`,
           attendance: `${cleanComp}_التحضير_الذكي_GPS.xlsx`,
           cameras: `${cleanComp}_رقابة_الكاميرات_الذكية.xlsx`,
           comms: `${cleanComp}_المواعيد_والرسائل_الداخلية.xlsx`,
@@ -32050,7 +32136,7 @@ const ZIMAM_VOICE_OS = {
         }
       }
 
-      async function callExternalAiGateway(payloadObj, timeoutMs = 32000) {
+      async function callExternalAiGateway(payloadObj, timeoutMs = 32000, audioSignal = null) {
         // 1. External Browser Extension / Userscript Add-on (window.ZIMAM_EXTERNAL_AI_ADDON)
         if (hasExternalBrowserAddon()) {
           const addon = window.ZIMAM_EXTERNAL_AI_ADDON;
@@ -32071,6 +32157,7 @@ const ZIMAM_VOICE_OS = {
         }
 
         // 2. External Cloud Add-on Bridge (Google Apps Script Web App / Cloudflare Worker / External Server)
+        if (audioSignal && hasExternalBrowserAddon()) return {ok:false};
         const relayBase = getConfiguredRelayUrl();
         const targets = [];
         if (relayBase) targets.push(relayBase);
@@ -32094,9 +32181,9 @@ const ZIMAM_VOICE_OS = {
                 // text/plain avoids CORS OPTIONS preflight failure on Google Apps Script Web Apps!
                 'Content-Type': isGoogleScript ? 'text/plain;charset=utf-8' : 'application/json'
               },
-              ...(isGoogleScript ? { redirect: 'follow' } : {}),
+              ...(audioSignal ? {redirect:'error',referrerPolicy:'no-referrer',cache:'no-store'} : isGoogleScript ? { redirect: 'follow' } : {}),
               ...((!isGoogleScript && !base && payloadObj.action === 'ai_ping') ? {} : { body: JSON.stringify(payloadObj) }),
-              signal: ctrl.signal
+              signal: audioSignal || ctrl.signal
             });
             const ms = Math.max(1, Math.round(performance.now() - t0));
             const rawText = await res.text().catch(() => '');
@@ -32241,7 +32328,6 @@ const ZIMAM_VOICE_OS = {
           setVal('cloud-sync-webhook-in', sc.googleSheetWebAppUrl || '');
           setVal('custom-server-url-in', sc.customServerUrl || '');
           setVal('custom-server-token-in', sc.customServerToken || '');
-          setVal('gps-feed-url-in', sc.gpsFeedUrl || '');
 
           // Access Control fields
           setVal('comp-code-readonly', compCode);
@@ -34065,6 +34151,7 @@ const ZIMAM_VOICE_OS = {
 
       // Render SVG Boardroom Chart + True P&L + All Views
       function renderAll() {
+        if (typeof zFleetOps !== 'undefined' && zFleetOps) zFleetOps.check();
         renderHeaderAndSettingsView();
         if (typeof renderV10All === 'function') { try { renderV10All(); } catch (e) { console.warn('v10 render warn:', e); } }
         if (typeof renderProactiveAiStrip === 'function') renderProactiveAiStrip();
@@ -39456,15 +39543,12 @@ const ZIMAM_VOICE_OS = {
         }
       });
 
-      document.getElementById('btn-save-gps-feed')?.addEventListener('click', () => {
-        const u = (document.getElementById('gps-feed-url-in')?.value || '').trim();
-        db.syncConfig = db.syncConfig || {};
-        db.syncConfig.gpsFeedUrl = u;
-        saveDB();
-        toast(u ? '🛰️ تم حفظ رابط جهاز تتبع GPS بنجاح ✓' : 'تم مسح رابط GPS الخارجي');
-      });
-
       document.getElementById('btn-run-diesel-theft-check')?.addEventListener('click', () => {
+        if(!zFleetOps?.allowed())return;
+        const measured=['km','actual','idle','comp','drop'].map(k=>document.getElementById('gps-fuel-'+k).valueAsNumber);
+        if(measured.some(x=>!Number.isFinite(x)||x<0)||measured[2]+measured[3]>24||measured[0]>5000||measured[1]>10000||measured[4]>10000){
+          toast('أدخل المسافة والاستهلاك بالساعات واللترات ضمن حدود يوم واحد.');return;
+        }
         const plate = normalizeSaudiPlate(document.getElementById('gps-fuel-plate')?.value || '') || (document.getElementById('gps-fuel-plate')?.value || '').trim();
         const driver = (document.getElementById('gps-fuel-driver')?.value || '').trim() || 'غير محدد';
         const distanceKm = Math.max(0, toNum(document.getElementById('gps-fuel-km')?.value));
@@ -39482,17 +39566,18 @@ const ZIMAM_VOICE_OS = {
         const lossSar = Number((suspectedLiters * DEFAULT_DIESEL_PRICE_2026).toFixed(2));
 
         let riskLevel = 'normal';
-        let verdictAr = '🟢 استهلاك طبيعي ومطابق لمسار GPS ✓';
+        let verdictAr = 'لم يُرصد تجاوز للحدّ التقديري في المدخلات.';
         if (stationaryDropLiters >= 25 || excessPct >= 18) {
           riskLevel = 'theft_alert';
           verdictAr = stationaryDropLiters >= 25
-            ? `🔴 اشتباه سرقة ديزل مؤكد: هبوط خزان ${stationaryDropLiters} لتر أثناء التوقف (خسارة ${money(lossSar)} ر.س)!`
-            : `🔴 اشتباه سحب/سرقة ديزل (+${excessPct}% زيادة = ${excessLiters} لتر / ${money(lossSar)} ر.س)!`;
+            ? `هبوط الخزان أثناء الوقوف بمقدار ${stationaryDropLiters} لتر. تحقّق من الحساس والتعبئات.`
+            : `الاستهلاك أعلى من التقدير بمقدار ${excessLiters} لتر (+${excessPct}٪). راجع ظروف التشغيل.`;
         } else if (excessPct >= 10 || stationaryDropLiters >= 10) {
           riskLevel = 'warning';
-          verdictAr = `🟡 زيادة استهلاك تحتاج مراجعة (+${excessPct}% = ${excessLiters} لتر / ${money(lossSar)} ر.س)`;
+          verdictAr = stationaryDropLiters>=10 ? 'هبوط في الخزان يحتاج مراجعة.' : 'زيادة عن التقدير تحتاج مراجعة.';
         }
 
+        if(!expectedLiters&&actualLiters>0){riskLevel='warning';verdictAr='لا توجد مسافة أو ساعات تشغيل لمقارنة الاستهلاك.'}
         const rec = {
           id: `FUEL-${Date.now().toString(36)}`,
           timestamp: `${nowDate()} ${new Date().toTimeString().slice(0, 5)}`,
@@ -39508,7 +39593,7 @@ const ZIMAM_VOICE_OS = {
         }
         saveDB();
         renderAll();
-        toast(riskLevel === 'theft_alert' ? '🚨 تم رصد اشتباه سرقة ديزل وتوثيقه!' : 'تم فحص وتسجيل قراءة الديزل وGPS ✓');
+        toast(riskLevel === 'theft_alert' ? 'سُجّلت ملاحظة لمراجعة الوقود.' : 'تم فحص وتسجيل قراءة الديزل وGPS ✓');
       });
 
       // 5. Geofenced Employee & Driver Attendance (Ironclad On-Site Lock!)
@@ -40348,6 +40433,7 @@ const ZIMAM_VOICE_OS = {
       }
 
       function applyAuthRoleUi() {
+        if (typeof zFleetOps !== 'undefined' && zFleetOps) zFleetOps.check();
         if(z21Session&&!z21Allowed(z21Session))z21Reset();
         const badge = document.getElementById('hdr-auth-badge');
         if (badge) {
@@ -40532,12 +40618,10 @@ const ZIMAM_VOICE_OS = {
           if (srvIn && document.activeElement !== srvIn) srvIn.value = sc.customServerUrl || '';
           const tokIn = document.getElementById('custom-server-token-in');
           if (tokIn && document.activeElement !== tokIn) tokIn.value = sc.customServerToken || '';
-          const gpsFeedIn = document.getElementById('gps-feed-url-in');
-          if (gpsFeedIn && document.activeElement !== gpsFeedIn) gpsFeedIn.value = sc.gpsFeedUrl || '';
         } catch (_) {}
 
         // Update Home 8-Icon Tile Counts & Sidebar Field Counter
-        const gLogs = db.gpsFuelLogs || [];
+        const gLogs = zFleetOps?.allowed() ? db.gpsFuelLogs || [] : [];
         const aLogs = db.attendanceLogs || [];
         const cLogs = db.cameraLogs || [];
         const apts = db.appointments || [];
@@ -40566,8 +40650,8 @@ const ZIMAM_VOICE_OS = {
           const totLoss = gLogs.reduce((s, x) => s + Number(x.lossSar || 0), 0);
           kpiEl.innerHTML = `
             <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]"><div class="text-xs text-[var(--muted-foreground)]">فحوصات GPS</div><strong class="text-lg num">${gLogs.length}</strong></div>
-            <div class="p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-900"><div class="text-xs font-bold">اشتباه سرقة</div><strong class="text-lg num">${alertsCnt}</strong></div>
-            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950"><div class="text-xs font-bold">خسارة مرصودة</div><strong class="text-base num">${money(totLoss)} ر.س</strong></div>
+            <div class="p-2.5 rounded-xl bg-red-50 border border-red-300 text-red-900"><div class="text-xs font-bold">للمراجعة</div><strong class="text-lg num">${alertsCnt}</strong></div>
+            <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950"><div class="text-xs font-bold">فرق تقديري</div><strong class="text-base num">${money(totLoss)} ر.س</strong></div>
           `;
         }
         const gListEl = document.getElementById('gps-fuel-logs-list');
@@ -40583,7 +40667,6 @@ const ZIMAM_VOICE_OS = {
                 <span>المسافة: <strong class="num">${g.distanceKm}</strong> كم | المتوقع: <strong class="num">${g.expectedLiters}</strong> ل | المسحوب: <strong class="num">${g.actualLiters}</strong> ل</span>
                 <div class="flex gap-1.5">
                   ${g.coords && g.coords !== '-' ? `<a href="https://maps.google.com/?q=${encodeURIComponent(g.coords)}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-slate-800 text-amber-300 font-bold">🗺️ الخريطة</a>` : ''}
-                  ${Number(g.lossSar || 0) > 0 && !g.chargedToDriverVoucher ? `<button type="button" data-sts-charge="${esc(g.id)}" class="px-2 py-1 rounded-lg bg-amber-500 text-slate-950 font-extrabold">⚡ خصم العجز على السائق (11040001)</button>` : (g.chargedToDriverVoucher ? `<span class="px-2 py-1 rounded-lg bg-emerald-100 text-emerald-900 font-extrabold num">✓ حُمّل بسند ${esc(g.chargedToDriverVoucher)}</span>` : '')}
                   <button type="button" data-wa-fuel="${idx}" class="px-2 py-1 rounded-lg bg-emerald-700 text-white font-bold">📲 تنبيه واتساب</button>
                   <button type="button" data-del-fuel="${idx}" class="px-2 py-1 rounded-lg bg-red-100 text-red-700 font-bold">🗑️</button>
                 </div>
@@ -40723,6 +40806,7 @@ const ZIMAM_VOICE_OS = {
         }
         const waFuel = e.target.closest('[data-wa-fuel]');
         if (waFuel) {
+          if(!zFleetOps?.allowed())return;
           const g = (db.gpsFuelLogs || [])[Number(waFuel.dataset.waFuel)];
           if (g) {
             const compName = db.profile?.name || db.name;
@@ -40750,7 +40834,7 @@ const ZIMAM_VOICE_OS = {
           return;
         }
         const delFuel = e.target.closest('[data-del-fuel]');
-        if (delFuel) { db.gpsFuelLogs.splice(Number(delFuel.dataset.delFuel), 1); saveDB(); renderAll(); return; }
+        if (delFuel) { if(!zFleetOps?.allowed()||!confirm("حذف القراءة اليدوية المحددة؟"))return; db.gpsFuelLogs.splice(Number(delFuel.dataset.delFuel), 1); saveDB(); renderAll(); return; }
         const delSite = e.target.closest('[data-del-site]');
         if (delSite) { db.gpsSites.splice(Number(delSite.dataset.delSite), 1); saveDB(); renderAll(); return; }
         const delAtt = e.target.closest('[data-del-att]');
@@ -41456,7 +41540,7 @@ const ZIMAM_VOICE_OS = {
             const sb = new globalThis.__ZIMAM_SYNC__.SupabaseCloudSync({supabaseUrl:sbUrl, supabaseAnonKey:sbKey, tenantId:id});
             reply = await sb.pullUpdates();
             incoming = reply?.tenantData;
-          } else if (!isStaticHost) {
+          } else if (!isStaticHost && !quiet) {
             const r = await fetch('/api/sync/merge?tenantId=' + encodeURIComponent(id), {
               method: 'POST', headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({tenantId:id, actor:authSession?.userName || 'مزامنة حية', tenantData:stripHeavyImagesFromTenant(tenant)})
@@ -41806,9 +41890,9 @@ const ZIMAM_VOICE_OS = {
           id: 'gps_field',
           icon: '🛰️',
           title: 'الـ GPS والميدان والكاميرات',
-          sub: 'التتبع وسرقة الديزل والتحضير',
+          sub: 'التتبع والديزل والتحضير',
           items: [
-            { id: 'gps_track', icon: '🛰️', title: 'تتبع GPS وكشف سرقة الديزل', sub: 'STS والتنبيهات الفورية', run: () => { openSectionView('fleet'); switchFltSub('gps_tracking'); } },
+            { id: 'gps_track', icon: '🛰️', title: 'تتبع GPS ومراجعة الديزل', sub: 'STS والتنبيهات الفورية', run: () => { openSectionView('fleet'); switchFltSub('gps_tracking'); } },
             { id: 'field_att', icon: '📍', title: 'التحضير الذكي بالسياج', sub: 'مطابقة الموقع بالمتر', run: () => openSectionView('field') },
             { id: 'field_cam', icon: '📹', title: 'رقابة الكاميرات والرسائل', sub: 'ANPR والمواعيد', run: () => { openSectionView('field'); document.getElementById('field-camera-section')?.scrollIntoView?.({ behavior: 'smooth' }); } }
           ]
@@ -42621,26 +42705,7 @@ const ZIMAM_VOICE_OS = {
       };
 
 
-      // ============================================================================
-      // ZIMAM STS TELEMATICS — SAUDI VEHICLE TRACKING CO. (sactracking.com / tracking.sa)
-      // 4-CHANNEL CLIENT ENGINE + AUTONOMOUS TELEMATICS-TO-ACCOUNTING AUDIT
-      // ============================================================================
-      const STS_KEY_STORAGE_PREFIX = 'zimam_sts_api_key_';
-      const STS_PROVIDER_DEFAULTS = {
-        sactracking: 'https://sactracking.com',
-        expressit: 'https://track3.expressit.com.sa',
-        batrix: 'https://api.batrix.ai',
-        wasl_wialon: 'https://hst-api.wialon.com'
-      };
-      const STS_STD_ROUTE_KM = { 'ينبع->عنيزة': 540, 'ينبع->القصيم': 560, 'ينبع->المدينة المنورة': 235, 'ينبع->حائل': 610, 'القصيم->الرس': 85, 'القصيم->الرياض': 365 };
-
-      function getStsApiKeyLocal() {
-        try { return localStorage.getItem(STS_KEY_STORAGE_PREFIX + (db?.id || 'default')) || ''; } catch (_) { return ''; }
-      }
-      function setStsApiKeyLocal(val) {
-        try { if (val) localStorage.setItem(STS_KEY_STORAGE_PREFIX + (db?.id || 'default'), val.trim()); } catch (_) {}
-      }
-
+      // Legacy local file readers for compatibility. No network or accounting access.
       function parseStsObjectsLocal(raw) {
         const list = Array.isArray(raw) ? raw : (raw && typeof raw === 'object' ? Object.values(raw.items || raw.objects || raw.data || raw) : []);
         const out = [];
@@ -42850,270 +42915,10 @@ const ZIMAM_VOICE_OS = {
         return parseRowsGridToStsLocal(rowsGrid);
       }
 
-      function runAutonomousTelematicsAuditLocal(rec = {}) {
-        const plate = String(rec.plate || '').trim();
-        if (!plate || isGarbageXmlOrBinaryString(plate)) return { ok: false, msg: 'لوحة مركبة غير صالحة.' };
-        const day = normV10Day(rec.date);
-        const distKm = Number(Number(rec.distanceKm || 0).toFixed(2));
-        const odomKm = Number(Number(rec.odometerKm || 0).toFixed(1));
-        const idleHrs = Number(Number(rec.idleHrs || 0).toFixed(2));
-        const compHrs = Number(Number(rec.compressorHrs || 0).toFixed(2));
-        const dropLiters = Number(Number(rec.stationaryDropLiters || 0).toFixed(1));
-        const billedLiters = Number(Number(rec.billedFuelLiters ?? rec.actualLiters ?? 0).toFixed(1));
-        const dPrice = Number(db.workSystem?.dieselPrice || DEFAULT_DIESEL_PRICE_2026);
-        const dayTrips = (db.trips || []).filter((t) => String(t.plateNo || t.plate || '').trim() === plate && normV10Day(t.loadingDate || t.date) === day);
-        const rawDrv = String(rec.driverName || dayTrips[0]?.driver || (db.trucks || []).find((x) => (x.plate || x.code) === plate)?.driverName || 'سائق المركبة').trim();
-        const driverName = isGarbageXmlOrBinaryString(rawDrv) ? 'سائق المركبة' : rawDrv;
-
-        const expectedLiters = Number(((distKm * (rec.isLoaded === false ? 0.28 : 0.42)) + (compHrs * 14) + (idleHrs * 4)).toFixed(1));
-        const excessDist = billedLiters > 0 ? Number(Math.max(0, billedLiters - expectedLiters).toFixed(1)) : 0;
-        const fraudLiters = Number((excessDist > 15 ? excessDist : 0) + (dropLiters >= 20 ? dropLiters : 0));
-        const lossSar = Number((fraudLiters * dPrice).toFixed(2));
-
-        let offRouteKm = 0, sideAlert = '';
-        if (!dayTrips.length && distKm >= 15) { offRouteKm = distKm; sideAlert = `🚨 تحرك غير مفوتر (${distKm} كم) بدون بوليصة رسمية اليوم!`; }
-        else if (dayTrips.length) {
-          const t0 = dayTrips[0];
-          const rk = `${String(t0.source || '').replace('مصنع أسمنت ', '').trim()}->${String(t0.dest || '').trim()}`;
-          const std = Number(rec.standardRouteKm || STS_STD_ROUTE_KM[rk] || 0);
-          if (std > 0 && distKm - std >= 60) { offRouteKm = Number((distKm - std).toFixed(1)); sideAlert = `⚠️ انحراف مسار (+${offRouteKm} كم زيادة عن مسافة العقد ${std} كم)!`; }
-          if (distKm >= 40 && !t0.unloadingDate) t0.unloadingDate = day.replace(/-/g, '/');
-        }
-
-        let trk = (db.trucks || []).find((x) => (x.plate || x.code) === plate);
-        if (!trk) { trk = { id: `TRK-${Date.now().toString(36)}`, code: plate, plate, plateNo: plate, nickname: plate, driverName, odometerKm: 0, nextPmKm: 0 }; db.trucks.push(trk); }
-        trk.odometerKm = odomKm > Number(trk.odometerKm || 0) ? odomKm : Number((Number(trk.odometerKm || 0) + distKm).toFixed(1));
-        if (!trk.nextPmKm || trk.nextPmKm <= 0) trk.nextPmKm = Math.max(10000, Math.ceil(trk.odometerKm / 10000) * 10000);
-        const kmToOil = Number((trk.nextPmKm - trk.odometerKm).toFixed(0));
-        const oilMsg = kmToOil <= 500 ? `🔧 متبقي ${kmToOil} كم فقط لغيار الزيت!` : '';
-
-        const verdicts = [];
-        if (excessDist > 15) verdicts.push(`🚨 تلاعب وقود بالمسافة: فائض ${excessDist} لتر (${money(excessDist * dPrice)} ر.س)`);
-        if (dropLiters >= 20) verdicts.push(`🚨 شفط تانكي متوقفاً: ${dropLiters} لتر (${money(dropLiters * dPrice)} ر.س)`);
-        if (sideAlert) verdicts.push(sideAlert);
-        if (oilMsg) verdicts.push(oilMsg);
-        if (!verdicts.length) verdicts.push('✅ مسار واستهلاك ديزل مطابق للمعيار الفيزيائي 100%');
-
-        const entry = {
-          id: `STS-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`,
-          provider: rec.provider || 'الشركة السعودية لتتبع المركبات (STS)',
-          timestamp: `${day} ${new Date().toTimeString().slice(0, 5)}`,
-          date: day, plate, driver: driverName, distanceKm: distKm, odometerKm: trk.odometerKm,
-          compressorHrs: compHrs, idleHrs, expectedLiters, actualLiters: billedLiters,
-          excessLiters: fraudLiters, stationaryDropLiters: dropLiters, offRouteKm, lossSar,
-          riskLevel: (fraudLiters > 0 || offRouteKm >= 60 || (!dayTrips.length && distKm >= 15)) ? 'theft_alert' : 'normal',
-          coords: rec.coords || '-', chargedToDriverVoucher: '', verdictAr: verdicts.join(' | '), updatedAt: new Date().toISOString()
-        };
-        db.gpsFuelLogs = db.gpsFuelLogs || [];
-        db.gpsFuelLogs.unshift(entry);
-        return { ok: true, log: entry };
-      }
-
-
-      function chargeDieselShortageLocal(logId) {
-        const log = (db.gpsFuelLogs || []).find((g) => g.id === logId);
-        if (!log || log.chargedToDriverVoucher) return { ok: false, msg: 'السجل غير موجود أو مُحمّل مسبقاً.' };
-        const amt = Number(Number(log.lossSar || 0).toFixed(2));
-        if (amt <= 0) return { ok: false, msg: 'لا يوجد مبلغ عجز ديزل للخصم.' };
-        const pvNo = nextV10Seq('nextPaymentVoucherNo', 'PV', 4, true);
-        const jRes = postBalancedV10Local({
-          date: log.date, voucherRef: pvNo, category: 'خصم عجز ديزل تتبع STS على السائق', vendor: log.driver, costCenter: log.plate,
-          lines: [
-            { accountCode: '11040001', accountName: `عهدة/سلفة السائق: ${log.driver}`, debit: amt, credit: 0, costCenter: log.plate, truck: log.plate, statement: `تحميل عجز ديزل تتبع STS (${log.excessLiters} لتر) على السائق ${log.driver} — سند ${pvNo}` },
-            { accountCode: '53020008', debit: 0, credit: amt, costCenter: log.plate, truck: log.plate, statement: `استرداد مصروف ديزل الشاحنة (${log.plate}) مقابل العجز المحمّل على السائق` }
-          ]
-        });
-        if (!jRes.ok) return jRes;
-        log.chargedToDriverVoucher = pvNo;
-        db.driverAdvances = db.driverAdvances || [];
-        db.driverAdvances.unshift({ id: pvNo, voucherNo: pvNo, date: log.date, driverName: log.driver, plate: log.plate, amount: amt, notes: `عجز ديزل تتبع STS (${log.excessLiters} لتر)`, entryNo: jRes.entryNo, updatedAt: new Date().toISOString(), revision: 1 });
-        const drv = (db.drivers || []).find((d) => d.name === log.driver);
-        if (drv) drv.advancesSar = Number((Number(drv.advancesSar || 0) + amt).toFixed(2));
-        saveDB(); renderAll();
-        return { ok: true, voucherNo: pvNo, amount: amt };
-      }
-
-      function renderSingleTruckQuickDigest() {
-        const box = document.getElementById('sts-single-truck-digest');
-        if (!box) return;
-        const pIn = (document.getElementById('sts-single-plate-in')?.value || db.telematicsConfig?.singleTruckPlate || db.trucks?.[0]?.plate || '').trim();
-        const logs = (db.gpsFuelLogs || []).filter((g) => !pIn || g.plate.includes(pIn));
-        const km = logs.reduce((s, g) => s + Number(g.distanceKm || 0), 0);
-        const idl = logs.reduce((s, g) => s + Number(g.idleHrs || 0), 0);
-        const expL = logs.reduce((s, g) => s + Number(g.expectedLiters || 0), 0);
-        const actL = logs.reduce((s, g) => s + Number(g.actualLiters || 0), 0);
-        const via = computePerTruckViabilityLocal().find((v) => !pIn || v.plate.includes(pIn));
-        box.innerHTML = `
-          <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">مشى السائق: <strong class="block text-sm font-mono num mt-0.5">${km.toFixed(1)} كم</strong></div>
-          <div class="p-2.5 rounded-xl bg-[var(--card)] border border-[var(--border)]">التوقف بالمحرك: <strong class="block text-sm font-mono num mt-0.5">${idl.toFixed(1)} ساعة</strong></div>
-          <div class="p-2.5 rounded-xl bg-[var(--card)] border border-emerald-500/40">الديزل (معياري/فاتورة): <strong class="block text-sm font-mono num mt-0.5">${expL.toFixed(0)} / ${actL.toFixed(0)} لتر</strong></div>
-          <div class="p-2.5 rounded-xl bg-[var(--card)] border border-emerald-500/40">صافي ربح السيارة: <strong class="block text-sm font-mono num text-[var(--success)] mt-0.5">${money(via?.net || 0)} ر.س</strong></div>`;
-      }
-
-      document.getElementById('sts-provider-sel')?.addEventListener('change', (e) => {
-        const u = STS_PROVIDER_DEFAULTS[e.target.value];
-        const uEl = document.getElementById('sts-server-url');
-        if (u && uEl) uEl.value = u;
+      window.__ZIMAM_STS_TELEMATICS__ = Object.freeze({
+        isGarbageXmlOrBinaryString, purgeXmlGarbageFromTenantLocal, parseStsObjectsLocal,
+        parseExportedStsFileLocal, parseExportedStsArrayBufferLocal
       });
-      document.getElementById('btn-sts-single-truck-toggle')?.addEventListener('click', () => {
-        document.getElementById('sts-single-truck-panel')?.classList.toggle('hidden');
-        renderSingleTruckQuickDigest();
-      });
-      document.getElementById('sts-single-plate-in')?.addEventListener('input', renderSingleTruckQuickDigest);
-
-      document.getElementById('btn-sts-save-cfg')?.addEventListener('click', () => {
-        db.telematicsConfig = {
-          provider: document.getElementById('sts-provider-sel')?.value || 'sactracking',
-          serverUrl: (document.getElementById('sts-server-url')?.value || 'https://sactracking.com').trim(),
-          singleTruckPlate: (document.getElementById('sts-single-plate-in')?.value || '').trim()
-        };
-        const k = (document.getElementById('sts-api-key')?.value || '').trim();
-        if (k) setStsApiKeyLocal(k);
-        saveDB();
-        toast('💾 تم حفظ إعدادات ربط التتبع بأمان ✓');
-      });
-
-      // Live API Sync (CORS-Proof Cascade: Google Sheets Relay -> Node Server -> Direct with Arabic Diagnostics)
-      document.getElementById('btn-sts-sync-live')?.addEventListener('click', async () => {
-        const diag = document.getElementById('sts-conn-diag-box');
-        const srvUrl = (document.getElementById('sts-server-url')?.value || db.telematicsConfig?.serverUrl || 'https://sactracking.com').trim();
-        const keyIn = (document.getElementById('sts-api-key')?.value || '').trim() || getStsApiKeyLocal();
-        if (!keyIn) {
-          if (diag) diag.innerHTML = '<strong class="text-amber-700">🔑 أدخل مفتاح User API Key من حسابك في sactracking.com (الإعدادات ⚙️ ⬅️ API)، أو اسحب ملف سجل المركبة (CSV / XLSX) بالجهة اليسرى ليعمل فوراً بدون مفتاح!</strong>';
-          toast('أدخل مفتاح API أولاً أو ارفع ملف سجل المركبة');
-          return;
-        }
-        setStsApiKeyLocal(keyIn);
-        if (diag) diag.textContent = '⏳ جاري الاتصال الآمن بخادم التتبع وجلب المركبات والمسارات...';
-        try {
-          let vehicles = null;
-          const gsUrl = String(db?.syncConfig?.googleSheetWebAppUrl || '').trim();
-          if (gsUrl) {
-            try {
-              const rGs = await fetch(gsUrl, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'sts_telematics_proxy', serverUrl: srvUrl, apiKey: keyIn, cmd: 'USER_GET_OBJECTS' }) });
-              if (rGs.ok) { const jGs = await rGs.json(); if (jGs.ok && jGs.data) vehicles = parseStsObjectsLocal(jGs.data); }
-            } catch (_) {}
-          }
-          if (!vehicles) {
-            const rSrv = await fetch('/api/telematics/sts-proxy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ serverUrl: srvUrl, apiKey: keyIn, cmd: 'USER_GET_OBJECTS' }) });
-            if (rSrv.ok) { const jSrv = await rSrv.json(); if (jSrv.ok) vehicles = jSrv.vehicles; }
-          }
-          if (!vehicles) {
-            const clean = srvUrl.replace(/\/+$/, '');
-            const u = `${clean.endsWith('api.php') ? clean : clean + '/api/api.php'}?api=user&ver=1.0&key=${encodeURIComponent(keyIn)}&cmd=USER_GET_OBJECTS`;
-            const rDir = await fetch(u);
-            const txt = await rDir.text();
-            if (!rDir.ok || txt.trim().toUpperCase().startsWith('ERROR')) throw new Error(txt.slice(0, 80));
-            vehicles = parseStsObjectsLocal(JSON.parse(txt));
-          }
-          if (vehicles && vehicles.length) {
-            vehicles.forEach((v) => runAutonomousTelematicsAuditLocal(v));
-            saveDB(); renderAll(); renderSingleTruckQuickDigest();
-            if (diag) diag.innerHTML = `<strong class="text-emerald-700">✅ تم سحب ومطابقة ${vehicles.length} مركبة من خادم التتبع وتحديث عدادات الكيلومترات والرقابة بنجاح!</strong>`;
-            toast(`🛰️ تم ربط ومطابقة ${vehicles.length} مركبة بنجاح ✓`);
-          } else {
-            if (diag) diag.innerHTML = '<strong class="text-amber-700">⚠️ تم الاتصال ولكن لم تظهر مركبات نشطة أو المفتاح غير مفعل للـ API — يمكنك رفع ملف (سجل المركبة CSV/XLSX) مباشرة.</strong>';
-          }
-        } catch (err) {
-          if (diag) diag.innerHTML = `<strong class="text-red-700">🌐 تعذر الجلب المباشر (${esc(err.message || 'حماية CORS في خادم التتبع')}) — اربط جسر Google Sheets في الإعدادات لتجاوز CORS تلقائياً، أو ارفع ملف (سجل المركبة CSV/XLSX/GSR) باليسار فوراً!</strong>`;
-        }
-      });
-
-      // Channel 2: Zero-Config Export File Dropzone (Binary ArrayBuffer via SheetJS/OOXML — NEVER reads .xlsx as raw text!)
-      document.getElementById('sts-export-file-in')?.addEventListener('change', async (e) => {
-        const files = Array.from(e.target.files || []);
-        e.target.value = '';
-        if (!files.length) return;
-        const buf = await files[0].arrayBuffer();
-        const rows = await parseExportedStsArrayBufferLocal(buf, files[0].name);
-        if (!rows.length) { toast('⚠️ لم يُعثر على صفوف مركبات صالحة في الملف (أو الملف لا يحتوي جدول مركبات).'); return; }
-        rows.forEach((r) => runAutonomousTelematicsAuditLocal(r));
-        saveDB(); renderAll(); renderSingleTruckQuickDigest();
-        toast(`📂 تم استيراد ومطابقة ${rows.length} سجل مركبة نظيف من ملف (${files[0].name}) بنجاح ✓`);
-      });
-
-      // Channel 3: External Add-on / Gemini Vision Mobile Tracking App Screenshot Reader
-      document.getElementById('sts-app-screenshot-in')?.addEventListener('change', async (e) => {
-        const files = Array.from(e.target.files || []);
-        e.target.value = '';
-        if (!files.length) return;
-        const key = getActiveGeminiKey();
-        const hasExt = hasExternalBrowserAddon() || Boolean(getConfiguredRelayUrl());
-        if (!hasExt && !key) { toast('🔌 اربط الإضافة الخارجية من الإعدادات أولاً لقراءة لقطة شاشة تطبيق التتبع'); return; }
-        toast('⏳ جاري قراءة لقطة شاشة تطبيق التتبع عبر الإضافة الخارجية...');
-        const dataUrl = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(String(r.result || '')); r.readAsDataURL(files[0]); });
-        const b64 = dataUrl.replace(/^data:[^;]+;base64,/, '');
-        const stsPrompt = 'اقرأ لقطة شاشة تطبيق تتبع المركبات السعودي وأعد JSON حصراً: {"plate":"رقم اللوحة أو المركبة","distanceKm":0,"odometerKm":0,"idleHrs":0,"billedFuelLiters":0}';
-        try {
-          let parsed = null;
-          if (hasExt) {
-            const extRes = await callExternalAiGateway({ action: 'vision_ocr', mimeType: files[0].type || 'image/jpeg', imageBase64: b64, prompt: stsPrompt }, 25000);
-            if (extRes.ok && extRes.data) parsed = extRes.data;
-          }
-          if (!parsed && key) {
-            for (let i = 0; i < GEMINI_VISION_MODELS.length; i++) {
-              const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_VISION_MODELS[i]}:generateContent`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-                body: JSON.stringify({
-                  contents: [{ parts: [{ text: stsPrompt }, { inlineData: { mimeType: files[0].type || 'image/jpeg', data: b64 } }] }],
-                  generationConfig: { temperature: 0, responseMimeType: 'application/json' }
-                })
-              });
-              if (r.ok) {
-                const j = await r.json();
-                parsed = JSON.parse((extractGeminiTextFromResponse(j) || '{}').replace(/^```(json)?\s*/i, '').replace(/\s*```$/i, '').trim());
-                break;
-              }
-            }
-          }
-          if (parsed) {
-            runAutonomousTelematicsAuditLocal({ ...parsed, provider: 'لقطة شاشة تطبيق التتبع (AI)' });
-            saveDB(); renderAll(); renderSingleTruckQuickDigest();
-            toast('📸 تمت قراءة لقطة شاشة التتبع وتطبيق الرقابة التلقائية ✓');
-          } else {
-            toast('تعذر قراءة الصورة حالياً — تحقق من الإضافة الخارجية أو ارفع ملف CSV');
-          }
-        } catch (_) { toast('تعذر قراءة الصورة — جرب صورة أوضح أو ملف CSV'); }
-      });
-
-      // Channel 4: 100% Isolated Sandbox Simulator (Zero Mutation to Real DB!)
-      document.getElementById('btn-sts-run-isolated-sim')?.addEventListener('click', () => {
-        const box = document.getElementById('sts-isolated-sim-box');
-        if (!box) return;
-        box.classList.remove('hidden');
-        box.innerHTML = `
-          <div class="flex items-center justify-between">
-            <strong class="text-sm">🧪 محاكاة حية معزولة — الشركة السعودية لتتبع المركبات (sactracking.com)</strong>
-            <button type="button" onclick="document.getElementById('sts-isolated-sim-box').classList.add('hidden')" class="px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold">إغلاق المحاكاة المعزولة ✕</button>
-          </div>
-          <div class="text-[11px] font-bold text-emerald-800">🛡️ معزولة 100% في الذاكرة المؤقتة للمعاينة — لم يُضف أي رقم وهمي لبيانات شركتك الفعلية.</div>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-            <div class="p-2 rounded-lg bg-[var(--card)] border border-[var(--border)]">المركبة والمسار:<strong class="block num">ينبع ⬅️ عنيزة (420 كم)</strong></div>
-            <div class="p-2 rounded-lg bg-red-500/10 border border-red-500/40 text-red-900">تلاعب وقود بالمسافة:<strong class="block num">يحتاج 189.4 ل ≠ فاتورة 280 ل (فائض 162.17 ر.س)</strong></div>
-            <div class="p-2 rounded-lg bg-amber-500/10 border border-amber-500/40">انحراف مسار جانبي:<strong class="block num">+120 كم خارج المسار</strong></div>
-            <div class="p-2 rounded-lg bg-sky-500/10 border border-sky-500/40">تنبيه زيت وعداد:<strong class="block num">متبقي 380 كم لغيار الزيت</strong></div>
-          </div>`;
-      });
-
-      document.addEventListener('click', (e) => {
-        const chBtn = e.target.closest('[data-sts-charge]');
-        if (chBtn) {
-          const res = chargeDieselShortageLocal(chBtn.dataset.stsCharge);
-          toast(res.ok ? `⚡ تم اعتماد خصم عجز الديزل (${money(res.amount)} ر.س) على عهدة السائق بالسند (${res.voucherNo}) ✓` : `⚠️ ${res.msg}`);
-        }
-      });
-
-      window.__ZIMAM_STS_TELEMATICS__ = {
-        isGarbageXmlOrBinaryString,
-        purgeXmlGarbageFromTenantLocal,
-        parseStsObjectsLocal,
-        parseExportedStsFileLocal,
-        parseExportedStsArrayBufferLocal,
-        runAutonomousTelematicsAuditLocal,
-        chargeDieselShortageLocal,
-        renderSingleTruckQuickDigest
-      };
-
 
       window.__ZIMAM_BATCH_ENGINE_V91__ = {
         batchQueue,
@@ -43808,7 +43613,8 @@ const ZIMAM_VOICE_OS = {
         awnPeekingRetreatTimer = setTimeout(() => {
           awnPeekingRetreatTimer = null;
           const typedVal = String(document.getElementById('dheeban-text-in')?.value || '').trim();
-          if (!dheebanIsListening && !hasActiveOptionsInStage() && !typedVal) {
+          const waitingForSpeech = activeSpeech || document.querySelector('#zimam-speech-notice button, #zimam-speaker-test-msg button');
+          if (!waitingForSpeech && !dheebanIsListening && !hasActiveOptionsInStage() && !typedVal) {
             setAwnSpotlightActive(false);
           }
         }, Math.max(20, Number(customMs) || PEEKING_IDLE_RETREAT_MS));
@@ -43817,8 +43623,10 @@ const ZIMAM_VOICE_OS = {
       // A reply owns its voice discovery, consent button, and pending speech chunks.
       // No event from an interrupted reply may restart speech or hide a newer result.
       function clearSpeechNotice() {
-        const notice = document.getElementById('zimam-speech-notice');
-        if (notice) { notice.replaceChildren(); notice.classList.add('hidden'); }
+        for (const id of ['zimam-speech-notice','zimam-speaker-test-msg','z21-speaker-msg']) {
+          const notice = document.getElementById(id);
+          if (notice) { notice.replaceChildren(); notice.classList.add('hidden'); }
+        }
       }
 
       function stopVoiceDiscovery(job) {
@@ -43828,57 +43636,65 @@ const ZIMAM_VOICE_OS = {
         job.ready = null;
       }
 
-      function speakViaBrowserSpeechSynthesisAr(cleanText) {
+      function showSpeechNotice(el, message, action, run) {
+        if (!el) return;
+        el.textContent = message;
+        if (action) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'zimam-action-link-green';
+          button.textContent = action;
+          button.onclick = () => {
+            if (!button.isConnected || button.disabled) return;
+            button.disabled = true;
+            run();
+          };
+          el.append(' ', button);
+        }
+        el.classList.remove('hidden');
+      }
+
+      function speakViaBrowserSpeechSynthesisAr(cleanText, testOnly = false) {
         if (!getAssistantVolume01() || !cleanText || dheebanIsListening || document.hidden) return false;
         const synth = window.speechSynthesis;
         const job = activeSpeech = { synth, text: cleanText, turn: activeTurnId, tenant: db, auth: authSession };
-        const current = () => job === activeSpeech && job.turn === activeTurnId && job.auth === authSession &&
+        const eligible = () => job.turn === activeTurnId && job.auth === authSession &&
           job.tenant === db && !document.hidden && !dheebanIsListening && getVoiceEngine() !== 'text_only';
-        const notice = document.getElementById('zimam-speech-notice');
-        function finish(message = '') {
+        const current = () => job === activeSpeech && eligible();
+        const notice = document.getElementById(testOnly ? 'zimam-speaker-test-msg' : 'zimam-speech-notice');
+        function finish(message = '', retry = false) {
           stopVoiceDiscovery(job);
           if (!current()) return false;
           activeSpeech = null;
-          if (message && notice) { notice.textContent = message; notice.classList.remove('hidden'); }
+          if (message) showSpeechNotice(notice, message, retry ? 'أعِد تشغيل الصوت' : '', () => {
+            if (!eligible() || activeSpeech) return;
+            if (!testOnly && document.getElementById('dheeban-agent-transcript')?.textContent !== job.text) return;
+            // Run directly during the tap. Never repeat the underlying command.
+            clearSpeechNotice();
+            speakViaBrowserSpeechSynthesisAr(job.text, testOnly);
+          });
           if (document.body?.getAttribute('data-active-view') === 'section' && !hasActiveOptionsInStage()) {
             startPeekingIdleRetreatTimer(PEEKING_IDLE_RETREAT_MS);
           }
           return false;
         }
         if (!synth?.speak || typeof window.SpeechSynthesisUtterance !== 'function') {
-          return finish('القراءة الصوتية غير متاحة في هذا المتصفح. الرد مكتوب أعلاه.');
+          return finish('هذا المتصفح لا يدعم القراءة. افتح زِمام مباشرة في متصفح حديث.');
         }
-
-        const failure = 'تعذّرت القراءة الصوتية. تأكد من تثبيت صوت عربي على الجهاز.';
-        // Long single utterances can stop partway through on mobile browsers.
-        const chunks = [];
-        for (const word of cleanText.split(/\s+/)) {
-          const last = chunks.at(-1);
-          if (!last || last.length + word.length > 165 || (last.length > 90 && /[.!؟،]$/.test(last))) chunks.push(word);
-          else chunks[chunks.length - 1] += ' ' + word;
-        }
+        const failure = 'تعذّرت القراءة. تأكد من تثبيت صوت عربي في إعدادات تحويل النص إلى كلام على الجهاز ثم أعد المحاولة.';
         function play(voice) {
           if (!current()) return false;
-          if (!chunks.length) return finish();
-          try {
-            if (synth.paused) synth.resume();
-            const utterance = new window.SpeechSynthesisUtterance(chunks.shift());
-            if (voice) utterance.voice = voice;
-            utterance.lang = voice?.lang?.replace('_','-') || 'ar-SA';
-            utterance.rate = 1.04;
-            utterance.volume = getAssistantVolume01();
-            const complete = error => {
-              if (job.utterance !== utterance || !current()) return;
-              job.utterance = null;
-              if (error) finish(['canceled','interrupted'].includes(error) ? '' : failure);
-              else play(voice);
-            };
-            utterance.onend = () => complete();
-            utterance.onerror = event => complete(event?.error || 'synthesis-failed');
-            job.utterance = utterance;
-            synth.speak(utterance);
-            return true;
-          } catch (_) { return finish(failure); }
+          if (testOnly) showSpeechNotice(notice, 'بانتظار بدء النطق…');
+          return queueArabicSpeech(job, synth, cleanText, voice, current, error => {
+            if (!current()) return;
+            if (error) return finish(
+              ['start-timeout','not-allowed','interrupted','canceled'].includes(error)
+                ? 'لم يبدأ النطق أو توقف. اضغط لإعادة الصوت فقط وتحقق من مستوى صوت الوسائط.'
+                : failure, true);
+            finish(testOnly ? 'انتهى طلب النطق. إن لم تسمع الجملة، ارفع صوت الوسائط وتحقق من سماعة البلوتوث.' : '');
+          }, () => {
+            if (testOnly) showSpeechNotice(notice, 'بدأ محرك النطق بقراءة جملة التجربة.');
+          });
         }
         function readVoices() {
           try { return synth.getVoices?.() || []; } catch (_) { return []; }
@@ -43886,29 +43702,22 @@ const ZIMAM_VOICE_OS = {
         function choose(voices) {
           stopVoiceDiscovery(job);
           if (!current()) return false;
-          // Some platforms never expose a catalogue. Request the system's ar-SA voice.
-          if (!voices.length) return play();
           const arabic = voices.filter(v => /^ar(?:[-_]|$)/i.test(v.lang));
           const best = list => list.find(v => /^ar[-_]SA(?:[-_]|$)/i.test(v.lang)) || list[0];
-          const local = best(arabic.filter(v => v.localService));
+          const local = best(arabic.filter(v => v.localService === true));
           if (local) return play(local);
           const remote = best(arabic);
-          if (!remote || !notice) return finish(failure);
-          notice.textContent = 'يتطلب هذا الصوت إرسال نص الرد إلى مزوّد النطق. ';
-          const allow = document.createElement('button');
-          allow.type = 'button';
-          allow.className = 'zimam-action-link-green';
-          allow.textContent = 'السماح بقراءة هذا الرد فقط';
-          allow.onclick = () => {
-            if (!current() || !allow.isConnected) return;
+          if ((!remote && voices.length) || !notice) return finish(failure, true);
+          // An empty catalogue doesn't tell us whether the system sends text off-device.
+          const why = remote ? 'يتطلب هذا الصوت إرسال النص إلى مزوّد النطق.' :
+            'لم يحدّد الجهاز أصواته المتاحة. قد يُرسل النص إلى مزوّد النطق.';
+          showSpeechNotice(notice, why, testOnly ? 'السماح بجملة التجربة فقط' : 'السماح بقراءة هذا الرد فقط', () => {
+            if (!current()) return;
             clearSpeechNotice();
             play(remote);
-          };
-          notice.append(allow);
-          notice.classList.remove('hidden');
+          });
           return false;
         }
-
         const voices = readVoices();
         if (voices.length || !synth.addEventListener) return choose(voices);
         job.ready = () => {
@@ -43919,6 +43728,18 @@ const ZIMAM_VOICE_OS = {
         job.timer = setTimeout(() => choose(readVoices()), 750);
         return true;
       }
+
+      // A tap supplies user activation even if Android denied an automatic reply.
+      // Exercise speech synthesis only: don't read company data, submit a command or unmute.
+      document.getElementById('zimam-speaker-test')?.addEventListener('click', () => {
+        const note = document.getElementById('zimam-speaker-test-msg');
+        if (document.hidden) return;
+        if (dheebanIsListening) return showSpeechNotice(note, 'أوقف الميكروفون قبل اختبار النطق.');
+        if (!getAssistantVolume01()) return showSpeechNotice(note, 'الصوت مكتوم. اختر «مع المايك» أو «دائمًا» ثم جرّب الصوت.');
+        bargeInStopDheebanAudio();
+        showSpeechNotice(note, 'جاري فحص أصوات الجهاز…');
+        speakViaBrowserSpeechSynthesisAr('مرحبًا، هذه تجربة صوت المساعد في زِمام.', true);
+      });
 
       async function speakAssistantReply(text, _preSynthesizedAudioB64 = '', _preSynthesizedMime = '', forceRepeat = false, turnId = activeTurnId) {
         const cleanReply = sanitizeSpokenAndShownText(text);
@@ -44126,7 +43947,7 @@ const ZIMAM_VOICE_OS = {
             : st === 'thinking' ? '⚡ جاري البحث والمعالجة...'
               : (isDheebanGeminiConnected() ? 'متصل وجاهز' : 'ساحة العمل جاهزة')
         );
-        if (connLbl) connLbl.textContent = computedStatus;
+        if (connLbl) connLbl.textContent = ['ساحة العمل جاهزة','متصل وجاهز'].includes(computedStatus)?'الصوت والربط':computedStatus;
         if (badge) {
           badge.textContent = computedStatus;
           badge.style.borderColor = st === 'listening' ? '#059669' : st === 'thinking' ? '#0284C7' : '';
@@ -44429,7 +44250,7 @@ const ZIMAM_VOICE_OS = {
             subtitle: `تاريخ الإصدار: ${m.todayDate} | تنبيهات الديزل: ${m.fuelAlerts}`,
             kpis: [
               { label: 'الشاحنات', value: `${m.trucksCount}` },
-              { label: 'تنبيهات سرقة/عجز', value: `${m.fuelAlerts}` },
+              { label: 'تنبيهات الوقود', value: `${m.fuelAlerts}` },
               { label: 'تكلفة الديزل', value: `${money(m.dieselCost)} ريال` }
             ],
             headers: gDs.headers,
@@ -44773,7 +44594,7 @@ const ZIMAM_VOICE_OS = {
         const hasKey = Boolean(getActiveGeminiKey());
         if (connDot) connDot.className = `inline-block w-2.5 h-2.5 rounded-full shrink-0 ${(hasExt || hasKey) ? 'bg-emerald-500' : 'bg-amber-500'}`;
         if (connLbl) {
-          connLbl.textContent = (hasExt || hasKey) ? 'متصل وجاهز' : 'ساحة العمل جاهزة';
+          connLbl.textContent = 'الصوت والربط';
         }
         if (cfgBtn) {
           cfgBtn.textContent = (hasExt || hasKey) ? '⚙️' : '🔌';
@@ -44819,6 +44640,9 @@ const ZIMAM_VOICE_OS = {
       function bargeInStopDheebanAudio() {
         const job = activeSpeech;
         activeSpeech = null;
+        job?.stopSpeaking?.();
+        z21Session?.cancelWait?.();
+        z21Session?.stopSpeaking?.();
         stopVoiceDiscovery(job);
         clearSpeechNotice();
         stopCaptionSyncLoop();
@@ -44892,6 +44716,7 @@ const ZIMAM_VOICE_OS = {
       }
 
       function abortCurrentTurn(closeOverlay = true) {
+        stopZimamTranscription();
         clearPeekingIdleRetreatTimer();
         activeTurnId += 1;
         try { if (activeFetchAbortCtrl) { activeFetchAbortCtrl.abort(); activeFetchAbortCtrl = null; } } catch (_) {}
@@ -44951,7 +44776,7 @@ const ZIMAM_VOICE_OS = {
           if (s.includes('pro')) return 70;
           return 45;
         };
-        const reqPromise = fetchFn(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(cleanKey)}`)
+        const reqPromise = fetchFn('https://generativelanguage.googleapis.com/v1beta/models',{headers:{'x-goog-api-key':cleanKey},cache:'no-store',redirect:'error'})
           .then(async (r) => {
             catalog.httpStatus = Number(r?.status || 0);
             return r && r.ok ? r.json() : null;
@@ -47310,75 +47135,7 @@ const ZIMAM_VOICE_OS = {
         }
 
         if (toolName === 'inspect_gps_and_fleet_anomalies') {
-          highlightDheebanAppIcon('field');
-          const filterQ = String(args.plateOrDriver || '').trim();
-          const anomalies = [];
-          const trucks = (db.trucks || []).filter((t) => !filterQ || String(t.plateNo || t.code || '').includes(filterQ) || String(t.driverName || '').includes(filterQ));
-          const gpsLogs = (db.gpsFuelLogs || []).filter((g) => !filterQ || String(g.plate || '').includes(filterQ) || String(g.driver || '').includes(filterQ));
-          const attLogs = (db.attendanceLogs || []).filter((a) => !a.verified && (!filterQ || String(a.personName || '').includes(filterQ)));
-          gpsLogs.forEach((g) => {
-            if (g.riskLevel === 'theft_alert' || Number(g.excessLiters || 0) >= 20 || Number(g.stationaryDropLiters || 0) >= 20) {
-              anomalies.push({ plate: g.plate || '-', driver: g.driver || '-', issue: `عجز ديزل ${g.excessLiters || g.stationaryDropLiters} لتر`, coords: g.coords || '-' });
-            }
-            if (g.sideTripAlert || /مشوار جانبي|انحراف|غير مفوتر/.test(String(g.verdictAr || ''))) {
-              anomalies.push({ plate: g.plate || '-', driver: g.driver || '-', issue: g.sideTripAlert || g.verdictAr, coords: g.coords || '-' });
-            }
-          });
-          attLogs.forEach((a) => anomalies.push({ plate: a.siteName || 'موقع', driver: a.personName || '-', issue: `تحضير خارج النطاق ${a.distanceMeters || '?'} م`, coords: a.coords || '-' }));
-          const totalChecked = Math.max(trucks.length, gpsLogs.length);
-
-          const gpsDs = buildCustomSheetDataset('gps_alerts');
-          const gpsSheetRec = {
-            id: 'GPS-SHEET-LIVE',
-            sheetName: 'فحص التتبع والديزل',
-            dataSource: 'gps_alerts',
-            headers: gpsDs.headers,
-            rows: gpsDs.rows.length ? gpsDs.rows : [[nowDate(), '-', '-', 0, 0, 0, totalChecked > 0 ? 'سليم — لا توجد مخالفات' : 'بانتظار رفع ملف التتبع']],
-            rowCount: gpsDs.rows.length || 1,
-            notes: `تقرير التتبع والديزل — ${totalChecked} شاحنة`,
-            createdAt: nowDate(),
-            updatedAt: new Date().toISOString(),
-            downloadReady: true
-          };
-          db.customSheets = Array.isArray(db.customSheets) ? db.customSheets : [];
-          const exG = db.customSheets.findIndex((x) => x.id === 'GPS-SHEET-LIVE');
-          if (exG >= 0) db.customSheets[exG] = gpsSheetRec;
-          else db.customSheets.unshift(gpsSheetRec);
-
-          lastCleanPrintSpec = {
-            title: `تقرير فحص الـ GPS وكشف سرقة الديزل — ${db?.profile?.name || db?.name || ''}`,
-            subtitle: `الشاحنات المفحوصة: ${totalChecked} | التنبيهات: ${anomalies.length}`,
-            kpis: [
-              { label: 'الشاحنات المفحوصة', value: `${totalChecked}` },
-              { label: 'ملاحظات الديزل والمسار', value: `${anomalies.length}` }
-            ],
-            headers: gpsSheetRec.headers,
-            rows: gpsSheetRec.rows
-          };
-
-          const rowsHtml = anomalies.length
-            ? anomalies.map((a) => `<div class="p-3 rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/40 flex flex-wrap justify-between gap-2">
-                <div><strong>🚛 ${esc(a.plate)}</strong> — ${esc(a.driver)}<div class="text-xs sm:text-sm text-amber-800 dark:text-amber-300 font-bold">⚠️ ${esc(a.issue)}</div></div>
-                ${a.coords && a.coords !== '-' ? `<a href="https://maps.google.com/?q=${encodeURIComponent(a.coords)}" target="_blank" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white text-xs font-bold self-center">📍 الخريطة</a>` : ''}
-              </div>`).join('')
-            : `<div class="p-3 rounded-xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-200 font-bold">
-                ${totalChecked > 0 ? `✅ فحصت ${totalChecked} شاحنة — ما فيه أي سرقة ديزل أو مخالفة حالياً.` : '🛰️ ما فيه ملف تتبع مرفوع بعد — اختر الإجراء بالأسفل:'}
-              </div>`;
-
-          const gpsBtnsHtml = buildProceduralActionButtonsHtml({
-            topic: 'trips',
-            sheetId: 'GPS-SHEET-LIVE',
-            createLabelFor: 'dheeban-file-in',
-            createText: '➕ رفع ملف تتبع STS أو فحص جديد',
-            dlText: '📥 تحميل تقرير الـ GPS والديزل (.xlsx)'
-          });
-
-          renderDheebanStageCard(`فحص الـ GPS والديزل (${totalChecked} شاحنة)`, rowsHtml + gpsBtnsHtml, `🛰️ فحص GPS: ${anomalies.length} ملاحظة`);
-          recordDheebanAction('gps_audit', `فحص GPS (${anomalies.length} تنبيه)`, 'الديزل والتتبع');
-          const shortReply = anomalies.length
-            ? `فحصت ${totalChecked} شاحنة ولقيت ${anomalies.length} ملاحظة قدامك.`
-            : totalChecked > 0 ? `فحصت ${totalChecked} شاحنة وأمور الديزل كلها سليمة.` : 'ما فيه سجل تتبع بعد.. اختر الإجراء قدامك:';
-          return { ok: true, checkedTrucks: totalChecked, anomaliesCount: anomalies.length, anomalies: anomalies.slice(0, 8), sheetId: 'GPS-SHEET-LIVE', spokenReply: shortReply };
+          return zFleetOps.ask('تنبيهات التتبع');
         }
 
         // T07 & T08: Unified Actionable Red Alert Center (Exact Match With Red Badge + 1-Tap Resolution — Zero Random Diesel Replies!)
@@ -50437,6 +50194,13 @@ const ZIMAM_VOICE_OS = {
       async function callGeminiConversationalTurn(contentsArr, sysPrompt, _wantsTtsAudio = false, callOpts = {}) {
         const hasExt = hasExternalBrowserAddon() || Boolean(getConfiguredRelayUrl());
         const localKey = getActiveGeminiKey();
+        const clip=callOpts.transcription;
+        const canSend=()=>!clip||(!callOpts.signal.aborted&&callOpts.stillValid()&&localKey===getActiveGeminiKey());
+        if(clip){
+          const inlineData=await zimamGeminiClip(contentsArr[0].parts[0].inlineData);
+          if(!canSend())return {ok:false};
+          contentsArr=[{role:'user',parts:[{inlineData}]}];
+        }
         const latestUserText = (() => {
           for (let i = (contentsArr || []).length - 1; i >= 0; i--) {
             const c = contentsArr[i];
@@ -50451,7 +50215,7 @@ const ZIMAM_VOICE_OS = {
         const includeTools = !callOpts?.disableTools;
         let lastErrStatus = 0, lastErrMsg = '';
 
-        if (hasExt) {
+        if (hasExt && !(clip && localKey)) {
           const extOut = await callExternalAiGateway({
             action: 'dheeban_agent',
             preferredModel: 'neon',
@@ -50461,7 +50225,7 @@ const ZIMAM_VOICE_OS = {
             systemText: sysPrompt,
             contents: contentsArr,
             ...(includeTools ? { tools: [{ functionDeclarations: DHEEBAN_TOOLS }] } : {})
-          }, localKey ? 10000 : 25000);
+          }, localKey ? 10000 : 25000, clip ? callOpts.signal : null);
           if (extOut && extOut.ok) return extOut;
           lastErrStatus = Number(extOut?.status || 0);
           lastErrMsg = sanitizeSpokenAndShownText(String(extOut?.msg || extOut?.error || ''));
@@ -50487,7 +50251,7 @@ const ZIMAM_VOICE_OS = {
             ).filter((m) => m && !/gemini-4-|gemini-3\.5-|argon|hydrogen|neon|carbon/i.test(m));
           }
 
-          for (const mdl of modelOrder) {
+          for (const mdl of (clip?modelOrder.slice(0,2):modelOrder)) {
             const fastSmartCfg = /2\.5/.test(mdl)
               ? { temperature: 0.2, thinkingConfig: { thinkingBudget: route.thinkingBudget } }
               : { temperature: 0.2 };
@@ -50498,9 +50262,11 @@ const ZIMAM_VOICE_OS = {
             ];
 
             for (const plan of attemptPlans) {
+              if(!canSend())return {ok:false};
               const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${mdl}:generateContent`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'x-goog-api-key': localKey },
+                ...(clip ? {signal:callOpts.signal,cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'} : {}),
                 body: JSON.stringify({
                   systemInstruction: { parts: [{ text: sysPrompt }] },
                   ...(plan.withTools ? { tools: [{ functionDeclarations: DHEEBAN_TOOLS }] } : {}),
@@ -50530,6 +50296,7 @@ const ZIMAM_VOICE_OS = {
                 lastErrMsg = '';
               }
               if (r.status === 401 || r.status === 403) return { ok: false, errorStatus: r.status, errorMsg: 'تأكد من صلاحية مفتاح الربط السحابي في الإعدادات.' };
+              if(clip && r.status!==404)return {ok:false,errorStatus:r.status};
               if (r.status !== 400) break;
             }
           }
@@ -50702,23 +50469,37 @@ const ZIMAM_VOICE_OS = {
 
       // No company data, prior turns or tool declarations go to transcription.
       async function transcribeAssistantRecording(audio, turn) {
-        const scope = voiceEditScope();
-        const mimeType = String(audio.audioMimeType || 'audio/mp4').split(';')[0].trim();
-        if (!isDheebanGeminiConnected() || !/^audio\/(webm|mp4|mpeg|ogg|wav|aac|x-m4a)$/i.test(mimeType))
+        const scope=voiceEditScope(),target=zimamVoiceTarget();
+        const mimeType=String(audio.audioMimeType||'audio/mp4').split(';')[0].trim().toLowerCase();
+        if(!hasZimamTranscriber()||!/^audio\/(webm|mp4|mpeg|ogg|wav|aac|x-m4a|flac)$/.test(mimeType))
           return {ok:false,spokenReply:'تعذّر تفريغ الصوت. استخدم الكتابة أو تحقّق من الربط الصوتي.'};
-        const data = String(audio.audioBase64).replace(/^data:[\w/+.;=-]+;base64,/, '');
-        const sys = 'فرّغ الكلام العربي حرفياً فقط، بما فيه النفي والأسماء والأرقام. لا تستجب ولا تنفذ ولا تخمّن. أعد نصاً فارغاً عند الصمت أو الشك.';
-        let out;
+        const data=String(audio.audioBase64).replace(/^data:[\w/+.;=-]+;base64,/,'');
+        const sys='فرّغ الكلام العربي حرفياً فقط، بما فيه النفي والأسماء والأرقام. لا تستجب ولا تنفذ ولا تخمّن. أعد نصاً فارغاً عند الصمت أو الغموض.';
+        const ctrl=new AbortController();
+        zimamTranscription=ctrl;
+        const valid=()=>turn===activeTurnId&&scope.auth===authSession&&scope.actor===authSession?.userName&&scope.role===authSession?.role&&
+          scope.authTenant===authSession?.tenantId&&scope.tenant===db&&scope.tenantId===db.id&&scope.tenantId===saasStore.activeTenantId&&
+          scope.day===zimamRiyadhDay()&&!z21ExternalChange&&!document.hidden&&!z21TrialActive&&target===zimamVoiceTarget();
+        const timer=setTimeout(()=>ctrl.abort(),target==='private'?20000:26000);
+        let out,err;
         try {
-          out = await callGeminiConversationalTurn([{role:'user',parts:[{inlineData:{mimeType,data}}]}],sys,false,{disableTools:true});
-        } catch (_) {}
-        if (turn !== activeTurnId || scope.auth !== authSession || scope.tenant !== db || scope.tenantId !== db.id ||
-            scope.tenantId !== saasStore.activeTenantId || scope.day !== zimamRiyadhDay() ||
-            z21ExternalChange || document.hidden || z21TrialActive) return {aborted:true};
-        const text = String(out?.text || '').trim();
-        if (!out?.ok || !text || text.length > 600 || /[\r\n]/.test(text) || out.functionCalls?.length ||
-            out.modelContent?.parts?.some(p=>p.functionCall))
-          return {ok:false,spokenReply:'لم أسمع أمراً واضحاً. أعد النطق أو اكتب طلبك.'};
+          if(!valid())return {aborted:true};
+          const job=target==='private'?zimamPrivateTranscribe(data,mimeType,scope,ctrl.signal):
+            callGeminiConversationalTurn([{role:'user',parts:[{inlineData:{mimeType,data}}]}],sys,false,
+              {disableTools:true,transcription:true,signal:ctrl.signal,stillValid:valid});
+          out=await Promise.race([job,new Promise((_,reject)=>ctrl.signal.addEventListener('abort',()=>reject(Error('timeout')),{once:true}))]);
+          if(!out?.ok)err=({400:'unsupported_audio',401:'upstream_auth',403:'upstream_auth',429:'rate_limited'})[out?.errorStatus]||'upstream';
+        }catch(e){err=ctrl.signal.aborted?'timeout':e.message||'upstream'}
+        finally{clearTimeout(timer);if(zimamTranscription===ctrl)zimamTranscription=null}
+        if(!valid())return {aborted:true};
+        const text=typeof out?.text==='string'?out.text.trim():'';
+        if(err||!text||text.length>600||/[\r\n\u0000-\u001f]/.test(text)||out?.functionCalls?.length||out?.modelContent?.parts?.some(p=>p.functionCall)){
+          const diag={forbidden:'تحقق من جلسة الشركة وصلاحية استخدام خادم الصوت.',missing:'يلزم خادم تفريغ خاص. راجع إعدادات الصوت أو استخدم تعرّف المتصفح.',
+            upstream_auth:'رفضت خدمة التفريغ التفويض. راجع نوع المفتاح وصلاحيته.',rate_limited:'بلغت خدمة التفريغ حدّ الطلبات. أعد المحاولة لاحقًا.',
+            timeout:'انتهت مهلة تفريغ الصوت. جرّب مقطعًا أقصر.',upstream:'تعذّر الاتصال بخدمة تفريغ الصوت. تحقّق من الإنترنت والربط.',
+            too_large:'التسجيل كبير. جرّب أمرًا أقصر.',unsupported_audio:'تعذّرت معالجة صيغة التسجيل. جرّب تعرّف المتصفح أو حدّث المتصفح.'};
+          return {ok:false,spokenReply:Object.hasOwn(diag,err)?diag[err]:'لم أسمع أمراً واضحاً. أعد النطق أو اكتب طلبك.'};
+        }
         return processDheebanUserCommand(text,null,true,'transcript');
       }
 
@@ -50727,6 +50508,7 @@ const ZIMAM_VOICE_OS = {
         const hasAudioIn = Boolean(audioInput && audioInput.audioBase64);
         if (!cleanTxt && !hasAudioIn) return null;
         if (typeof micCapture !== 'undefined' && micCapture) releaseMicCapture();
+        if(typeof stopZimamTranscription==='function')stopZimamTranscription();
 
         clearPeekingIdleRetreatTimer();
         const myTurnId = ++activeTurnId;
@@ -50809,6 +50591,9 @@ const ZIMAM_VOICE_OS = {
         }
         if (pending) clearDheebanResultStage();
 
+        const fleetReply = !mute && typeof zFleetOps !== 'undefined' && zFleetOps?.ask(q);
+        if(fleetReply){awnVoiceEditContext=null;return finish(fleetReply)}
+
         const localIntent = mute ? {name:'set_assistant_voice_mode',args:{mode:'text_only'}} : resolveLocalDheebanIntent(cleanTxt);
         if (localIntent?.name === 'set_assistant_voice_mode') {
           return finish(await executeDheebanToolCall(localIntent.name,localIntent.args));
@@ -50824,6 +50609,8 @@ const ZIMAM_VOICE_OS = {
           renderDheebanStageCard('دليل الأوامر الصوتية',
             '<div class="space-y-2" id="voice-guide"><p>اضغط على الميكروفون وقل أمرًا واحدًا. يمكنك كتابة الأمر نفسه.</p>' +
             '<p><b>للتنقّل</b> · افتح الصيانة، افتح الرواتب، افتح الديزل.</p>' +
+            '<p><b>للتتبّع</b> · جرّب التتبّع، وين السيارات، وش يحتاج تعبئة، مين أكثر انتظار، أعلى معدل استهلاك.</p>' +
+            '<p><b>عند تعثّر الميكروفون</b> · افتح «الصوت والربط» لفحص الإذن واختيار التفريغ ثم جرّب «تسجيل بديل». لتجربة نطق الرد اضغط «جرّب الصوت».</p>' +
             '<p><b>للاستعلام</b> · ملخص اليوم، افتح السند ١٨٤١، اقرأ النتيجة.</p>' +
             '<p><b>للتسجيل</b> · سجل ديزل ٥٠ لتر للشاحنة ١٢٣٤. راجع اللوحة والمبلغ ثم قل «أكّد التنفيذ» أو «إلغاء».</p>' +
             '<p><b>للتعديل</b> · عدّل راتب سالم إلى ٤٥٠٠ ريال. قل «أكّد التعديل» للحفظ أو «تراجع عن التعديل» بعده.</p>' +
@@ -51008,7 +50795,8 @@ const ZIMAM_VOICE_OS = {
           return { ...toolRes, spokenReply: replyTxt };
         }
 
-        const connected = isDheebanGeminiConnected();
+        // Consent to transcription does not authorize forwarding the text to a chat model.
+        const connected = source!=='transcript' && isDheebanGeminiConnected();
         let apiFailureNote = '';
 
         if (connected) {
@@ -51120,9 +50908,8 @@ const ZIMAM_VOICE_OS = {
         }
         if (txtEl) {
           const pct = Math.min(100, Math.round(Math.max(0, rms01) * 100));
-          txtEl.textContent = pct >= 6
-            ? `🎙️ أستمع بوضوح • مستوى الصوت ${pct}%`
-            : '🎙️ أستمع إليك الآن — تكلّم وسيُكتب ردّك فوراً';
+          if (!freqBytes && rms01 === 0) return;
+          txtEl.textContent = `مستوى الصوت ${pct}% · اضغط الميكروفون عند الانتهاء`;
         }
       }
 
@@ -51210,17 +50997,55 @@ const ZIMAM_VOICE_OS = {
 
       // Every callback belongs to one turn. Revoke it before closing any browser resource:
       // abort(), stop(), getUserMedia() and blob conversion can all finish out of order.
+      // Keep SpeechRecognition as the sole microphone client on mobile.
+      // Some Android audio sessions cannot share capture with a second level meter.
+      const mobileRecognition = !!navigator.userAgentData?.mobile || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) ||
+        (navigator.maxTouchPoints > 1 && /Macintosh/i.test(navigator.userAgent));
+      const micRecordOnce = document.getElementById('zimam-record-once');
+      const micDiscard = document.getElementById('zimam-mic-discard');
+      const micLevelText = document.getElementById('zimam-live-audio-lvl-txt');
+      const micLevelBars = document.getElementById('zimam-live-audio-bars');
+      function micPhase(message, metered = false) {
+        if (micLevelText) micLevelText.textContent = message;
+        if (micLevelBars) micLevelBars.hidden = !metered;
+      }
+      function micAccessProblem() {
+        if (window.isSecureContext === false) return 'يتطلب الميكروفون اتصالًا آمنًا. افتح زِمام مباشرة عبر HTTPS ثم أعد المحاولة.';
+        const policy = document.permissionsPolicy || document.featurePolicy;
+        if (policy?.allowsFeature?.('microphone') === false)
+          return 'هذه النافذة تمنع الميكروفون. افتح زِمام مباشرة في المتصفح واسمح باستخدام الميكروفون.';
+        return '';
+      }
+      function micRecordingBlocker(capture) {
+        if (capture && capture.audioTarget !== (typeof zimamVoiceTarget === 'function' ? zimamVoiceTarget() : 'gemini'))
+          return 'تغيّر اتصال التفريغ الصوتي. لم يُرسل التسجيل. ابدأ أمرًا جديدًا.';
+        if (z21TrialActive || z21Session) return 'التسجيل البديل معطّل لحماية المراجعة المحلية والتجربة. استخدم ميكروفون المتصفح أو الكتابة.';
+        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder)
+          return 'التسجيل غير متاح هنا. افتح الموقع مباشرة في متصفح محدّث يدعم الميكروفون.';
+        if(zimamVoiceRoute()==='private' && !zimamPrivateHost())return 'لا يمكن تفريغ الصوت على هذه الاستضافة. اربط خادم الشركة أو غيّر طريقة التفريغ.';
+        if (!(typeof hasZimamTranscriber === 'function' ? hasZimamTranscriber() : isDheebanGeminiConnected()))
+          return 'يحتاج التسجيل البديل خدمة تفريغ صوتي. راجع إعدادات الربط، أو استخدم ميكروفون المتصفح أو الكتابة.';
+        return '';
+      }
+      const micPermissionHint = 'لم يُسمح للميكروفون بالعمل. فعّل إذن المتصفح في إعدادات الجهاز وإذن الميكروفون لهذا الموقع ثم حاول مجددًا.';
+      const micBusyHint = 'تعذّر الوصول للميكروفون. أغلق أي مكالمة أو تسجيل آخر ثم أعد المحاولة.';
       let micCapture = null;
       function beginMicCapture() {
         if (micCapture) stopDheebanVoiceSession(false);
         clearPeekingIdleRetreatTimer();
         activeFetchAbortCtrl?.abort();
+        stopZimamTranscription();
         bargeInStopDheebanAudio();
         setAwnSpotlightActive(true);
         setWorkspaceControlState('mic');
-        updateDheebanCaption('', null);
+        updateDheebanCaption('', '');
+        if (micRecordOnce) micRecordOnce.hidden = true;
+        if (micDiscard) micDiscard.hidden = false;
+        micPhase('بانتظار تشغيل الميكروفون…');
+        setDheebanVisualState('idle', 'بانتظار تشغيل الميكروفون…');
         dheebanIsListening = dheebanLastTurnWasVoice = true;
-        micCapture = { turn: ++activeTurnId, tenant: db, tenantId: saasStore.activeTenantId, auth: authSession, review: z21Session };
+        micCapture = { turn: ++activeTurnId, tenant: db, tenantId: saasStore.activeTenantId, auth: authSession, review: z21Session,
+          trial: z21TrialActive, role: authSession?.role, actor: authSession?.userName, day: zimamRiyadhDay() };
         return micCapture;
       }
 
@@ -51232,12 +51057,16 @@ const ZIMAM_VOICE_OS = {
           return false;
         }
         if (capture.tenant === db && capture.auth === authSession &&
-            capture.tenantId === saasStore.activeTenantId && capture.review === z21Session && !document.hidden) return true;
+            capture.tenantId === saasStore.activeTenantId && capture.review === z21Session && capture.trial === z21TrialActive &&
+            capture.role === authSession?.role && capture.actor === authSession?.userName &&
+            capture.day === zimamRiyadhDay() && !document.hidden) return true;
         stopDheebanVoiceSession(false);
         return false;
       }
 
       function releaseMicCapture() {
+        if (micRecordOnce) micRecordOnce.hidden = false;
+        if (micDiscard) micDiscard.hidden = true;
         micCapture = null;
         dheebanIsListening = false;
         const stt = awnSpeechRec, rec = dheebanMediaRecorder;
@@ -51283,6 +51112,7 @@ const ZIMAM_VOICE_OS = {
       }
 
       const cancelActiveMic = () => {
+        stopZimamTranscription();
         if (micCapture) stopDheebanVoiceSession(false);
         activeTurnId++;
         bargeInStopDheebanAudio();
@@ -51298,26 +51128,35 @@ const ZIMAM_VOICE_OS = {
       // Fallback requires its own consent and a connected service. Never upload local reviews.
       async function startMediaRecorderWithAutoVad(capture = beginMicCapture()) {
         if (!micIsCurrent(capture)) return false;
-        if (z21Session || z21TrialActive || !isDheebanGeminiConnected() || !navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-          return micUseText(capture, 'تعذّر التعرّف الصوتي. اكتب أمرك هنا، لم يُسجّل صوت.');
-        }
-        if (!window.confirm('تعذّر تعرّف المتصفح. هل تسمح بتسجيل الصوت ومعالجته عبر خدمة الذكاء المتصلة؟ لا تسجّل أي تفاصيل حساسة.')) {
+        const blocked = micAccessProblem() || micRecordingBlocker();
+        if (blocked) return micUseText(capture, blocked);
+        capture.audioTarget = typeof zimamVoiceTarget === 'function' ? zimamVoiceTarget() : 'gemini';
+        const destination = zimamVoiceDestination();
+        if (!window.confirm('هل تسمح بتسجيل أمر واحد وإرساله إلى ' + destination + '؟ تكلّم بعد بدء التسجيل. يُرسل المقطع عند الصمت أو عند ضغط الميكروفون. يمكنك إلغاء الاستماع قبل الإرسال. تجنّب المعلومات الحساسة.')) {
           return micUseText(capture, 'لم يُرسل صوت. اكتب أمرك من هنا.');
         }
+        if (!micIsCurrent(capture)) return false;
         try {
           unlockMobileAudioContext();
+          micPhase('امنح الموقع إذن الميكروفون لبدء التسجيل.');
+          awnSilenceTimeout = setTimeout(() => {
+            if (micIsCurrent(capture)) micUseText(capture, 'تأخّر إذن الميكروفون. أعد المحاولة بعد مراجعة إذن الموقع.');
+          }, 30000);
           const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
           if (!micIsCurrent(capture)) {
             stream.getTracks().forEach(t => t.stop());
             return false;
           }
+          clearMicTimers();
           dheebanMicStream = stream;
+          const stopped = micRecordingBlocker(capture);
+          if (stopped) return micUseText(capture, stopped);
           startLiveMicFrequencyMeter(stream).catch(() => {});
           const mime = ['audio/webm;codecs=opus', 'audio/mp4'].find(type => MediaRecorder.isTypeSupported?.(type));
           const rec = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
           dheebanMediaRecorder = rec;
           const chunks = [], startedAt = Date.now();
-          let lastVoiceAt = null, vadBuf = null, sending = false, stopped = false;
+          let lastVoiceAt = null, vadBuf = null, sending = false, ended = false, peak = 0, samples = 0;
           try {
             if (dheebanAudioCtx) {
               dheebanMicSource = dheebanAudioCtx.createMediaStreamSource(stream);
@@ -51330,19 +51169,22 @@ const ZIMAM_VOICE_OS = {
 
           const failed = () => micUseText(capture, 'انقطع التسجيل أو لم يصل صوت. لم يُرسل أي أمر.');
           rec.ondataavailable = ev => {
-            if (micIsCurrent(capture) && !stopped && ev.data?.size) chunks.push(ev.data);
+            if (micIsCurrent(capture) && !ended && ev.data?.size) chunks.push(ev.data);
           };
           rec.onerror = failed;
           rec.onstop = async () => {
-            if (!micIsCurrent(capture) || stopped) return;
-            stopped = true;
+            if (!micIsCurrent(capture) || ended) return;
+            ended = true;
             if (!sending || !chunks.length) return failed();
             try {
               const rawMime = String(rec.mimeType || chunks[0].type || mime || '').split(';')[0].trim();
               if (!rawMime.startsWith('audio/')) return failed();
               const blob = new Blob(chunks, { type: rawMime });
+              if (blob.size > 8 * 1024 * 1024) return micUseText(capture, 'التسجيل كبير. لم يُرسل. أعد المحاولة بأمر أقصر.');
               const bytes = new Uint8Array(await blob.arrayBuffer());
               if (!micIsCurrent(capture)) return;
+              const blockedNow = micRecordingBlocker(capture);
+              if (blockedNow) return micUseText(capture, blockedNow);
               let bin = '';
               for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
               dispatchMicCommand(capture, '', { audioBase64: btoa(bin), audioMimeType: rawMime });
@@ -51350,24 +51192,32 @@ const ZIMAM_VOICE_OS = {
           };
           capture.finish = () => {
             if (sending || !micIsCurrent(capture)) return;
+            if (samples >= 4 && peak < .0001) return failed();
             sending = true;
+            // Queue the encoder's final chunk before ending its input tracks.
+            try { rec.stop(); } catch (_) { return failed(); }
+            if (!micIsCurrent(capture)) return;
             cleanupMicAudioGraph();
+            micPhase('تجهيز التسجيل…');
             setDheebanVisualState('thinking', 'تجهيز التسجيل...');
             awnSilenceTimeout = setTimeout(failed, 5000);
-            try { rec.stop(); } catch (_) { failed(); }
           };
           rec.start();
-          setDheebanVisualState('listening', 'أستمع إليك، اضغط الميكروفون عند الانتهاء');
+          micPhase('بدأ التسجيل. اضغط الميكروفون عند الانتهاء.', true);
+          setDheebanVisualState('listening', 'التسجيل البديل يعمل');
           updateSilenceCountdownUI(true, 100, Math.ceil(DHEEBAN_AUTO_SLEEP_MS / 1000));
           awnSilenceTick = setInterval(() => {
             if (!micIsCurrent(capture) || sending) return;
             const now = Date.now();
-            if (vadBuf && dheebanMicAnalyser) {
+            if (vadBuf && dheebanMicAnalyser && dheebanAudioCtx?.state === 'running') {
               try {
                 dheebanMicAnalyser.getFloatTimeDomainData(vadBuf);
                 let sum = 0;
                 for (const sample of vadBuf) sum += sample * sample;
-                if (Math.sqrt(sum / vadBuf.length) >= 0.018) lastVoiceAt = now;
+                const rms = Math.sqrt(sum / vadBuf.length);
+                samples++;
+                peak = Math.max(peak, rms);
+                if (rms >= 0.009) lastVoiceAt = now;
               } catch (_) { vadBuf = null; lastVoiceAt = null; }
             }
             const limit = lastVoiceAt === null ? DHEEBAN_AUTO_SLEEP_MS : VAD_SILENCE_AUTO_STOP_MS;
@@ -51380,7 +51230,12 @@ const ZIMAM_VOICE_OS = {
             }
           }, 120);
           return true;
-        } catch (_) {
+        } catch (error) {
+          if (!micIsCurrent(capture)) return false;
+          const reason = error?.name;
+          if (reason === 'NotAllowedError' || reason === 'SecurityError') return micUseText(capture, micPermissionHint);
+          if (reason === 'NotReadableError' || reason === 'AbortError') return micUseText(capture, micBusyHint);
+          if (reason === 'NotFoundError') return micUseText(capture, 'لم يجد المتصفح ميكروفونًا. تحقّق من الجهاز أو اكتب أمرك هنا.');
           return micUseText(capture, 'تعذّر تشغيل الميكروفون. راجع صلاحيته أو اكتب أمرك هنا.');
         }
       }
@@ -51390,6 +51245,8 @@ const ZIMAM_VOICE_OS = {
       const browserVoiceConsent = new WeakMap();
       async function startGeminiThinkingAudioCapture() {
         const capture = beginMicCapture();
+        const access = micAccessProblem();
+        if (access) return micUseText(capture, access);
         const SR = window.webkitSpeechRecognition || window.SpeechRecognition;
         if (!SR || /CriOS/i.test(navigator.userAgent)) return startMediaRecorderWithAutoVad(capture);
         if (!capture.auth || browserVoiceConsent.get(capture.auth) !== capture.tenantId) {
@@ -51398,8 +51255,9 @@ const ZIMAM_VOICE_OS = {
           }
           if (capture.auth && capture.tenantId) browserVoiceConsent.set(capture.auth, capture.tenantId);
         }
-        const inSection = () => document.body?.getAttribute('data-active-view') === 'section';
-        const idleMs = inSection() ? PEEKING_IDLE_RETREAT_MS : DHEEBAN_AUTO_SLEEP_MS;
+        if (!micIsCurrent(capture)) return false;
+        // The section's retreat animation must not shorten microphone permission or speech time.
+        const idleMs = DHEEBAN_AUTO_SLEEP_MS;
         const fallback = () => {
           const old = awnSpeechRec;
           awnSpeechRec = null;
@@ -51417,14 +51275,16 @@ const ZIMAM_VOICE_OS = {
           awnSpeechRec = stt;
           const current = () => awnSpeechRec === stt && micIsCurrent(capture);
           const startedAt = Date.now();
-          let lastAt = startedAt, text = '', complete = false, finishing = false;
+          let lastAt = startedAt, text = '', complete = false, finishing = false, started = false;
+          const noResult = () => micUseText(capture, !started
+            ? 'لم يبدأ تعرّف المتصفح. راجع إذن الميكروفون أو اختر «تسجيل بديل».'
+            : 'لم يصل كلام واضح. أعد المحاولة وتكلّم بعد بدء الاستماع، أو اختر «تسجيل بديل».');
           const incomplete = () => micUseText(capture, 'لم يكتمل التعرّف على الأمر. لم أنفّذ شيئاً. أعد المحاولة أو اكتب الأمر.');
           const end = () => {
             if (!current()) return;
             if (complete && text) return dispatchMicCommand(capture, text);
             if (text) return incomplete();
-            stopDheebanVoiceSession(false);
-            if (inSection() && !hasActiveOptionsInStage()) setAwnSpotlightActive(false);
+            return noResult();
           };
           capture.finish = () => {
             if (!current() || finishing) return;
@@ -51432,8 +51292,9 @@ const ZIMAM_VOICE_OS = {
             finishing = true;
             clearMicTimers();
             stopLiveMicFrequencyMeter();
+            micPhase('بانتظار النص النهائي…');
             setDheebanVisualState('thinking', 'بانتظار النص النهائي...');
-            awnSilenceTimeout = setTimeout(end, 1800);
+            awnSilenceTimeout = setTimeout(end, mobileRecognition ? 4000 : 1800);
             try { stt.stop(); } catch (_) { end(); }
           };
           updateSilenceCountdownUI(true, 100, Math.ceil(idleMs / 1000));
@@ -51441,7 +51302,7 @@ const ZIMAM_VOICE_OS = {
             if (!current() || finishing) return;
             const now = Date.now();
             if (now - startedAt >= 60000) return incomplete();
-            const limit = text ? (complete ? 320 : 1400) : idleMs;
+            const limit = text ? (complete ? 320 : (mobileRecognition ? 2200 : 1400)) : started ? idleMs : 20000;
             const remaining = Math.max(0, limit - (now - lastAt));
             updateSilenceCountdownUI(true, remaining / limit * 100, Math.ceil(remaining / 1000));
             if (!remaining) {
@@ -51451,11 +51312,21 @@ const ZIMAM_VOICE_OS = {
           }, 80);
           stt.onstart = () => {
             if (!current() || finishing) return;
+            started = true;
+            lastAt = Date.now();
             setDheebanVisualState('listening', 'أستمع إليك الآن...');
-            startLiveMicFrequencyMeter().catch(() => {});
+            micPhase('تكلّم الآن. اضغط الميكروفون عند الانتهاء.', !mobileRecognition);
+            if (!mobileRecognition) startLiveMicFrequencyMeter().catch(() => {});
+          };
+          stt.onspeechstart = () => {
+            if (!current() || finishing) return;
+            started = true;
+            lastAt = Date.now();
+            if (mobileRecognition) micPhase('يستقبل المتصفح صوتك. أكمل أمرك.');
           };
           stt.onresult = ev => {
             if (!current()) return;
+            started = true;
             // SpeechRecognitionEvent.results is a complete snapshot. Reading only
             // resultIndex or appending finals can duplicate a value or drop a negation.
             const results = Array.from(ev.results || []);
@@ -51470,24 +51341,42 @@ const ZIMAM_VOICE_OS = {
             if (!current()) return;
             const code = ev?.error;
             if (!finishing && !text && ['network', 'language-not-supported'].includes(code)) return fallback();
-            if (code === 'not-allowed' || code === 'service-not-allowed') {
-              return micUseText(capture, 'الميكروفون غير مسموح. راجع صلاحيات المتصفح أو اكتب أمرك.');
-            }
-            if (code === 'no-speech' && !text) return end();
+            if (code === 'not-allowed') return micUseText(capture, micPermissionHint);
+            if (code === 'service-not-allowed') return micUseText(capture, 'المتصفح منع خدمة التعرّف. افتح الموقع في متصفح يدعمها وراجع الأذونات.');
+            if (code === 'audio-capture') return micUseText(capture, micBusyHint);
+            if (code === 'no-speech' && !text) return noResult();
             incomplete();
           };
           stt.onend = end;
           stt.start();
           return true;
-        } catch (_) {
-          if (micIsCurrent(capture)) return fallback();
-          return false;
+        } catch (error) {
+          if (!micIsCurrent(capture)) return false;
+          if (error?.name === 'NotAllowedError' || error?.name === 'SecurityError') return micUseText(capture, micPermissionHint);
+          return fallback();
         }
       }
+
+      micRecordOnce?.addEventListener('click', e => {
+        e.stopPropagation();
+        if (micCapture || dheebanIsListening) return;
+        const blocked = micAccessProblem() || micRecordingBlocker();
+        if (blocked) {
+          clearPeekingIdleRetreatTimer();
+          updateDheebanCaption(null, blocked);
+          return;
+        }
+        startMediaRecorderWithAutoVad();
+      });
+      micDiscard?.addEventListener('click', e => {
+        e.stopPropagation();
+        if (micCapture) micUseText(micCapture, 'أُوقف الاستماع دون تمرير أمر.');
+      });
 
       function openDheebanConnectModal() {
         const mdl = document.getElementById('dheeban-connect-modal');
         if (!mdl) return;
+        zimamRouteUi();
         const kIn = document.getElementById('dheeban-key-vault-in');
         const rIn = document.getElementById('dheeban-relay-url-in');
         const qkIn = document.getElementById('modal-qoyod-api-key-in');
@@ -51600,8 +51489,13 @@ const ZIMAM_VOICE_OS = {
         const rVal = String(document.getElementById('dheeban-relay-url-in')?.value || '').trim();
         const qkVal = String(document.getElementById('modal-qoyod-api-key-in')?.value || '').trim();
         const msgEl = document.getElementById('dheeban-conn-test-msg');
+        if(!kVal&&document.getElementById('dheeban-key-vault-in').value.trim()){
+          msgEl.classList.remove('hidden');msgEl.textContent='هذا الحقل لمفتاح Gemini فقط. لا تحفظ مفتاح OpenAI على الجهاز.';return;
+        }
+        cancelActiveMic();
+        let persisted=true;
         try {
-          await saveGeminiKeyToAesVault(kVal);
+          persisted=(await saveGeminiKeyToAesVault(kVal))!==false;
           const kMain = document.getElementById('ai-local-key');
           if (kMain) kMain.value = kVal;
           if (rVal) {
@@ -51616,7 +51510,7 @@ const ZIMAM_VOICE_OS = {
             db.qoyodConfig.apiKey = qkVal;
             saveDB();
           }
-        } catch (_) {}
+        } catch (_) {persisted=false}
         dheebanDiscoveredCatalog = null;
         dheebanWorkingChatModel = '';
         dheebanWorkingTtsModel = '';
@@ -51624,11 +51518,8 @@ const ZIMAM_VOICE_OS = {
         updateAiAndVaultBadges();
         if (msgEl) {
           msgEl.classList.remove('hidden');
-          msgEl.textContent = isDheebanGeminiConnected()
-            ? '✅ تم حفظ وتفعيل الربط السحابي السريع بنجاح.'
-            : '✅ تم حفظ الإعدادات؛ الصق المفتاح أو رابط الجسر لتفعيل الربط السحابي.';
+          msgEl.textContent = persisted ? 'حُفظت إعدادات الربط. اختبر الصوت بأمر قصير للتحقق من الخدمة.' : 'تعذّر حفظ الإعدادات بأمان. تحقق منها بعد إعادة الفتح.';
         }
-        if (isDheebanGeminiConnected()) setTimeout(() => closeDheebanConnectModal(), 700);
       });
 
       // Mic Button + Choice 2 (الكتابة) Wiring
@@ -51642,7 +51533,7 @@ const ZIMAM_VOICE_OS = {
         if (wrap) {
           wrap.addEventListener('click', handleCenterHelmMicTap);
           wrap.addEventListener('keydown', (e) => {
-            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleCenterHelmMicTap(e); }
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (!e.repeat) handleCenterHelmMicTap(e); }
           });
           wrap.addEventListener('pointerdown', (e) => {
             if (e.button && e.button !== 0) return;
@@ -52661,6 +52552,7 @@ const ZIMAM_VOICE_OS = {
       function z21Release(){
         if(!z21Session)return;
         z21Session.cancelWait?.();
+        z21Session.stopSpeaking?.();
         z21Session=null;
         try{window.speechSynthesis?.cancel()}catch(_){}
         updateDheebanCaption('','');dheebanLastWhatsAppText='';
@@ -52678,29 +52570,98 @@ const ZIMAM_VOICE_OS = {
           return JSON.stringify(fresh)===JSON.stringify(scope.item);
         }catch(_){return false}
       }
+      // SpeechSynthesis.speak() has no promise. Track actual start, end, and stalls per
+      // utterance. A late callback must never advance a cancelled or superseded queue.
+      function queueArabicSpeech(owner, synth, text, voice, current, done, started) {
+        const parts = [];
+        for (const word of text.split(/\s+/)) {
+          const prev = parts.at(-1);
+          if (!prev || prev.length + word.length > 165 || (prev.length > 135 && /[.!؟،]$/.test(prev))) parts.push(word);
+          else parts[parts.length - 1] += ' ' + word;
+        }
+        let pending = null, timer;
+        const disarm = () => { if (timer != null) clearTimeout(timer); timer = null; };
+        const stop = () => {
+          disarm(); pending = null;
+          if (owner.stopSpeaking === stop) owner.stopSpeaking = null;
+        };
+        owner.stopSpeaking = stop;
+        function playNext() {
+          if (owner.stopSpeaking !== stop || !current()) { stop(); return false; }
+          if (!parts.length) { stop(); done(); return true; }
+          try {
+            if (synth.paused) synth.resume?.();
+            const u = pending = new window.SpeechSynthesisUtterance(parts.shift());
+            if (voice) u.voice = voice;
+            u.lang = voice?.lang?.replace('_','-') || 'ar-SA';
+            u.rate = 1.04;
+            u.volume = Math.max(0, Math.min(1, awnVoiceVolumePct / 100));
+            const complete = error => {
+              if (pending !== u) return;
+              pending = null;
+              disarm();
+              if (!current()) return stop();
+              if (!error) return playNext();
+              stop();
+              if (error === 'start-timeout' || error === 'end-timeout') {
+                try { synth.cancel(); } catch (_) {}
+              }
+              done(error);
+            };
+            const watch = (ms, reason) => {
+              disarm();
+              if (typeof setTimeout === 'function') timer = setTimeout(() => complete(reason), ms);
+            };
+            u.onstart = () => {
+              if (pending !== u || !current()) return;
+              watch(45000, 'end-timeout');
+              started?.();
+            };
+            u.onerror = e => complete(e?.error || 'synthesis-failed');
+            u.onend = () => complete();
+            // Some mobile engines omit onstart while speech is active.
+            if (typeof setTimeout === 'function') timer = setTimeout(() => {
+              if (pending !== u) return;
+              if (synth.speaking) watch(45000, 'end-timeout');
+              else complete('start-timeout');
+            }, 5000);
+            synth.speak(u);
+            return true;
+          } catch (_) { stop(); done('synthesis-failed'); return false; }
+        }
+        return playNext();
+      }
+
       // Sensitive values are read only with a local Arabic voice, including late-loaded voices.
       function z21Read(scope,item,auto=false){
         if(z21Session!==scope||!z21Allowed(scope)||!item)return;
-        scope.cancelWait?.();
+        if (document.hidden || dheebanIsListening) return;
+        bargeInStopDheebanAudio();
         if(getVoiceEngine()==='text_only'){
           if(!auto)toast('الصوت مكتوم. فعّل الصوت لقراءة النتيجة.');
           return;
         }
         const synth=window.speechSynthesis,turn=activeTurnId;
-        const unavailable=()=>toast('تعذّرت القراءة بصوت عربي محلي. النتيجة مكتوبة أمامك.');
+        const unavailable=()=>{
+          if(z21Session!==scope||turn!==activeTurnId||document.hidden||!z21Allowed(scope))return;
+          const info=document.getElementById('z21-speaker-msg');
+          const message='تعذّرت القراءة بصوت عربي محلي. ثبّت العربية في إعدادات تحويل النص إلى كلام، ثم اضغط «اقرأ النتيجة».';
+          if(info)showSpeechNotice(info,message);
+          else toast(message);
+        };
         if(!synth?.getVoices||!window.SpeechSynthesisUtterance)return unavailable();
         const play=wait=>{
           if(z21Session!==scope||turn!==activeTurnId||document.hidden||getVoiceEngine()==='text_only'||
              (typeof dheebanIsListening!=='undefined'&&dheebanIsListening))return;
           if(!z21Fresh(scope)){z21Reset();toast('تغيّر السجل. أعد المراجعة.');return}
           try{
-            const local=synth.getVoices().filter(v=>v.localService&&/^ar(?:$|[-_])/i.test(v.lang));
+            const local=synth.getVoices().filter(v=>v.localService===true&&/^ar(?:$|[-_])/i.test(v.lang));
             const voice=local.find(v=>/^ar[-_]sa(?:$|[-_])/i.test(v.lang))||local[0];
             if(!voice){
               if(!wait||!synth.addEventListener)return unavailable();
               const retry=event=>{
                 if(event){
-                  try{if(!synth.getVoices().some(v=>v.localService&&/^ar(?:$|[-_])/i.test(v.lang)))return}catch(_){}
+                  try{if(!synth.getVoices().some(v=>v.localService===true&&/^ar(?:$|[-_])/i.test(v.lang)))return}catch(_){}
                 }
                 scope.cancelWait?.();
                 play(false);
@@ -52714,14 +52675,11 @@ const ZIMAM_VOICE_OS = {
               synth.addEventListener('voiceschanged',retry);
               return;
             }
-            synth.cancel();
             const hint=item.trial?item.tip:item.draft&&!scope.sample?'قل انقلها للنموذج، أو ألغ السلفة.':!item.items.length?item.tip:'';
             const msg=[scope.sample?'مثال فقط':'مراجعة محلية',item.title,...item.items.map(x=>x.join(' ')),hint].filter(Boolean).join('. ').replace(/ر\.س/g,'ريال');
-            const u=new window.SpeechSynthesisUtterance(msg);u.lang=voice.lang;u.voice=voice;
-            u.onerror=e=>{
-              if(z21Session===scope&&turn===activeTurnId&&!['canceled','interrupted'].includes(e.error))unavailable();
-            };
-            u.volume=Math.max(0,Math.min(1,awnVoiceVolumePct/100));synth.speak(u);
+            const current=()=>z21Session===scope&&turn===activeTurnId&&!document.hidden&&!dheebanIsListening&&
+              getVoiceEngine()!=='text_only'&&voice.localService===true&&z21Fresh(scope);
+            queueArabicSpeech(scope,synth,msg,voice,current,error=>{if(error)unavailable()});
           }catch(_){unavailable()}
         };
         play(true);
@@ -52912,6 +52870,7 @@ const ZIMAM_VOICE_OS = {
         const decision=z21Decision(raw,source,kind);
         if(example&&decision.action==='leave'&&!hasAudio){
           z21TrialActive=false;
+          if (typeof zFleetOps !== 'undefined' && zFleetOps) zFleetOps.check();
           z21Reset();
           return done('انتهت التجربة. لم تتغير سجلاتك.');
         }
@@ -52955,6 +52914,7 @@ const ZIMAM_VOICE_OS = {
         scope.sample=example?(begin?z21DeskSample(scope.day):prior.sample):null;
         if(example){
           z21TrialActive=true;
+          if (typeof zFleetOps !== 'undefined' && zFleetOps) zFleetOps.check();
           scope.undo=begin?null:prior.undo;
           if(typeof lastVoiceEditUndoSnapshot!=='undefined')lastVoiceEditUndoSnapshot=null;
         }
@@ -52975,7 +52935,8 @@ const ZIMAM_VOICE_OS = {
         const rows=(item?.items||[]).map(([k,v])=>'<div class="flex flex-wrap items-center justify-between gap-2"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join('');
         const body='<div id="z21local" aria-live="polite"><p class="font-extrabold">'+esc(item?.title||notice)+'</p>'+rows+
           (tip?'<p class="text-xs font-bold text-[var(--muted-foreground)]">'+esc(tip)+'</p>':'')+
-          '<div class="flex flex-wrap gap-2" id="z21links"></div></div>';
+          '<div class="flex flex-wrap gap-2" id="z21links"></div>'+
+          '<p id="z21-speaker-msg" role="status" class="hidden text-xs font-bold"></p></div>';
         renderDheebanStageCard(title,body,title);
         const links=document.getElementById('z21links');
         Object.assign(scope,{links,item,request,sampleStamp:example?JSON.stringify(scope.sample):null});
@@ -53014,6 +52975,858 @@ const ZIMAM_VOICE_OS = {
       window.addEventListener('pagehide',z21Suspend);
       document.addEventListener('visibilitychange',()=>{if(document.hidden)z21Suspend()});
       // ZIMAM LOCAL DESK v21.1 END
+      // ZIMAM-FLEET-ANALYTICS-BEGIN
+      // One observation per truck. No persistence, accounting actions, network or ambient tenant.
+      const zimamFleetAnalytics = (() => {
+        const list = xs => Array.isArray(xs) ? xs : [];
+        const str = x => typeof x === 'string' || Number.isFinite(x) ? String(x).trim() : '';
+        const digits = x => str(x).replace(/[٠-٩۰-۹]/g, c => String(c.charCodeAt(0) & 15));
+        const round = (x, n=2) => Number.isFinite(x) ? Number(x.toFixed(n)) : null;
+        const plate = x => {
+          const name = digits(x).normalize('NFC').replace(/ +/g,' ');
+          return /^[\p{L}\p{N}][\p{L}\p{N} -]{0,39}$/u.test(name) ? name : '';
+        };
+        function plateKey(x) {
+          // Never match just the digits or reorder letters. Keep leading zeroes.
+          const key = plate(x).toUpperCase().replace(/[ -]/g,'').replace(/[أإآٱ]/g,'ا');
+          return /^(?:عام|غيرمحدد|غيرمعروف|UNKNOWN|ALL|NULL|UNDEFINED)$/.test(key) ? '' : key;
+        }
+        function number(x, max, min=0) {
+          if (typeof x !== 'number') {
+            const s=digits(x).replace(/٫/g,'.').replace(/٬/g,',');
+            if (!/^-?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(s)) return null;
+            x=Number(s.replace(/,/g,''));
+          }
+          return Number.isFinite(x) && x >= min && x <= max ? x : null;
+        }
+
+        // KSA is UTC+03:00 year-round. Never parse a device-local timestamp or default to today.
+        const day = ms => {
+          if (!Number.isFinite(ms)) return '';
+          const date=new Date(ms+10800000);
+          return Number.isFinite(+date) ? date.toISOString().slice(0,10) : '';
+        };
+        function dateOnly(s) {
+          const a=s.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})$/);
+          const b=s.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})$/);
+          if (!a && !b) return '';
+          const [y,m,d]=(a ? a.slice(1) : b.slice(1).reverse()).map(Number);
+          const dt=new Date(Date.UTC(y,m-1,d));
+          return dt.getUTCFullYear()===y && dt.getUTCMonth()===m-1 && dt.getUTCDate()===d ?
+            dt.toISOString().slice(0,10) : '';
+        }
+        function instant(s) {
+          if (!/^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/i.test(s)
+              || !dateOnly(s.slice(0,10))) return null;
+          const ms=Date.parse(s);
+          return Number.isFinite(ms) ? ms : null;
+        }
+        function ledgerTime(value) {
+          const s=digits(value), ms=instant(s);
+          return {day:ms===null ? dateOnly(s) : day(ms),ms};
+        }
+        function ledgerIndex(db) {
+          const tenantId=str(db.tenantId ?? db.tenant_id ?? db.id), companyId=str(db.companyId ?? db.company_id ?? db.id);
+          const matches=(id,key)=>id===undefined || (!!key && str(id)===key);
+          const here=x=>x && typeof x==='object' && !Array.isArray(x) &&
+            matches(x.tenantId,tenantId) && matches(x.tenant_id,tenantId) &&
+            matches(x.companyId,companyId) && matches(x.company_id,companyId);
+          const tableKey=table=>table==='dieselLogs'?'dieselPayments':table;
+          const deleted=new Set(list(db.deletedTombstones).filter(t=>here(t) && str(t.recordId))
+            .map(t=>tableKey(str(t.table))+':'+str(t.recordId)));
+          const active=(table,x)=>{
+            const id=str(x.id ?? x.recordId);
+            if (id && (deleted.has(tableKey(table)+':'+id) || deleted.has(':'+id))) return false;
+            if (x.isDraft || x.isProforma || x.isDeleted || x.deletedAt || x.deleted_at || x.is_deleted || x._deleted || x.deleted ||
+                x.cancelledAt || x.canceledAt || x.cancelled || x.canceled || x.isCancelled || x.isCanceled ||
+                x.voided || x.voidedAt || x.isVoid || x.isVoided || x.isReversed || x.reversed || x.reversedAt || x.reversalOf) return false;
+            return ![x.status,x.state,x.auditStatus,x.lifecycleStage].some(v=>
+              /cancel|void|revers|delet|draft|rejected|ملغ|محذوف|معكوس|عكسي|مسودة|مرفوض/i.test(str(v)));
+          };
+          const aliases=new Map();
+          for (const t of list(db.trucks)) {
+            if (!here(t) || !active('trucks',t)) continue;
+            const keys=[...new Set([t.plateNo,t.plate,t.code,t.fleetNo].map(plateKey).filter(Boolean))];
+            for (const k of keys) aliases.set(k, aliases.has(k) ? null : keys[0]);
+          }
+          function resolve(k) {
+            if (aliases.get(k)===null || aliases.get(aliases.get(k))===null) return null;
+            return aliases.get(k) || k;
+          }
+          return {here,active,resolve,aliases};
+        }
+
+        const limits={speedKph:300,distanceKm:5000,odometerKm:1e7,idleHrs:24,compressorHrs:24,engineHrs:24,
+          tankCapacityLiters:1e4,fuelLiters:1e4,consumedLiters:1e4,stationaryDropLiters:1e4,lat:90,lng:180};
+        function metrics(raw) {
+          const m={};
+          for (const [k,max] of Object.entries(limits)) m[k]=number(raw[k],max,k==='lat'||k==='lng'?-max:0);
+          for (const k of ['engineOn','isLoaded']) m[k]=typeof raw[k]==='boolean'?raw[k]:null;
+          m.invalid=Object.keys(m).some(k=>raw[k]!=null && m[k]===null);
+          if ((m.lat===null)!==(m.lng===null)) {m.lat=m.lng=null;m.invalid=true;}
+          if (m.tankCapacityLiters===0) {m.tankCapacityLiters=null;m.invalid=true;}
+          if (m.tankCapacityLiters!==null && m.fuelLiters>m.tankCapacityLiters) {m.fuelLiters=null;m.invalid=true;}
+          if (m.engineHrs!==null) for (const k of ['idleHrs','compressorHrs']) {
+            if (m[k]>m.engineHrs) {m[k]=null;m.invalid=true;}
+          }
+          return m;
+        }
+        function groupReadings(vehicles,idx,now) {
+          const latest=new Map();
+          let rejected=0, duplicates=0;
+          for (const raw of list(vehicles)) {
+            const k=plateKey(raw?.plate), ms=instant(digits(raw?.observedAt));
+            if (!idx.here(raw) || !k || ms===null || ms>now+300000) {rejected++;continue;}
+            const id=idx.resolve(k) || k, prev=latest.get(id);
+            if (prev) duplicates++;
+            if (prev && prev.ms>ms) continue;
+            const point=metrics(raw), name=plate(raw.plate);
+            if (prev && prev.ms===ms) {
+              if (name<prev.plate) prev.plate=name;
+              if (JSON.stringify(prev.point)!==JSON.stringify(point)) prev.conflict=true;
+              continue;
+            }
+            latest.set(id,{plate:name,ms,day:day(ms),point,conflict:false,bills:new Set(),trips:new Set()});
+          }
+          return {latest,rejected,duplicates};
+        }
+
+        // dieselLogs can mirror dieselPayments. Collapse stable identifiers across both tables.
+        // Never infer liters from cash, trip allowances, tank level, or the company's current price.
+        function joinLedger(latest,idx,db) {
+          const lookup=(record, when)=>{
+            const k=plateKey(record.plateNo || record.plate || record.truckCode || record.truck);
+            const row=latest.get(idx.resolve(k));
+            if (!row || row.conflict || when.day!==row.day || when.ms>row.ms) return null;
+            return row;
+          };
+          const seen=new Map(), suppressed=new Set(), signatures=new Map();
+          for (const j of list(db.journalEntries)) {
+            if (idx.here(j) && str(j.entryNo) && !idx.active('journalEntries',j))
+              suppressed.add('entry:'+digits(j.entryNo));
+          }
+          for (const table of ['dieselPayments','dieselLogs']) {
+            for (const v of list(db[table])) {
+              if (!idx.here(v)) continue;
+              const ids=[['id',str(v.id)],['entry',digits(v.entryNo)],['ref',str(v.referenceNo || v.refNo)]]
+                .filter(([,s])=>s).map(([name,s])=>name+':'+s);
+              if (!idx.active(table,v)) {
+                for (const id of ids) suppressed.add(id);
+                continue;
+              }
+              const date=ledgerTime(v.date);
+              const event=v.fueledAt ?? v.paidAt ?? v.timestamp;
+              const when=event==null ? date : ledgerTime(event);
+              if (event!=null && (when.ms===null || (date.day && date.day!==when.day) ||
+                  (date.ms!==null && date.ms!==when.ms))) continue;
+              const row=lookup(v,when);
+              if (!row) continue;
+              const qty=number(v.liters,1e5), estimated=Boolean(v.estimatedLiters);
+              const sig=JSON.stringify([when.ms,qty,estimated]);
+              const fingerprint=JSON.stringify([row.day,plateKey(row.plate),sig]);
+              // Unidentified mirrors cannot safely be counted as two separate receipts.
+              if (signatures.has(fingerprint) && (!ids.length || signatures.get(fingerprint))) row.billingConflict=true;
+              signatures.set(fingerprint,!ids.length);
+              const prior=ids.map(i=>seen.get(i)).filter(Boolean);
+              const bill=prior[0] || {row,qty,estimated,sig,ids:new Set(),timed:when.ms!==null};
+              for (const x of prior) {
+                if (x!==bill || x.row!==row || x.sig!==sig) {
+                  x.row.billingConflict=row.billingConflict=true;
+                }
+              }
+              for (const id of ids) {bill.ids.add(id);seen.set(id,bill);}
+              row.bills.add(bill);
+            }
+          }
+          for (const row of latest.values()) {
+            for (const bill of row.bills) if ([...bill.ids].some(id=>suppressed.has(id))) row.bills.delete(bill);
+          }
+          for (const t of list(db.trips)) {
+            if (!idx.here(t) || !idx.active('trips',t) || t.delivered!==true || t.auditStatus!=='approved') continue;
+            const doc=digits(t.sourceDocNo ?? t.docNo);
+            if (!doc || /^WB-\d{1,6}-\d+$/i.test(doc)) continue;
+            const from=ledgerTime(t.loadingDate || t.date), end=ledgerTime(t.unloadingDate);
+            if (!from.day || !end.day || from.day>end.day || (from.ms!==null && end.ms!==null && from.ms>end.ms)) continue;
+            lookup(t,end)?.trips.add(JSON.stringify([str(t.source),doc]));
+          }
+        }
+        function summarize(g,idx,now,price) {
+          const age=now-g.ms, stale=age>900000;
+          const key=plateKey(g.plate), ambiguous=idx.resolve(key)===null;
+          const m=g.conflict?metrics({}):g.point, alerts=[];
+          let status='unknown';
+          if (g.conflict) {status='conflict';alerts.push('قراءات متعارضة في الوقت نفسه؛ لم تُجمع.');}
+          else if (stale) {status='stale';alerts.push('آخر قراءة تجاوزت ١٥ دقيقة.');}
+          else if (m.speedKph>0 && m.engineOn===false) alerts.push('السرعة وحالة المحرك غير متسقتين.');
+          else if (m.speedKph>0) status='moving';
+          else if (m.engineOn===false) status='parked';
+          else if (m.speedKph===0 && m.engineOn===true) status='idle';
+          if (ambiguous) alerts.push('اللوحة أو الرمز مكرر في الأسطول؛ عُلّقت مطابقة السجل.');
+          if (m.invalid) alerts.push('بعض القياسات غير صالحة واستُبعدت.');
+          const tankPct=m.fuelLiters!==null && m.tankCapacityLiters>0 ? round(100*m.fuelLiters/m.tankCapacityLiters,1) : null;
+          const litersPer100Km=m.consumedLiters!==null && m.distanceKm>=1 ? round(100*m.consumedLiters/m.distanceKm) : null;
+          const utilizationPct=m.engineHrs>0 && m.idleHrs!==null ? round(100*(1-m.idleHrs/m.engineHrs),1) : null;
+          const estimatedCostSar=m.consumedLiters!==null && price>0 ? round(m.consumedLiters*price) : null;
+          if (tankPct!==null && tankPct<=15) alerts.push('مستوى الخزان ١٥٪ أو أقل؛ راجع موعد التعبئة.');
+          if (m.stationaryDropLiters>=20) alerts.push('هبوط ٢٠ لترًا أو أكثر أثناء التوقف؛ تحقّق من الحسّاس وسجل التشغيل.');
+          if (m.idleHrs>=2 && (utilizationPct===null || utilizationPct<=75))
+            alerts.push('توقف والمحرك يعمل لساعتين أو أكثر؛ راجع عمل الضاغط والانتظار.');
+          if (m.odometerKm!==null && m.distanceKm>m.odometerKm) alerts.push('المسافة تتجاوز قراءة العداد؛ راجع الوحدة.');
+          const bills=[...g.bills];
+          const billedEstimated=bills.some(x=>x.estimated);
+          const billingConflict=!!g.billingConflict || ambiguous;
+          const incomplete=bills.some(x=>!(x.qty>0));
+          if (billingConflict && !ambiguous) alerts.push('سجلات تعبئة متعارضة أو مكررة؛ عُلّقت المطابقة.');
+          if (billedEstimated || incomplete) alerts.push('كمية تعبئة تقديرية أو ناقصة؛ لا تُحسب ضمن المقارنة.');
+          const billedLiters=bills.length && !billingConflict && !incomplete && !billedEstimated ?
+            round(bills.reduce((sum,x)=>sum+x.qty,0),3) : null;
+          // Purchases minus consumption is NOT a loss. No assumptions re opening/closing inventory.
+          const deltaLiters=billedLiters!==null && m.consumedLiters!==null ? round(billedLiters-m.consumedLiters,3) : null;
+          const comparisonScope=deltaLiters===null ? null : bills.every(x=>x.timed) ? 'throughObservation' : 'day';
+          return {...m,key,plate:g.plate,observedAt:new Date(g.ms).toISOString(),day:g.day,
+            ageMinutes:Math.max(0,Math.floor(age/60000)),status,stale,registered:!ambiguous && idx.aliases.has(key),
+            tankPct,litersPer100Km,utilizationPct,estimatedCostSar,billedLiters,billedEstimated,billingConflict,
+            deltaLiters,comparisonScope,tripCount:g.conflict||ambiguous?null:g.trips.size,alerts};
+        }
+        function analyze(vehicles,db,nowMs) {
+          const today=day(nowMs);
+          if (!today) throw new TypeError('يلزم وقت صالح للتحليل.');
+          const tenant=db || {}, idx=ledgerIndex(tenant);
+          const {latest,rejected,duplicates}=groupReadings(vehicles,idx,nowMs);
+          joinLedger(latest,idx,tenant);
+          const price=number(tenant.workSystem?.dieselPrice,1e4);
+          const rows=[...latest.values()].map(g=>summarize(g,idx,nowMs,price))
+            .sort((a,b)=>a.key<b.key?-1:a.key>b.key?1:0);
+          const totals={vehicles:rows.length,moving:0,idle:0,parked:0,unknown:0,stale:0,conflict:0,flagged:0};
+          for (const r of rows) { totals[r.status]++; if (r.alerts.length) totals.flagged++; }
+          const current=rows.filter(r=>r.day===today && r.status!=='conflict');
+          for (const [field,count] of [['distanceKm','distanceCount'],['consumedLiters','consumedCount'],
+              ['billedLiters','billedCount'],['idleHrs','idleCount']]) {
+            const measured=current.filter(r=>r[field]!==null);
+            totals[count]=measured.length;
+            totals[field]=measured.length?round(measured.reduce((sum,r)=>sum+r[field],0),3):null;
+          }
+          return {rows,totals,rejected,duplicates,conflicts:totals.conflict};
+        }
+        return Object.freeze({analyze,plateKey,day,instant});
+      })();
+      // ZIMAM-FLEET-ANALYTICS-END
+
+      // ZIMAM-FLEET-IMPORT-BEGIN
+      // Side-effect free. A rejected file never yields a partially accepted snapshot.
+      async function zimamReadFleetFile(file, expectedCompany) {
+        const fail = message => { throw Object.assign(new Error(message),{name:'FleetImportError'}); };
+        const limit = 2 * 1024 * 1024, maxRows = 5000, maxFields = 96;
+        const format = String(file?.name || '').split('.').pop().toLowerCase();
+        if (!['csv', 'tsv', 'json'].includes(format)) fail('اختر ملف CSV أو TSV أو JSON بترميز UTF-8.');
+        if (!Number.isSafeInteger(file?.size) || !file.size || file.size > limit)
+          fail('اختر ملفًا غير فارغ لا يتجاوز ٢ ميغابايت.');
+        let raw;
+        try {
+          const buffer = await file.arrayBuffer();
+          if (buffer.byteLength !== file.size) throw new Error();
+          raw = new TextDecoder('utf-8', {fatal:true}).decode(buffer);
+        } catch (_) { fail('تعذّرت قراءة الملف. صدّره بترميز UTF-8 ثم أعد المحاولة.'); }
+        if (!raw.trim() || raw.includes('\0')) fail('ملف التتبّع فارغ أو غير نصي.');
+
+        const digits = s => String(s).replace(/[٠-٩۰-۹]/g, d => String(d.charCodeAt(0) & 15));
+        const header = s => String(s).normalize('NFKC').toLowerCase()
+          .replace(/[أإآٱ]/g,'ا').replace(/ة/g,'ه').replace(/[\u0640\u064b-\u065f\s_\/().-]/g,'');
+        const fields = new Map();
+        function aliases(key, alternatives) {
+          for (const name of [key, ...alternatives.split('|')]) fields.set(header(name), key);
+        }
+        aliases('companyId', 'tenantId|معرف الشركة|رقم الشركة');
+        aliases('plate', 'plateNumber|plateNo|vehiclePlate|licensePlate|اللوحة|لوحة|رقم اللوحة|لوحة المركبة|لوحة السيارة|لوحة الشاحنة');
+        aliases('observedAt', 'timestamp|gpsTime|datetime|lastUpdate|وقت القراءة|وقت الرصد|تاريخ ووقت القراءة|تاريخ ووقت الرصد|آخر تحديث|وقت التحديث');
+        aliases('date', 'التاريخ|تاريخ القراءة');
+        aliases('time', 'الوقت|الساعة');
+        aliases('lat', 'latitude|خط العرض|دائرة العرض');
+        aliases('lng', 'lon|longitude|خط الطول');
+        aliases('speedKph', 'speedKmh|speed|السرعة|السرعة كم س|السرعة كم ساعة');
+        aliases('distanceKm', 'distance|dailyDistanceKm|المسافة|المسافة كم|مسافة اليوم كم|المسافة اليومية كم');
+        aliases('odometerKm', 'odometer|العداد|العداد كم|قراءة العداد كم');
+        aliases('engineHrs', 'engineHours|ساعات التشغيل|ساعات تشغيل المحرك');
+        aliases('idleHrs', 'idleHours|engineIdleHrs|ساعات الخمول|التوقف بالمحرك ساعة');
+        aliases('compressorHrs', 'compressorHours|ساعات الضاغط|ساعات الكمبروسر');
+        aliases('fuelLiters', 'tankLiters|fuelLevelLiters|fuelLevelL|الوقود المتبقي لتر|مستوى الوقود لتر|رصيد الخزان لتر');
+        aliases('tankCapacityLiters', 'tankCapacityL|سعة الخزان لتر');
+        aliases('consumedLiters', 'fuelConsumedL|fuelConsumedLiters|الاستهلاك لتر|استهلاك الوقود لتر|الديزل المستهلك لتر');
+        aliases('stationaryDropLiters', 'stationaryDropL|هبوط أثناء التوقف لتر|هبوط الخزان أثناء التوقف لتر');
+        aliases('engineOn', 'حالة المحرك|المحرك يعمل');
+        aliases('isLoaded', 'محملة|حالة الحمولة');
+        const limits = {lat:[-90,90], lng:[-180,180], speedKph:[0,300], distanceKm:[0,5000], odometerKm:[0,1e7],
+          engineHrs:[0,24], idleHrs:[0,24], compressorHrs:[0,24], fuelLiters:[0,10000], tankCapacityLiters:[0,10000],
+          consumedLiters:[0,10000], stationaryDropLiters:[0,10000]};
+        const isRecord = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+        const rows = [], plates = new Set(), now = Date.now();
+        const bad = error => fail('سجل التتبّع رقم ' + (rows.length + 1) + ' — ' + error);
+        function scope(id) {
+          if (expectedCompany == null || !String(expectedCompany).trim() ||
+              !(typeof id === 'string' || Number.isSafeInteger(id)) || String(id).trim() !== String(expectedCompany))
+            fail('تعذّر مطابقة شركة الملف مع الشركة النشطة.');
+        }
+        function mapped(keys) {
+          if (keys.length > maxFields || keys.some(k => k.length > 160)) fail('عدد الأعمدة أو طول العناوين يتجاوز الحد المسموح.');
+          const names = keys.map(k => fields.get(header(k)));
+          const used = names.filter(Boolean);
+          if (new Set(used).size !== used.length) bad('تكرّر عمود يحمل المعنى نفسه.');
+          if (!used.includes('plate') || !used.some(k => ['date','observedAt','time'].includes(k)))
+            bad('يلزم رقم اللوحة وتاريخ القراءة مع الوقت.');
+          return names;
+        }
+        function timestamp(input) {
+          const match = digits(input).trim().match(/^(\d{4})([-\/])(\d\d)\2(\d\d)[T ]((?:[01]\d|2[0-3]):[0-5]\d)(:[0-5]\d(?:\.\d{1,9})?)?(Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))?$/);
+          if (!match) bad('استخدم تاريخًا ميلاديًا مع الوقت مثل 2026-01-31 14:05 بتوقيت الرياض أو حدّد فرق التوقيت.');
+          const [,year,,month,day,hm,seconds,zone] = match;
+          const ymd = [year,month,day].join('-');
+          const ms = Date.parse(ymd+'T'+hm+(seconds || ':00')+(zone || '+03:00'));
+          if (!Number.isFinite(ms) || new Date(ymd).toISOString().slice(0,10) !== ymd || ms > now + 300000)
+            bad('تاريخ القراءة غير صالح أو يقع في المستقبل.');
+          return new Date(ms).toISOString();
+        }
+        function accept(names, values) {
+          if (rows.length >= maxRows) fail('يتجاوز الملف ٥٠٠٠ قراءة. اختر فترة أقصر.');
+          if (values.length !== names.length) bad('عدد الخانات لا يطابق العناوين.');
+          const out = {}, times = {};
+          names.forEach((key, i) => {
+            if (!key) return;
+            const v = values[i];
+            if (key === 'companyId') return scope(v);
+            if (v == null || (typeof v === 'string' && !v.trim())) return;
+            if (!['number','string','boolean'].includes(typeof v) || String(v).length > 96)
+              bad('تحقق من نوع القيمة وطولها.');
+            if (key === 'plate') {
+              if (!(typeof v === 'string' || Number.isSafeInteger(v)) || /[\p{Cc}\p{Cf}]/u.test(String(v))) bad('رقم اللوحة غير صالح.');
+              out.plate = digits(v).normalize('NFC').trim().replace(/ +/g,' ');
+              return;
+            }
+            const s = digits(v).trim();
+            if (key === 'observedAt' || key === 'date' || key === 'time') { times[key] = s; return; }
+            if (key === 'engineOn' || key === 'isLoaded') {
+              if (/^(?:true|1|نعم)$/i.test(s) || (key === 'engineOn' ? /^(?:on|يعمل|شغال)$/i : /^(?:loaded|محملة|محمل)$/i).test(s)) out[key] = true;
+              else if (/^(?:false|0|لا)$/i.test(s) || (key === 'engineOn' ? /^(?:off|مطفأ|متوقف)$/i : /^(?:empty|فارغة|فارغ)$/i).test(s)) out[key] = false;
+              else bad('حالة المحرك أو الحمولة غير واضحة. استخدم ١ أو ٠.');
+              return;
+            }
+            const [min,max] = limits[key];
+            const n = typeof v === 'number' ? v : /^-?(?:\d{1,10}|\d{1,3}(?:[٬,]\d{3}){1,3})(?:[.٫]\d{1,16})?$/.test(s)
+              ? Number(s.replace(/[٬,]/g,'').replace('٫','.')) : NaN;
+            if (!Number.isFinite(n) || n < min || n > max) bad('راجع القيمة الرقمية ووحدة القياس في العمود رقم ' + (i+1) + '.');
+            out[key] = n;
+          });
+          const plate = out.plate || '';
+          const identity = plate.toUpperCase().replace(/[ -]/g,'').replace(/[أإآٱ]/g,'ا');
+          if (!/^[\p{L}\p{N}][\p{L}\p{N} -]{0,39}$/u.test(plate) || /^(?:عام|غيرمحدد|غيرمعروف|UNKNOWN|ALL|NULL|UNDEFINED|NA)$/.test(identity))
+            bad('أدخل رقم لوحة محددًا.');
+          if (plates.add(identity).size > 1000) fail('يتجاوز الملف ١٠٠٠ مركبة.');
+          if ((out.lat == null) !== (out.lng == null)) bad('يلزم خط العرض وخط الطول معًا.');
+          if (out.tankCapacityLiters === 0 || out.fuelLiters > out.tankCapacityLiters) bad('راجع سعة الخزان ورصيده.');
+          if (out.idleHrs > out.engineHrs || out.compressorHrs > out.engineHrs) bad('المدة تتجاوز ساعات تشغيل المحرك.');
+          const clocks = [times.observedAt, times.time].filter(Boolean);
+          if (clocks.length > 1) bad('يوجد أكثر من توقيت للقراءة.');
+          out.observedAt = timestamp([times.date, ...clocks].filter(Boolean).join(' '));
+          rows.push(out);
+        }
+
+        if (format === 'json') {
+          let data;
+          try { data = JSON.parse(raw); } catch (_) { fail('بنية ملف JSON غير صالحة.'); }
+          for (let level = 0; level < 3 && isRecord(data); level++) {
+            if (data.ok === false || data.success === false || data.error) fail('الملف يحتوي على رسالة خطأ من مصدر التتبّع.');
+            const keys = Object.keys(data);
+            for (const k of keys) if (fields.get(header(k)) === 'companyId') scope(data[k]);
+            const containers = ['vehicles','items','objects','data'].filter(k => Object.hasOwn(data,k));
+            if (containers.length > 1) fail('يوجد أكثر من جدول محتمل للمركبات.');
+            if (!containers.length) {
+              data = keys.some(k => fields.get(header(k)) === 'plate') ? [data] : Object.values(data);
+              break;
+            }
+            data = data[containers[0]];
+          }
+          if (!Array.isArray(data)) fail('يلزم جدول مركبات في ملف JSON.');
+          for (const row of data) {
+            if (!isRecord(row)) bad('صيغة السجل غير صالحة.');
+            accept(mapped(Object.keys(row)), Object.values(row));
+          }
+        } else {
+          // Detect a delimiter outside quotes, then stream one record at a time.
+          raw = raw.replace(/^[\r\n]+/, '');
+          const directive = raw.match(/^sep=([;,،\t])\r?\n/i);
+          if (directive) raw = raw.slice(directive[0].length);
+          const firstLine = raw.split(/[\r\n]/,1)[0].replace(/"(?:[^"]|"")*"/g,'');
+          const sep = directive?.[1] || (format === 'tsv' ? '\t' : firstLine.match(/[;,،\t]/)?.[0]);
+          if (!sep) fail('تحقق من فاصل الأعمدة ومن عناوين ملف التتبّع.');
+          let columns, cells = [], value = '', quoted = false, closed = false;
+          for (let i=0; i<=raw.length; i++) {
+            const c = raw[i] ?? '\n';
+            if (value.length > 4096 || cells.length >= maxFields) bad('حجم الخلية أو عدد الأعمدة أكبر من المسموح.');
+            if (quoted) {
+              if (c !== '"') value += c;
+              else if (raw[i+1] === '"') { value += '"'; i++; }
+              else { quoted = false; closed = true; }
+            } else if (c === sep || c === '\n' || c === '\r') {
+              cells.push(value); value=''; closed=false;
+              if (c === sep) continue;
+              if (c === '\r' && raw[i+1] === '\n') i++;
+              if (cells.some(x => x.trim())) {
+                if (!columns) columns = mapped(cells);
+                else accept(columns,cells);
+              }
+              cells=[];
+            } else if (closed) {
+              if (c !== ' ') bad('يوجد نص بعد إغلاق علامة الاقتباس.');
+            } else if (c === '"') {
+              if (value) bad('علامة اقتباس في غير موضعها.');
+              quoted=true;
+            } else value += c;
+          }
+          if (quoted) bad('علامة اقتباس غير مغلقة.');
+        }
+        if (!rows.length) fail('الملف لا يتضمن قراءات مركبات.');
+        return rows;
+      }
+      // ZIMAM-FLEET-IMPORT-END
+
+      // ZIMAM OPERATIONS | read-only. Nothing here appends to the tenant, trip or accounting stores.
+      var zFleetOps = (() => {
+        const $ = id => document.getElementById(id);
+        const panel = $('sts-telematics-hub-card'), meter = $('sts-conn-diag-box');
+        const auto = $('zo-auto'), find = $('zo-find'), filter = $('zo-filter');
+        const labels = { moving:'متحركة', idle:'انتظار والمحرك يعمل', parked:'متوقفة',
+          unknown:'حالة غير معروفة', stale:'قراءة قديمة', conflict:'قراءات متعارضة' };
+        const modes = { demo:'تجربة معزولة', live:'قراءة الخادم', file:'ملف محلي', empty:'لا توجد قراءة' };
+        const clock = new Intl.DateTimeFormat('ar-SA-u-ca-gregory', { timeZone:'Asia/Riyadh', month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+        const fmt = (n,u='') => Number.isFinite(n) ? n.toLocaleString('ar-SA',{maximumFractionDigits:1})+(u?' '+u:'') : '—';
+        const when = at => Number.isFinite(Date.parse(at))?clock.format(new Date(at)):'غير معروف';
+        const metric = (label,n,caption) => '<div class="zo-k">'+label+'<strong>'+n+'</strong><small>'+caption+'</small></div>';
+        const info = (k,v) => '<div><small>'+k+'</small><b>'+v+'</b></div>';
+        const engine = zimamFleetAnalytics;
+        let manualOwner=null, current=null, busy=null, serial=0, refreshTimer, chosen='', viewRows=[], shown=30, watched=false, failed=false;
+        function allowed() {
+          const a=authSession;
+          return !z21TrialActive && !z21ExternalChange && !!a && !!db?.id && db.id===saasStore.activeTenantId &&
+            saasStore.tenants[db.id]===db && !a.focusedAccountant && a.rolePreset!=='focused_accountant' &&
+            !['driver','driver_field','client'].includes(a.portalRole) &&
+            (a.role==='super_admin'||(a.role==='company_admin'&&a.tenantId===db.id)) &&
+            (a.allowedStations==null||Array.isArray(a.allowedStations)&&a.allowedStations.includes('fleet'));
+        }
+        function same(s) {
+          return !!s && allowed() && s.auth===authSession && s.tenant===db && s.tenantId===db.id &&
+            s.actor===authSession.userName && s.role===authSession.role && s.authTenant===authSession.tenantId;
+        }
+        function visible(){
+          return !document.hidden && document.body.dataset.activeView==='section' && panel.getClientRects().length>0 &&
+            !$('cfo-field').classList.contains('hidden') && !$('fld-sub-gps').classList.contains('hidden');
+        }
+        function message(s='',error=false){
+          failed=error;
+          $('zo-control').dataset.mode=error?'error':current?.mode||'empty';
+          $('zo-source').textContent=(modes[current?.mode]||modes.empty)+(current&&error?' · آخر قراءة محفوظة في الذاكرة':'');
+          meter.textContent=s||'افتح المنصة بجلسة المتصفح، أو حدّث من الخادم الخاص، أو جرّب بيانات وهمية.';
+          $('zo-clear').hidden=!current&&!busy&&!auto.checked;
+        }
+        function interrupt(){
+          serial++;const old=busy;busy=null;old?.ctrl?.abort();
+          clearTimeout(refreshTimer);$('btn-sts-sync-live').disabled=false;
+        }
+        function resetFilters(){find.value='';filter.value='all';chosen='';shown=30}
+        function erase(reason=''){
+          interrupt();current=null;viewRows=[];$('zo-list').onclick=$('zo-map').onclick=null;resetFilters();auto.checked=false;
+          $('zo-view').hidden=true;
+          for(const id of ['zo-list','zo-rollup','zo-detail','zo-map','zo-count'])$(id).replaceChildren();
+          message(reason);
+        }
+        function assess(){
+          if(!same(current?.scope))return null;
+          return engine.analyze(current.items,current.mode==='demo'?current.demoDb:db,Date.now());
+        }
+        function status(r) {
+          return '<span class="zo-state '+(r.stale||r.status==='conflict'||r.alerts.length?'zo-warn':'')+'">'+(labels[r.status]||labels.unknown)+'</span>';
+        }
+        function drawMap(values,selected){
+          // Equirectangular overview with local coordinates only. Never calls a map tile service.
+          let points=values.filter(r=>Number.isFinite(r.lat)&&Number.isFinite(r.lng)&&r.status!=='conflict');
+          if(!points.length)return '<small>لم يرد موقع صالح لهذه النتائج.</small>';
+          const ys=points.map(r=>r.lat),xs=points.map(r=>r.lng);
+          const y0=(Math.min(...ys)+Math.max(...ys))/2,x0=(Math.min(...xs)+Math.max(...xs))/2;
+          const cos=Math.max(.01,Math.cos(y0*Math.PI/180));
+          const scale=Math.min(342/Math.max(.01,(Math.max(...xs)-Math.min(...xs))*cos),127/Math.max(.01,Math.max(...ys)-Math.min(...ys)));
+          points=points.slice().sort((a,b)=>Number(a===selected)-Number(b===selected));
+          const circles=points.map((r,i)=>{
+            const x=(210+(r.lng-x0)*cos*scale).toFixed(2),y=(91-(r.lat-y0)*scale).toFixed(2);
+            const color=r.stale?'#9aafbb':r.status==='moving'?'#51e4b0':r.status==='idle'?'#f7b34f':'#bbdbff';
+            return '<g data-zo-point="'+i+'" transform="translate('+x+' '+y+')"><title>'+esc(r.plate)+'</title>'+
+              (r===selected?'<circle r="12" stroke="#ffdc91" stroke-width="2" fill="none"/>':'')+
+              '<circle r="6" fill="'+color+'" stroke="#123644"/></g>';
+          }).join('');
+          return '<svg viewBox="0 0 420 182" aria-label="مخطط لمواقع المركبات، الشمال إلى الأعلى" role="img"><defs><pattern id="zo-lines" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M0 30V0H30" fill="none" stroke="#2d535b"/></pattern></defs><rect width="420" height="182" fill="url(#zo-lines)"/><text x="24" y="25" fill="#d3efe9">↑</text>'+circles+'</svg>'+
+            '<small>مواقع نسبية لـ '+fmt(points.length)+' مركبات · الشمال أعلى الرسم. الحلقة الذهبية للمركبة المختارة. اضغط على نقطة لعرض قراءتها.</small>';
+        }
+        function paintList(){
+          const needle=engine.plateKey(find.value.trim()),f=filter.value;
+          const today=engine.day(Date.now());
+          const subset=viewRows.filter(r=>(!find.value.trim()||needle&&r.key.includes(needle))&&
+            (f==='all'||r.status===f||f==='flagged'&&r.alerts.length||
+              (!r.stale&&r.status!=='conflict'&&(f==='low'&&r.tankPct!=null&&r.tankPct<=15||f==='long'&&r.day===today&&r.idleHrs>=2))));
+          $('zo-count').textContent=fmt(subset.length)+' من '+fmt(viewRows.length);
+          if(f==='low')subset.sort((a,b)=>a.tankPct-b.tankPct);
+          if(f==='long')subset.sort((a,b)=>b.idleHrs-a.idleHrs);
+          const r=subset.find(x=>x.key===chosen)||subset[0];
+          if(r)shown=Math.max(shown,subset.indexOf(r)+1);
+          chosen=r?.key||'';
+          $('zo-list').innerHTML=subset.slice(0,shown).map((x,i)=>
+            '<button type="button" class="zo-car" data-zo-row="'+i+'" aria-pressed="'+(x===r)+'"><span class="zo-label"><bdi>'+esc(x.plate)+'</bdi>'+status(x)+'</span>'+
+            '<small>'+when(x.observedAt)+' · '+fmt(x.distanceKm,'كم')+(x.alerts.length?' · '+fmt(x.alerts.length)+' للتدقيق':'')+'</small></button>').join('')+
+            (subset.length>shown?'<button type="button" id="zo-more">عرض المزيد</button>':'');
+          if(!r){$('zo-map').onclick=$('zo-list').onclick=null;$('zo-detail').textContent='لا توجد مركبة بهذه المواصفات.';$('zo-map').replaceChildren();return}
+          const pct=Number.isFinite(r.tankPct)?Math.min(100,Math.max(0,r.tankPct)):null;
+          const coords=Number.isFinite(r.lat)&&Number.isFinite(r.lng)?'<bdi dir="ltr">'+r.lat.toFixed(5)+', '+r.lng.toFixed(5)+'</bdi>':'غير متوفر';
+          const alerts=r.alerts.map(m=>'<div>'+esc(m)+'</div>').join('');
+          $('zo-detail').innerHTML='<div class="zo-info-card"><div class="zo-label"><h3><bdi>'+esc(r.plate)+'</bdi></h3>'+status(r)+'</div>'+
+            '<small>آخر قراءة '+when(r.observedAt)+' بتوقيت الرياض · '+(r.registered?'مطابقة للسجل':'تحقق من مطابقة اللوحة')+'</small>'+
+            '<div class="zo-details">'+info('السرعة',fmt(r.speedKph,'كم/س'))+info('المسافة',fmt(r.distanceKm,'كم'))+info('الانتظار',fmt(r.idleHrs,'ساعة'))+
+            info('ديزل مستهلك',fmt(r.consumedLiters,'لتر'))+info('لكل ١٠٠ كم',fmt(r.litersPer100Km,'لتر'))+info('هبوط أثناء الوقوف',fmt(r.stationaryDropLiters,'لتر'))+
+            info('مستوى الخزان',fmt(r.fuelLiters,'لتر'))+info('سعة الخزان',fmt(r.tankCapacityLiters,'لتر'))+info('امتلاء',fmt(pct,'٪'))+
+            info('العداد',fmt(r.odometerKm,'كم'))+info('تسليم معتمد',fmt(r.tripCount))+info('تشغيل دون انتظار',fmt(r.utilizationPct,'٪'))+
+            info('تشغيل المحرك',fmt(r.engineHrs,'س'))+info('الضاغط',fmt(r.compressorHrs,'س'))+info('تكلفة تقديرية',fmt(r.estimatedCostSar,'ر.س'))+'</div>'+
+            (pct==null?'':'<div class="zo-fill"><span style="width:'+pct+'%"></span></div>')+
+            '<p class="zimam-keep-text">الموقع '+coords+'</p><p class="zimam-keep-text">تعبئة مسجّلة '+fmt(r.billedLiters,'لتر')+' · فرق التعبئة عن الاستهلاك '+fmt(r.deltaLiters,'لتر')+'</p>'+
+            '<small>'+(r.comparisonScope==='day'?'التعبئة لنفس يوم القراءة دون تحديد وقتها. ':'')+'لا يعني الفرق فقد وقود. راجع رصيد الخزان والرحلات وتوقيت الفواتير.</small>'+
+            (alerts?'<div class="zo-focus">'+alerts+'</div>':'')+'</div>';
+          $('zo-map').innerHTML=drawMap(subset,r);
+          const plotted=subset.filter(x=>Number.isFinite(x.lat)&&Number.isFinite(x.lng)&&x.status!=='conflict')
+            .sort((a,b)=>Number(a===r)-Number(b===r));
+          $('zo-map').onclick=e=>{
+            if(!same(current?.scope))return check();
+            const g=e.target.closest('[data-zo-point]');
+            if(!g)return;
+            const index=subset.indexOf(plotted[+g.dataset.zoPoint]);
+            if(index<0)return;
+            chosen=subset[index].key;shown=Math.max(shown,index+1);paintList();
+            $('zo-list').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest'});
+          };
+          $('zo-list').onclick=e=>{
+            if(!same(current?.scope))return check();
+            const b=e.target.closest('[data-zo-row]');
+            if(b&&subset[+b.dataset.zoRow]){chosen=subset[+b.dataset.zoRow].key;paintList();$('zo-list').querySelector('[aria-pressed=true]')?.focus({preventScroll:true})}
+            else if(e.target.closest('#zo-more')){shown+=30;paintList()}
+          };
+        }
+        function paint(model=assess()){
+          if(!model)return;
+          const t=model.totals;
+          viewRows=model.rows.slice().sort((a,b)=>Number(b.alerts.length>0)-Number(a.alerts.length>0)||b.alerts.length-a.alerts.length||a.plate.localeCompare(b.plate,'ar'));
+          $('zo-view').hidden=false;
+          const scope=(n)=>'اليوم · '+fmt(n)+' من '+fmt(t.vehicles);
+          const first=viewRows.find(r=>r.alerts.length);
+          $('zo-rollup').innerHTML='<div class="zo-metrics">'+
+            metric('المركبات',fmt(t.vehicles),fmt(t.moving)+' تتحرك · '+fmt(t.stale)+' قديمة')+
+            metric('الاستهلاك',fmt(t.consumedLiters,'لتر'),scope(t.consumedCount))+
+            metric('المسافة',fmt(t.distanceKm,'كم'),scope(t.distanceCount))+
+            metric('انتظار بالمحرك',fmt(t.idleHrs,'س'),scope(t.idleCount))+'</div>'+
+            (first?'<div class="zo-focus"><b>للمراجعة · '+fmt(t.flagged)+'</b> &nbsp; '+esc(first.plate)+' — '+esc(first.alerts[0])+'</div>':'')+
+            '<div class="zo-tip">إجماليات اليوم بتوقيت الرياض، حسب آخر قراءة متاحة لكل مركبة. الشرطة تعني غياب القياس.'+
+            (model.duplicates?' قراءات متكررة أو سابقة '+fmt(model.duplicates)+'.':'')+
+            (model.conflicts?' تعارضات '+fmt(model.conflicts)+'.':'')+'</div>';
+          paintList();
+        }
+        function start(){
+          interrupt();
+          busy={id:serial,scope:voiceEditScope(),ctrl:new AbortController()};
+          $('btn-sts-sync-live').disabled=true;
+          return busy;
+        }
+        function valid(op){return op===busy&&op.id===serial&&same(op.scope)&&visible()}
+        function schedule(){
+          clearTimeout(refreshTimer);
+          if(current&&visible()&&same(current.scope)&&!busy)refreshTimer=setTimeout(()=>{
+            if(!same(current?.scope)||!visible())return check();
+            if(auto.checked)sync();else{paint();schedule()}
+          },60000);
+        }
+        function accept(op,items,mode,at,demoDb){
+          if(!valid(op))return;
+          const a=engine.analyze(items,demoDb||db,Date.now());
+          if(!a.rows.length||a.rejected||a.rows.length>1000)throw Error('bad_feed');
+          if(mode==='live'){
+            if(a.conflicts||a.duplicates)throw Error('bad_feed');
+            if(current?.mode==='live'){
+              if(engine.analyze([...current.items,...items],db,Date.now()).conflicts)throw Error('bad_feed');
+              const prev=new Map(viewRows.map(r=>[r.key,Date.parse(r.observedAt)]));
+              if(Date.parse(at)<Date.parse(current.at)||a.rows.some(r=>Date.parse(r.observedAt)<prev.get(r.key)))throw Error('older');
+            }
+          }
+          if(mode!=='live'||current?.mode!==mode)resetFilters();
+          current={scope:op.scope,items,mode,at,demoDb};
+          paint(a);
+          message((mode==='live'?'استلام الخادم ':mode==='demo'?'أمثلة وهمية دون اتصال · ':'قراءة محلية دون حفظ · ')+when(at)+(auto.checked?' · التحديث التلقائي يعمل.':''));
+        }
+        function finish(op){if(op===busy){busy=null;$('btn-sts-sync-live').disabled=false;schedule()}}
+        function demo(){
+          if(!allowed()||!visible())return;
+          erase();
+          const op=start(),now=Date.now(),day=engine.day(now);
+          const vehicles=[
+            {plate:'1234',observedAt:new Date(now).toISOString(),lat:26.356,lng:43.963,speedKph:71,engineOn:true,distanceKm:282,odometerKm:115750,engineHrs:5,idleHrs:.4,consumedLiters:112,fuelLiters:215,tankCapacityLiters:400,stationaryDropLiters:0},
+            {plate:'5678',observedAt:new Date(now).toISOString(),lat:25.881,lng:43.504,speedKph:0,engineOn:true,distanceKm:154,engineHrs:5.3,idleHrs:2.1,consumedLiters:85,fuelLiters:43,tankCapacityLiters:400,stationaryDropLiters:26},
+            {plate:'3021',observedAt:new Date(now-7200000).toISOString(),lat:24.69,lng:46.64,speedKph:0,engineOn:false,distanceKm:92}
+          ];
+          const sample={trucks:vehicles.map(x=>({plateNo:x.plate})),dieselPayments:[{date:day,plate:'1234',liters:140},{date:day,plate:'5678',liters:93}],trips:[]};
+          try{accept(op,vehicles,'demo',new Date(now).toISOString(),sample)}finally{finish(op)}
+        }
+        const errors={forbidden:'تحقّق من جلسة الخادم وصلاحية الشركة.',upstream_auth:'رفض مزوّد التتبّع التفويض. راجع إعدادات الخادم.',
+          bad_feed:'تعذرت مطابقة بيانات التتبّع. تحقق من اللوحات والوقت والوحدات.',timeout:'انتهت مهلة الاتصال بخادم التتبّع.',
+          rate_limited:'بلغ الاتصال حدّ الطلبات. حاول بعد قليل.',upstream:'تعذّر الوصول إلى مزوّد التتبّع.',
+          older:'وصلت قراءة أقدم من المعروضة. لم نستبدل البيانات.',missing:'يلزم خادم ربط خاص على نفس النطاق. جرّب ملفًا أو افتح منصة التتبّع.'};
+        async function sync(){
+          if(!allowed()||!visible()||busy)return;
+          if(current?.mode!=='live'){const keep=auto.checked;erase();auto.checked=keep}
+          const op=start();message('جارٍ التحديث من خادم الشركة…');
+          const timer=setTimeout(()=>op.ctrl.abort(),12500);
+          try{
+            if(!window.isSecureContext||!/^https?:$/.test(location.protocol)||/(^|\.)github\.io$/i.test(location.hostname))throw Error('missing');
+            const r=await fetch('/api/telematics/snapshot',{method:'GET',credentials:'same-origin',mode:'same-origin',redirect:'error',cache:'no-store',referrerPolicy:'no-referrer',headers:{'X-Zimam-Company':String(op.scope.tenantId),'Accept':'application/json'},signal:op.ctrl.signal});
+            if(!valid(op))return;
+            if(r.status===429)throw Error('rate_limited');
+            if([401,403].includes(r.status))throw Error('forbidden');
+            if(!/application\/json/i.test(r.headers.get('content-type')||''))throw Error('missing');
+            if(Number(r.headers.get('Content-Length')||0)>1500000)throw Error('bad_feed');
+            const body=await r.json();
+            if(!valid(op))return;
+            if(!r.ok||body?.ok!==true)throw Error(Object.hasOwn(errors,body?.code)?body.code:'upstream');
+            if(body.companyId!==String(op.scope.tenantId))throw Error('forbidden');
+            if(!Array.isArray(body.vehicles)||body.vehicles.length>1000||
+               typeof body.fetchedAt!=='string'||!Number.isFinite(engine.instant(body.fetchedAt))||Math.abs(Date.parse(body.fetchedAt)-Date.now())>300000||
+               body.vehicles.some(v=>!v||typeof v!=='object'||['companyId','company_id','tenantId','tenant_id'].some(k=>k in v&&v[k]!==body.companyId)))throw Error('bad_feed');
+            if(!body.vehicles.length)return erase('استجاب الخادم دون مركبات. تحقّق من نطاق التفويض.');
+            accept(op,body.vehicles,'live',body.fetchedAt);
+          }catch(e){
+            if(!valid(op))return;
+            const code=op.ctrl.signal.aborted?'timeout':Object.hasOwn(errors,e.message)?e.message:'upstream';
+            if(['forbidden','upstream_auth','missing'].includes(code))erase();
+            if(!current||['rate_limited','bad_feed'].includes(code))auto.checked=false;
+            if(current)paint();
+            message(errors[code],true);
+          }finally{clearTimeout(timer);finish(op)}
+        }
+        function check(){
+          const access=allowed();
+          if(!access||!same(manualOwner)){
+            $('zo-manual').open=false;
+            for(const field of $('zo-manual').querySelectorAll('input'))field.value=field.defaultValue;
+            $('gps-fuel-live-verdict').textContent='';
+            if(!access||manualOwner){
+              $('gps-fuel-logs-list').replaceChildren();
+              $('gps-fuel-kpi-strip').replaceChildren();
+            }
+            manualOwner=access?voiceEditScope():null;
+          }
+          $('zo-manual').hidden=!access;
+          $('zo-denied').hidden=access;$('zo-control').hidden=!access;
+          if(!access||current&&!same(current.scope)||busy&&!same(busy.scope)){
+            erase();watched=false;return;
+          }
+          const on=visible();
+          if(!on){if(watched||busy){interrupt();if(auto.checked)message('التحديث متوقف مؤقتًا.')}watched=false;return}
+          if(!watched){watched=true;if(auto.checked&&!busy)sync();else{paint();schedule()}}
+        }
+        async function openFile(f){
+          if(!f||!allowed()||!visible())return;
+          erase();const op=start();message('جارٍ فحص الملف على الجهاز…');
+          try{
+            const items=await zimamReadFleetFile(f,db.id);
+            if(valid(op))accept(op,items,'file',new Date().toISOString());
+          }catch(e){if(valid(op))message(e.name==='FleetImportError'?e.message:'تعذرت قراءة الملف. تحقّق من اللوحة ووقت القراءة والوحدات وملكية الشركة.',true)}
+          finally{finish(op)}
+        }
+        $('zo-file').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';openFile(file)});
+        $('zo-pick').onclick=()=>{if(allowed())$('zo-file').click()};
+        $('zo-clear').onclick=()=>erase();
+        $('btn-sts-sync-live').onclick=sync;
+        $('btn-sts-run-isolated-sim').onclick=demo;
+        auto.onchange=()=>{
+          if(!allowed())return check();
+          if(auto.checked){if(busy)interrupt();sync()}
+          else{interrupt();message('أوقفت التحديث التلقائي.');schedule()}
+        };
+        filter.onchange=find.oninput=()=>{if(!same(current?.scope))return check();shown=30;chosen='';paintList()};
+        $('zo-template').onclick=()=>{
+          const b=new Blob(['\uFEFFplate,observedAt,lat,lng,speedKph,engineOn,distanceKm,idleHrs,consumedLiters,fuelLiters,tankCapacityLiters,stationaryDropLiters\r\n'],{type:'text/csv;charset=utf-8'});
+          const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='zimam-fleet.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+        };
+        for(const id of ['cfo-expenses','cfo-field','fld-sub-gps','role-cfo','zimam-app-shell']){
+          const node=$(id);if(node)new MutationObserver(check).observe(node,{attributes:true,attributeFilter:['class']});
+        }
+        new MutationObserver(check).observe(document.body,{attributes:true,attributeFilter:['data-active-view']});
+        window.addEventListener('pagehide',()=>erase());
+        document.addEventListener('visibilitychange',check);
+        window.addEventListener('storage',e=>{if(!e.key||[AUTH_SESSION_STORAGE_KEY,SAAS_STORE_KEY].includes(e.key))check()});
+        message();
+        function ask(q){
+          const cmd=q.toLowerCase().replace(/[؟?]+$/,'').replace(/[ ،,]+(?:لو سمحت|من فضلك)$/,'').replace(/^(?:لو سمحت |يا المساعد )/,'');
+          const low=/^(?:وش|مين|اي سياره|اي شاحنه|اي مركبه|وش اللي|وش السيارات اللي|اي السيارات|السيارات اللي|الشاحنات اللي) (?:يحتاج|تحتاج) (?:تعبئه|ديزل|وقود|تعبايه)$/.test(cmd);
+          const wait=/^(?:مين اكثر انتظار|اعلي انتظار|اكثر سياره انتظار|اكثر شاحنه انتظار|وش اطول انتظار|الانتظار الطويل)(?: اليوم)?$/.test(cmd);
+          const rate=/^(?:مين اكثر واحد يصرف ديزل|اكثر (?:شاحنه|سياره|مركبه) (?:تصرف ديزل|استهلاك(?:ا)?(?: للديزل)?)|اعلي معدل استهلاك)(?: اليوم)?$/.test(cmd);
+          const trial=/^(?:جرب|جرّب|تجربه|اعرض مثال) (?:التتبع|تتبع المركبات)$/.test(cmd);
+          const lookup=cmd.match(/^(?:وين|اين|تتبع|موقع|كم ديزل|كم استهلاك|حاله) (?:ال)?(?:السياره|سياره|شاحنه|مركبه|تريلا|تريله)(?: رقم)? ([\p{L}\d٠-٩۰-۹ -]{1,40})$/u);
+          const refuel=/^(?:كم استهلاك (?:الاسطول|السيارات|الشاحنات|الديزل)|كم استهلك الاسطول|استهلاك الاسطول|كم صرفت السيارات|ديزل الاسطول)(?: اليوم)?$/.test(cmd);
+          const refresh=/^(?:حدث|تحديث) (?:التتبع|مواقع السيارات|مواقع المركبات)$/.test(cmd);
+          const alerts=/^(?:وش |ورني |اعرض )?(?:تنبيهات|ملاحظات) (?:الديزل|الاسطول|التتبع)$/.test(cmd);
+          if(!low&&!wait&&!rate&&!trial&&!lookup&&!refuel&&!refresh&&!alerts&&!/^(?:(?:افتح|ورني|اعرض|ودني|وين|اين|تابع|كم عدد|ملخص) (?:لي )?(?:قسم )?)?(?:التتبع|تتبع|تتبع المركبات|تتبع السيارات|الجي بي اس|جي بي اس|gps|حركه السيارات|مواقع السيارات|السيارات المتحركه|السيارات|المركبات|الشاحنات|مواقع المركبات)(?: الحين| الان| اليوم)?$/.test(cmd))return null;
+          if(/^(افتح|ودني|اعرض|ورني) (السيارات|المركبات|الشاحنات)$|^(السيارات|المركبات|الشاحنات)$/.test(cmd))return null;
+          if(!allowed())return {ok:false,spokenReply:'التتبع متاح للمسؤول المخوّل بالأسطول فقط.'};
+          if(trial)erase();
+          clearDheebanResultStage();openSectionView('fleet');switchFltSub('gps_tracking');switchFieldSub('gps');check();
+          requestAnimationFrame(()=>{if(visible())panel.scrollIntoView({block:'start'})});
+          if(trial)demo();
+          if(refresh){if(!busy)sync();return {ok:true,openedDest:'gps',spokenReply:busy?'طلبت تحديث التتبع. راجع حالة الاتصال على الشاشة.':meter.textContent}}
+          const a=assess(),out={ok:true,openedDest:'gps'};
+          if(!a)return {...out,spokenReply:'فتحت التتبع. استخدم التحديث أو اختر ملفًا أو قل جرّب التتبع.'};
+          resetFilters();if(alerts)filter.value='flagged';
+          const prefix=(current.mode==='demo'?'في التجربة. ':current.mode==='file'?'من الملف. ':'من آخر قراءة. ')+(failed?'تعذر التحديث. ':'');
+          if(low||wait||rate){
+            const field=low?'tankPct':wait?'idleHrs':'litersPer100Km';
+            const fresh=a.rows.filter(r=>!r.stale&&r.status!=='conflict'&&Number.isFinite(r[field])&&
+              (low||r.day===engine.day(Date.now()))&&(!rate||r.distanceKm>=50));
+            const lead=fresh.sort((x,y)=>low?x[field]-y[field]:y[field]-x[field])[0];
+            if(!lead){paint(a);return {...out,spokenReply:prefix+'لا توجد قياسات حديثة كافية.'+(rate?' يلزم قطع خمسين كيلومترًا على الأقل اليوم.':'')}}
+            if(low){
+              const count=fresh.filter(x=>x.tankPct<=15).length;
+              if(count)filter.value='low';
+              chosen=lead.key;paint(a);
+              return {...out,spokenReply:prefix+(count?'عدد المركبات عند ١٥ بالمئة أو أقل '+fmt(count)+'. أقل خزان للمركبة '+lead.plate+' بنسبة '+fmt(lead.tankPct,'بالمئة')+'.':'لا يوجد خزان عند ١٥ بالمئة أو أقل ضمن القراءات الحديثة.')};
+            }
+            if(wait&&lead.idleHrs>=2)filter.value='long';
+            chosen=lead.key;paint(a);
+            const what=wait?'أطول انتظار بالمحرك اليوم ':'أعلى معدل استهلاك اليوم بين من قطعوا ٥٠ كم فأكثر ';
+            return {...out,spokenReply:prefix+what+'للمركبة '+lead.plate+'، '+fmt(lead[field],wait?'ساعة':'لتر لكل مئة كيلومتر')+'. من '+fmt(fresh.length)+' قياسات حديثة.'};
+          }
+          if(lookup){
+            const key=engine.plateKey(lookup[1]),hits=a.rows.filter(r=>r.key===key||(/^\d{3,}$/.test(key)&&r.key.replace(/\D/g,'')===key));
+            if(hits.length!==1){paint(a);return {...out,ok:false,spokenReply:prefix+(hits.length?'أكثر من تطابق. حدّد اللوحة كاملة.':'لم أجد المركبة في هذه القراءات.')}}
+            const row=hits[0];find.value=row.plate;chosen=row.key;paint(a);
+            return {...out,spokenReply:prefix+'المركبة '+labels[row.status]+'. '+(Number.isFinite(row.consumedLiters)?'استهلاك يوم القراءة '+fmt(row.consumedLiters,'لتر')+'.':'لا يتوفر قياس الاستهلاك.')};
+          }
+          paint(a);const t=a.totals;
+          return {...out,spokenReply:prefix+(alerts?'تحتاج '+fmt(t.flagged)+' مركبات إلى مراجعة.':refuel?
+            (t.consumedCount?'استهلاك اليوم '+fmt(t.consumedLiters,'لتر')+' من '+fmt(t.consumedCount)+' مركبات.':'لم يرد قياس استهلاك لهذا اليوم.'):
+            'المركبات '+fmt(t.vehicles)+'، المتحركة '+fmt(t.moving)+'، والقراءات القديمة '+fmt(t.stale)+'.')};
+        }
+        return {ask,check,erase,allowed};
+      })();
+
+      // Voice input settings only. No credentials or audio in this preference.
+      var zimamTranscription;
+      function zimamRoutePref(){return 'zimam.voice.route.v1/'+JSON.stringify([db?.id,authSession?.userName,authSession?.role])}
+      function zimamVoiceRoute(){
+        try{return localStorage.getItem(zimamRoutePref())==='private'?'private':'gemini'}catch{return 'gemini'}
+      }
+      function zimamVoiceTarget(){
+        if(zimamVoiceRoute()==='private')return 'private';
+        if(getActiveGeminiKey())return 'gemini';
+        if(hasExternalBrowserAddon())return 'addon';
+        return getConfiguredRelayUrl()||'gemini';
+      }
+      function zimamVoiceDestination(){
+        const t=zimamVoiceTarget();
+        if(t==='private')return 'OpenAI عبر خادم الشركة الخاص';
+        if(t==='gemini')return 'Google Gemini';
+        if(t==='addon')return 'إضافة المتصفح المتصلة';
+        try{return 'جسر '+new URL(t).hostname}catch{return 'جسر غير متاح'}
+      }
+      function hasZimamTranscriber(){
+        const t=zimamVoiceTarget();
+        return t==='private'||(isDheebanGeminiConnected()&&(t==='gemini'||t==='addon'||/^https:\/\//i.test(t)));
+      }
+      function zimamPrivateHost(){
+        return window.isSecureContext && /^https?:$/.test(location.protocol) && !/(^|\.)github\.io$/i.test(location.hostname);
+      }
+      function zimamRouteUi(){
+        const route=zimamVoiceRoute();
+        document.getElementById('zimam-voice-route').value=route;
+        document.getElementById('zo-route-info').textContent=route==='private'?
+          'لا تُدخل مفتاح OpenAI هنا. يلزم خادم خاص معتمد على نفس النطاق.'+(zimamPrivateHost()?'':' غير متاح على هذه الاستضافة.') :
+          'الأولوية لمفتاح Gemini المحفوظ، ثم إضافة المتصفح أو جسر HTTPS. لا ينتقل التسجيل إلى خدمة ثانية تلقائيًا.';
+        document.getElementById('zo-mic-status').textContent='';
+      }
+      document.getElementById('zimam-voice-route').onchange=e=>{
+        cancelActiveMic();
+        try{localStorage.setItem(zimamRoutePref(),e.target.value==='private'?'private':'gemini')}
+        catch{toast('تعذّر حفظ اختيار التفريغ على الجهاز.')}
+        zimamRouteUi();
+      };
+      document.getElementById('zo-mic-check').onclick=async()=>{
+        let permission='يظهر طلب الإذن عند بدء الاستماع';
+        try{
+          const p=await navigator.permissions.query({name:'microphone'});
+          if(p.state==='denied')permission='محظور. افتح إعدادات الموقع واسمح بالميكروفون، ثم راجع إذن المتصفح ضمن إعدادات الهاتف';
+          if(p.state==='granted')permission='مسموح للموقع';
+        }catch{}
+        const sr=!!(window.SpeechRecognition||window.webkitSpeechRecognition);
+        const recorder=!!(window.MediaRecorder&&navigator.mediaDevices?.getUserMedia);
+        const target=zimamVoiceTarget();
+        const service=target==='private'&&!zimamPrivateHost()?'يتطلب استضافة خادم خاص':hasZimamTranscriber()?zimamVoiceDestination():'لم يضبط';
+        document.getElementById('zo-mic-status').textContent=[
+          window.isSecureContext?'الإذن '+permission:'افتح زِمام عبر HTTPS في المتصفح مباشرة',
+          'تعرّف المتصفح '+(sr?'متاح':'غير متاح'), 'التسجيل '+(recorder?'متاح':'غير متاح'),
+          'التفريغ البديل '+service,'النطق '+(window.speechSynthesis?'متاح، اختر «جرّب الصوت»':'غير متاح'),
+          'هذا فحص للقدرات دون تسجيل أو اتصال بالمزوّد.'
+        ].join(' · ');
+      };
+      function stopZimamTranscription(){
+        zimamTranscription?.abort();
+        zimamTranscription=null;
+      }
+      function zimamAudioBytes(data){
+        if(!data||data.length>5592408)throw Error('too_large');
+        const bin=atob(data);
+        if(bin.length>4194304)throw Error('too_large');
+        return Uint8Array.from(bin,c=>c.charCodeAt(0));
+      }
+      // Gemini does not reliably accept the WebM/Opus or MP4 containers produced by mobile browsers.
+      // Render one PCM channel at 16 kHz. Never relabel the original blob or send it as a second attempt.
+      async function zimamGeminiClip(clip){
+        const bytes=zimamAudioBytes(clip.data);
+        if(clip.mimeType==='audio/wav')return clip;
+        const Offline=window.OfflineAudioContext||window.webkitOfflineAudioContext;
+        if(!Offline)throw Error('unsupported_audio');
+        try{
+          const decoded=await new Offline(1,1,16000).decodeAudioData(bytes.buffer);
+          const frames=Math.round(decoded.duration*16000);
+          if(!frames||frames>16000*60)throw Error();
+          const ctx=new Offline(1,frames,16000);
+          const source=ctx.createBufferSource();
+          source.buffer=decoded;source.connect(ctx.destination);source.start();
+          const samples=(await ctx.startRendering()).getChannelData(0);
+          const buf=new Uint8Array(44+frames*2),out=new DataView(buf.buffer);
+          function put(at,val){for(let i=0;i<val.length;i++)buf[at+i]=val.charCodeAt(i)}
+          put(0,'RIFF');out.setUint32(4,buf.length-8,true);put(8,'WAVEfmt ');
+          out.setUint32(16,16,true);out.setUint16(20,1,true);out.setUint16(22,1,true);out.setUint32(24,16000,true);
+          out.setUint32(28,32000,true);out.setUint16(32,2,true);out.setUint16(34,16,true);put(36,'data');
+          out.setUint32(40,frames*2,true);
+          for(let i=0;i<frames;i++)out.setInt16(44+i*2,Math.round(Math.min(1,Math.max(-1,samples[i]))*32767),true);
+          let s='';
+          for(let i=0;i<buf.length;i+=16384)s+=String.fromCharCode(...buf.subarray(i,i+16384));
+          return {mimeType:'audio/wav',data:btoa(s)};
+        }catch{throw Error('unsupported_audio')}
+      }
+      async function zimamPrivateTranscribe(data,mimeType,scope,signal){
+        if(!zimamPrivateHost())throw Error('missing');
+        const res=await fetch('/api/voice/transcribe',{method:'POST',body:zimamAudioBytes(data),
+          headers:{'Content-Type':mimeType,'X-Zimam-Company':String(scope.tenantId)},signal,
+          mode:'same-origin',credentials:'same-origin',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});
+        if([401,403].includes(res.status))throw Error('forbidden');
+        if(res.status===429)throw Error('rate_limited');
+        if(!/application\/json/i.test(res.headers.get('content-type')||''))throw Error('missing');
+        const result=await res.json();
+        if(!res.ok||result?.ok!==true)throw Error(typeof result?.code==='string'?result.code:'upstream');
+        if(typeof result.text!=='string'||Object.keys(result).some(k=>k!=='ok'&&k!=='text'))throw Error('no_speech');
+        return result;
+      }
+
+      zFleetOps.check();
+
       // Wire Command Palette Listeners
       document.getElementById('btn-open-cmd-palette')?.addEventListener('click', () => openV17CommandPalette());
       document.getElementById('btn-close-cmd-palette')?.addEventListener('click', closeV17CommandPalette);
