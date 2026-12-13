@@ -1,0 +1,12 @@
+{
+  "name": "زِمام للنقليات والخدمات اللوجستية",
+  "short_name": "زِمام",
+  "lang": "ar",
+  "dir": "rtl",
+  "display": "standalone",
+  "start_url": "./",
+  "scope": "./",
+  "background_color": "#F8FAFC",
+  "theme_color": "#F8FAFC",
+  "icons": [{"src":"zimam.svg","type":"image/svg+xml","sizes":"any"}]
+}
