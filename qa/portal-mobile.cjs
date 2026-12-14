@@ -165,7 +165,7 @@ const horizon = 4700; // Exceeds the old 4-second countdown.
       // are still held. CSS hiding alone cannot authorize those stale clicks.
       const openedBefore=openedPages,loadedBefore=loads;
       await p.evaluate(()=>{
-        const nodes=['zt-home','zh-refresh','zh-expand','zt-options','zt-open','zl-entry','zl-open-t','zl-login-t']
+        const nodes=['zt-home','zh-refresh','zh-surface','zh-expand','zt-options','zt-open','zl-entry','zl-open-t','zl-login-t']
           .map(id=>document.getElementById(id));
         window.dispatchEvent(new StorageEvent('storage',{key:'zimam_auth_session_v85',newValue:'{}'}));
         for(const node of nodes)node.click();
@@ -186,14 +186,19 @@ const horizon = 4700; // Exceeds the old 4-second countdown.
 
     const wide=await open(app,desktop);
     await checkButton(wide,'#zt-home');
-    await checkButton(wide,'#zh-refresh');
-    await wide.locator('#zh-refresh').click();
-    assert.match(await wide.locator('#zh-time').innerText(),/غير مرتبط.*لا توجد قراءة/);
-    assert.equal(wide.url(),app);
-    assert(!await wide.locator('#zl-modal').isVisible());
-    await detached(wide);
+    for(const selector of ['#zh-refresh','#zh-surface']){
+      if(selector==='#zh-surface')await wide.reload();
+      await checkButton(wide,selector);
+      await wide.locator('#zh-time').getByText(/^غير مرتبط$/).waitFor();
+      await wide.locator(selector).click();
+      assert(await wide.locator('#zh-map').isVisible());
+      assert.match(await wide.locator('#zh-time').innerText(),/غير مرتبط.*لا توجد قراءة/);
+      assert.equal(wide.url(),app);
+      assert(!await wide.locator('#zl-modal').isVisible());
+      await detached(wide);
+    }
     await desktop.close();
-    pass('Desktop keeps the manual refresh control beside the microphone');
+    pass('Desktop keeps refresh beside the microphone and clicking the map refreshes in place');
 
     const home=await context.newPage();
     // Keep the observer across navigation so a map tap cannot silently start the mic.
@@ -216,6 +221,7 @@ const horizon = 4700; // Exceeds the old 4-second countdown.
     await checkButton(home,'#zt-home');
     pass('Refresh and tracking controls stay beside the microphone at five touch widths');
     await checkButton(home,'#zh-refresh');
+    await checkButton(home,'#zh-surface');
     await refreshTwice(home,'#zt-home',app);
     // Reset the first button's feedback before checking the independent map control.
     await home.reload();
