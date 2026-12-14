@@ -99,7 +99,14 @@ async function run(browser,html,label,shouldHaveAudit,reloadHtml=html,seed=synth
    await loc('#dheeban-emblem-wrap').waitFor();
    assert.equal(await loc('#zt-home').innerText(),'تحديث');
    assert(await loc('#zt-home').isVisible());
-   assert.equal(await loc('#zt-home').getAttribute('href'),'https://sactracking.com/live');
+   if(html===base)assert.equal(await loc('#zt-home').getAttribute('href'),'https://sactracking.com/live');
+   else{
+     const refresh=loc('#zt-home');
+     assert.equal(await refresh.getAttribute('href'),null);
+     assert.equal(await refresh.getAttribute('aria-controls'),'zh-map');
+     assert.equal(await refresh.evaluate(n=>n.tagName),'BUTTON');
+     assert(await loc('#zh-refresh').isVisible());
+   }
    assert(!await loc('#ztm-launch').count());
    await loc('#zimam-edge-swipe-handle').tap();
    await loc('#zimam-right-sections-list [data-right-nav="invoicing"]').tap();

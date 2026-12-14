@@ -25,7 +25,14 @@ const {chromium}=require('./support.cjs').pw;
   assert.equal(p.url(),url);
   await el('#dheeban-emblem-wrap').waitFor();
   assert.equal(await el('#zt-home').innerText(),'تحديث');
-  assert.equal(await el('#zt-home').getAttribute('href'),'https://sactracking.com/live');
+  if(kind==='before')assert.equal(await el('#zt-home').getAttribute('href'),'https://sactracking.com/live');
+  else{
+    const refresh=el('#zt-home');
+    assert.equal(await refresh.getAttribute('href'),null);
+    assert.equal(await refresh.getAttribute('aria-controls'),'zh-map');
+    assert.equal(await refresh.evaluate(n=>n.tagName),'BUTTON');
+    assert(await el('#zh-refresh').isVisible());
+  }
   assert.equal(await el('#ztm-launch').count(),0);
   await el('#zimam-edge-swipe-handle').tap();
   await el('#zimam-right-sections-list [data-right-nav="invoicing"]').tap();

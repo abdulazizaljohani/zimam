@@ -291,7 +291,15 @@ const point = {plate:'QAOPS 8321',observedAt:ago(90),distanceKm:220,consumedLite
     pass('A company admin without fleet access cannot refresh or open the manual ledger');
     await quiet(()=>run(()=>returnToHomeView(true)));
     const beforeAudio=await p.evaluate(()=>window.audioAttempts);
-    await refresh({},'live',()=>loc('#zt-home').tap());
+    const prior=calls.length;
+    queue.push({});
+    await Promise.all([p.waitForResponse(snapshot),loc('#zt-home').tap()]);
+    await mode('live');
+    assert.equal(calls.length,prior+1);assert.equal(queue.length,0);
+    assert.equal(await p.evaluate(()=>document.body.dataset.activeView),'home');
+    assert.equal(await loc('#zl-modal').isVisible(),false);
+    await loc('#zh-readings').getByText('QAOPS 8321',{exact:true}).waitFor({state:'visible'});
+    assert.match(await loc('#zh-readings').innerText(),/QAOPS 8321/);
     await quiet();
     assert.match(await txt('#zo-detail'),/QAOPS 8321/);
     assert.equal(await p.evaluate(()=>window.audioAttempts),beforeAudio);

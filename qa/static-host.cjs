@@ -12,20 +12,17 @@ const {randomUUID}=require('node:crypto');
     const page=await browser.newPage({locale:'ar-SA',viewport:{width:360,height:800},
       hasTouch:true,isMobile:true,serviceWorkers:'block'});
     const url='https://static-test.github.io/zimam/';
-    const portal='https://sactracking.com/live';
-    let allowManualOpen=false,visits=0;
+    const portal='https://sactracking.com/';
+    let loads=0;
     const html=fs.readFileSync(process.argv[2]||'index.html','utf8'),requests=[],errors=[];
     page.on('pageerror',e=>errors.push(e.message));
+    page.context().on('page',()=>errors.push('Unexpected new page'));
     await page.context().routeWebSocket('**/*',ws=>{errors.push('Unexpected socket');ws.close()});
     await page.context().route('**/*',async route=>{
       const req=route.request();
-      if(req.url()===url)return route.fulfill({body:html,contentType:'text/html; charset=utf-8'});
-      if(allowManualOpen&&req.url()===portal&&req.isNavigationRequest()&&req.frame()===page.mainFrame()){
-        const h=await req.allHeaders();
-        if(req.method()!=='GET'||req.postData()!==null||h.authorization||h.cookie||h.referer||
-            h['x-zimam-company']||h['api-key']||h['x-api-key'])errors.push('Unexpected portal request');
-        visits++;
-        return route.fulfill({body:'<!doctype html><title>Offline test</title>',contentType:'text/html'});
+      if(req.url()===url&&req.isNavigationRequest()&&req.method()==='GET'&&req.frame()===page.mainFrame()){
+        loads++;
+        return route.fulfill({body:html,contentType:'text/html; charset=utf-8'});
       }
       // The app checks the public latest commit after 2.5 s. On slower runs
       // this can fire before the last tap. Permit only that exact anonymous GET.
@@ -33,8 +30,11 @@ const {randomUUID}=require('node:crypto');
         req.method()==='GET'&&req.resourceType()==='fetch'&&req.postData()===null&&
         !Object.keys(req.headers()).some(k=>/^(authorization|cookie|api-key|x-.*)$/i.test(k)))
         return route.fulfill({json:[]});
-      if(['xhr','fetch','websocket','eventsource'].includes(req.resourceType())||req.method()!=='GET'||
-          req.url().includes('sactracking'))requests.push(new URL(req.url()).pathname);
+      // The optional spreadsheet script is blocked as well. Any other request
+      // (including provider navigation and map tiles) fails this static-host test.
+      if(req.resourceType()!=='script'||req.method()!=='GET'||
+          req.url()!=='https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js')
+        requests.push(req.resourceType()+' '+new URL(req.url()).pathname);
       return route.abort();
     });
     await page.addInitScript(()=>{
@@ -74,40 +74,66 @@ const {randomUUID}=require('node:crypto');
     await el('dheeban-text-in').fill('افتح التتبع');
     await el('btn-dheeban-send').tap();
     await el('btn-sts-sync-live').tap();
-    await el('sts-conn-diag-box').getByText(/خادم ربط خاص/).waitFor();
+    await el('sts-conn-diag-box').getByText(/غير مرتبط.*ربط التتبّع/).waitFor();
     assert.equal(await page.locator('#zo-auto,#zo-poll,#zt-start').count(),0);
     assert.equal(await el('zo-view').isVisible(),false);
     console.log('PASS static host fails clearly without a live badge or a backend request');
-    const link=page.locator('#sts-telematics-hub-card a');
-    assert.equal(await link.getAttribute('href'),'https://sactracking.com/live');
-    assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+    const assertInternal=async id=>{
+      const control=el(id);
+      await control.waitFor();
+      assert(await control.evaluate(b=>b.matches('button[type="button"]')&&!b.hasAttribute('href')&&
+        !b.hasAttribute('target')&&!b.closest('a,form')));
+      const before=loads;
+      await control.tap();
+      const home=id!=='zt-open';
+      const status=el(home?'zh-time':'sts-conn-diag-box');
+      await status.waitFor();
+      assert.match(await status.innerText(),home?/غير مرتبط.*لا توجد قراءة/:/غير مرتبط.*ربط التتبّع/);
+      assert.equal(await page.evaluate(()=>document.body.dataset.activeView),home?'home':'section');
+      assert.equal(await el('zh-map').isVisible(),home);
+      assert.equal(await el('zo-control').isVisible(),!home);
+      assert.equal(await page.locator('dialog[open]').count(),0);
+      assert(!await el('zo-view').isVisible());
+      assert.equal(loads,before);
+      assert.equal(page.url(),url);
+      assert.deepEqual(await page.evaluate(()=>[window.__mic,window.__asked]),[0,0]);
+      assert.deepEqual(requests,[]);
+      assert.deepEqual(errors,[]);
+    };
+    assert.equal(await page.locator('#sts-telematics-hub-card a[href*="sactracking"]').count(),0);
+    await assertInternal('zt-open');
+    await el('zl-open-t').tap();
+    await el('zl-login-t').waitFor();
+    assert.equal(await el('zl-modal').getAttribute('data-service'),'tracking');
+    assert(!await el('zl-login-q').isVisible());
+    assert(!await el('zl-file-q').isVisible());
+    await el('zl-close').tap();
+    assert(!await el('zl-modal').isVisible());
     await el('btn-sts-run-isolated-sim').tap();
     await el('zo-view').waitFor();
     assert.equal(await page.locator('[data-zo-row]').count(),3);
     assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
-    console.log('PASS provider URL carries no credentials, demo runs without provider or gateway requests');
+    console.log('PASS fleet refresh stays in Zimam, and the isolated demo runs with no provider requests');
     await page.goto(url);
-    const home=el('zt-home');
-    await home.waitFor();
-    assert.equal(await home.getAttribute('href'),portal);
-    assert.equal(await home.getAttribute('target'),'_self');
-    assert.equal(await home.getAttribute('referrerpolicy'),'no-referrer');
-    // Record the attempt count before the browser discards the original document.
-    await page.evaluate(()=>window.addEventListener('pagehide',()=>{
-      sessionStorage.setItem('qaAudioStarts',String(window.__mic));
-    },{once:true}));
-    assert.equal(visits,0);
-    assert.deepEqual(requests,[]);
-    allowManualOpen=true;
-    await Promise.all([page.waitForURL(portal),home.tap()]);
-    allowManualOpen=false;
-    assert.equal(visits,1);
+    assert.equal(loads,2);
+    for(const id of ['zh-refresh','zt-home','zh-refresh','zt-home'])await assertInternal(id);
+    assert.equal(await page.locator('a[href*="sactracking"]').count(),1);
+    const link=page.locator('#zl-modal #zl-login-t');
+    assert(!await link.isVisible());
+    await el('zl-entry').tap();
+    await link.waitFor();
+    assert.equal(await link.getAttribute('href'),portal);
+    assert.equal(await link.getAttribute('target'),'_blank');
+    assert.equal(await link.getAttribute('rel'),'noopener noreferrer');
+    assert.equal(await link.getAttribute('referrerpolicy'),'no-referrer');
+    await el('zl-close').tap();
+    assert(!await link.isVisible());
+    assert.equal(await page.locator('iframe[src*="sactracking"]').count(),0);
     assert.equal(page.context().pages().length,1);
-    assert(await page.evaluate(()=>!document.referrer));
-    await page.goto(url);
-    assert.equal(await page.evaluate(()=>sessionStorage.getItem('qaAudioStarts')),'0');
-    assert.equal(visits,1);
+    assert.equal(loads,2);
+    assert.equal(page.url(),url);
+    assert.deepEqual(await page.evaluate(()=>[window.__mic,window.__asked]),[0,0]);
     assert.deepEqual(requests,[]);assert.deepEqual(errors,[]);
-    console.log('PASS unpaired home tap navigates once in the same tab with no microphone or background refresh');
+    console.log('PASS home refresh stays inline without a modal, while explicit pairing alone reveals the login link');
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -2,7 +2,7 @@
 <html dir="rtl" lang="ar">
 <head>
   <meta charset="UTF-8">
-  <meta name="zimam-release" content="22-fleet-history-60">
+  <meta name="zimam-release" content="22-inline-routes">
   <script>
 (function(){
   const enabled=new URLSearchParams(location.search).get('demo')==='fleet';
@@ -29,7 +29,7 @@
     document.documentElement.dataset.training='fleet';
     document.addEventListener('click',e=>{
       const a=e.target.closest?.('a[href]');
-      if(a&&a.id!=='z-demo-exit'&&a.id!=='zt-home'&&a.id!=='zt-open'&&!/^(?:blob:|data:|#)/i.test(a.getAttribute('href')||'')){
+      if(a&&a.id!=='z-demo-exit'&&!/^(?:blob:|data:|#)/i.test(a.getAttribute('href')||'')){
         e.preventDefault();e.stopImmediatePropagation();
       }
     },true);
@@ -24082,22 +24082,62 @@ const ZIMAM_VOICE_OS = {
 #zh-map button{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:40px;border-radius:12px;font-size:13px;font-weight:800;font-family:inherit}
 #zh-map button:focus-visible{outline:3px solid #c9881b;outline-offset:-3px}
 #zh-map button:disabled{cursor:default}
-#zh-map .zh-head,#zh-blank{display:flex;align-items:center;gap:6px;padding:8px 10px}
-#zh-map .zh-head>div,#zh-info{flex:1;min-width:0}
+#zh-map .zh-head{display:flex;align-items:center;gap:6px;padding:8px 10px}
+#zh-map .zh-head>div{flex:1;min-width:0}
 #zh-map strong{display:block;font-size:16px}
-#zh-time,#zh-info{display:block;font-size:12px;font-weight:650;color:var(--muted-foreground);overflow-wrap:anywhere}
+#zh-time{display:block;font-size:12px;font-weight:650;color:var(--muted-foreground);overflow-wrap:anywhere}
 #zh-map #zh-expand{width:40px;background:var(--background);border:1px solid var(--border)}
-#zh-map #zh-refresh,#zh-map #zh-pair{color:#fff;background:#006959;padding-inline:10px}
+#zh-map #zh-refresh{color:#fff;background:#006959;padding-inline:10px}
 #zh-map #zh-refresh:disabled{opacity:.7}
+.zops #zo-mini-back,.zops #zo-compact{width:auto;color:#104344;background:#f7fffc;border:1px solid #87b1b1;border-radius:11px;min-height:40px;font-size:13px;white-space:nowrap;padding:6px 10px}
+#zo-waiting{position:relative;margin-top:12px;border-radius:14px;overflow:hidden;border:1px solid #bbd3cd}
+#zo-atlas{display:block;width:100%;height:clamp(236px,42dvh,440px)}
+#zo-waiting small{position:absolute;top:10px;right:10px;background:#fffef7e8;border:1px solid #cbd7d5;color:#12383b;padding:3px 9px;border-radius:10px;font-size:12px}
+#zh-map #zh-choose{font-size:12px;color:var(--primary,#006959);min-height:29px;padding:2px 0;text-decoration:underline;text-underline-offset:4px}
+#zh-selection{width:min(420px,92vw);background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:18px;margin:auto;max-height:88dvh;font-size:15px}
+#zh-selection::backdrop{background:#022a2e80}
+#zh-selection select{width:100%;display:block;border:1px solid var(--border);border-radius:12px;background:var(--background);padding:9px;min-height:46px;color:var(--foreground);font-size:16px}
+#zh-selection .zl-pairgrid button{font-size:14px;text-align:center;padding:10px 4px;min-height:45px}
+#zh-selection #zh-apply{color:white;background:#006959}
+#zh-selection #zh-apply:disabled{opacity:.5}
+#zh-selection #zh-note{font-size:13px;color:var(--muted-foreground)}
+#zh-selection h2{margin:0}
+#zh-map .zh-head button,#zt-home,#zt-open{font-family:inherit}
+#zt-home,#zt-open{border:0}
+#zt-home:disabled,#zt-open:disabled{opacity:.64;cursor:wait}
+#zh-map .zh-head:has(#zh-time:empty){align-items:center}
+#zh-time[data-warning="true"]{color:#985510}
+[data-theme="dark"] #zh-time[data-warning="true"]{color:#f4ce91}
+#zl-modal[data-service="tracking"] :is(.zl-account,.zl-pairgrid),#zl-modal[data-service="qoyod"] :is(.zl-account,.zl-pairgrid){grid-template-columns:minmax(0,1fr)}
+@media(prefers-reduced-motion:no-preference){
+ #zh-map[data-checking] #zh-refresh svg,#zt-home[aria-busy="true"] svg,#zt-open[aria-busy="true"] svg{animation:zh-check .78s linear infinite}
+ @keyframes zh-check{to{transform:rotate(-360deg)}}
+}
 #zh-map #zh-surface{width:100%;height:clamp(194px,24vh,254px);border-radius:0;padding:0;overflow:hidden;background:#f9f6ed;position:relative}
 #zh-map #zh-canvas{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none}
 #zh-map #zh-surface:focus-visible:after{position:absolute;inset:0;content:"";border:3px solid #c9881b}
+
+#zh-readings{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1fr);gap:1px;background:var(--border);border-top:1px solid var(--border);font-size:13px;font-weight:600;line-height:1.5}
+#zh-readings[hidden]{display:none!important}
+#zh-readings .zh-vehicle{display:flex;align-items:center;min-width:0;padding:8px 11px;gap:9px;background:var(--card)}
+#zh-readings .zh-location{flex:1;min-width:0;overflow-wrap:anywhere}
+#zh-readings .zh-location>div{display:flex;flex-wrap:wrap;align-items:center;gap:2px 7px}
+#zh-readings .zh-plate{font-size:14px;font-weight:850;display:inline-flex;gap:6px;align-items:center;max-width:100%}
+#zh-readings .zh-plate:before{content:"";background:var(--zh-state);width:9px;height:9px;flex:none;border-radius:50%}
+#zh-readings .zh-plate bdi{min-width:0}
+#zh-readings .zh-place{color:var(--foreground);font-size:13px}
+#zh-readings .zh-stamp{color:var(--muted-foreground);font-size:12px}
+#zh-readings .zh-stale{font-weight:850;text-decoration:underline dotted;text-underline-offset:3px}
+#zh-readings .zh-trail{flex:0 0 70px;text-align:center;font-size:11px;color:var(--muted-foreground);font-weight:700}
+#zh-readings .zh-trail svg{width:70px;height:33px;display:block;overflow:visible;background:#eff4fa;border-radius:7px}
+@media(min-width:680px){#zh-readings:has(>:nth-child(2)){grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:365px){#zh-readings .zh-vehicle{gap:5px;padding:7px}#zh-readings .zh-trail{flex-basis:60px}#zh-readings .zh-trail svg{width:60px}}
 #zh-filters{display:flex;gap:5px;padding:6px 8px}
 #zh-map #zh-filters button{flex:1;flex-direction:column;gap:2px;padding:3px 0;font-size:12px;border:1px solid transparent}
 #zh-map #zh-filters button[aria-pressed=true]{border-color:var(--bin);background:color-mix(in srgb,var(--bin) 10%,transparent)}
 #zh-filters span{display:inline-flex;justify-content:center;align-items:center;gap:5px;background:var(--bin);color:#fff;min-width:56px;max-width:100%;padding:3px 7px;line-height:1.35;border-radius:20px;font-size:15px}
 #zh-filters button:disabled span{opacity:.68}
-@media(min-width:610px){#zh-map #zh-filters button{flex-direction:row;font-size:14px;gap:8px}#zh-map .zh-head,#zh-blank{padding-inline:15px}}
+@media(min-width:610px){#zh-map #zh-filters button{flex-direction:row;font-size:14px;gap:8px}#zh-map .zh-head{padding-inline:15px}}
 @media(min-width:1024px){
  #zh-map{display:grid;grid-template-columns:178px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:stretch}
  #zh-map .zh-head{flex-wrap:wrap;justify-content:space-between;padding:12px 14px 4px;gap:8px}
@@ -24109,10 +24149,8 @@ const ZIMAM_VOICE_OS = {
  #zh-filters{flex-direction:column;gap:2px;padding:4px 8px 10px}
  #zh-map #zh-filters button{justify-content:flex-start;padding:2px 6px;gap:12px}
  #zh-map #zh-filters span{min-width:67px}
- #zh-blank{flex-direction:column;align-self:center;text-align:center;padding-bottom:25px;gap:14px}
- #zh-info{font-size:14px}
 }
-@media(max-width:365px){#zh-map .zh-head,#zh-blank{padding-inline:6px;gap:4px}#zh-map #zh-refresh{padding-inline:7px}#zh-map strong{font-size:14px}#zh-time,#zh-info{font-size:11px}#zh-filters{gap:2px;padding-inline:4px}#zh-filters span{min-width:47px;gap:3px;padding-inline:4px;font-size:14px}}
+@media(max-width:365px){#zh-map .zh-head{padding-inline:6px;gap:4px}#zh-map #zh-refresh{padding-inline:7px}#zh-map strong{font-size:14px}#zh-time{font-size:11px}#zh-filters{gap:2px;padding-inline:4px}#zh-filters span{min-width:47px;gap:3px;padding-inline:4px;font-size:14px}}
 #z-focus{width:100%;max-width:850px;display:grid;gap:10px}
 #z-focus[hidden],#z-focus [hidden],#awn-spotlight-panel:not([data-panel-flow="hero"]) #z-focus,body[data-active-view="section"] #z-focus,#zimam-controls-center-wrap:has([data-workspace-state="mic"]) #z-focus{display:none!important}
 #z-attention,.z-frow button,#z-steps button{display:flex;align-items:center;text-align:start;gap:12px;font-weight:750;font-family:inherit;cursor:pointer;min-height:46px;border-radius:15px}
@@ -24554,10 +24592,10 @@ html[data-training] body{overflow-x:clip}
               <span>تتبّع المركبات</span>
               <small id="z-tracking-now" hidden></small>
             </button>
-            <a id="zt-home" href="https://sactracking.com/live" target="_self" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-label="تحديث مواقع المركبات">
+            <button type="button" id="zt-home" aria-label="تحديث مواقع المركبات" aria-controls="zh-map">
               <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10a8 8 0 1 0-.8 6M20 4v6h-6"/></svg>
               <span>تحديث</span>
-            </a>
+            </button>
           </div>
 
           <!-- Choice 2: الكتابة (Hero Card & Compact Companion Button in Mic Focus) -->
@@ -24599,7 +24637,8 @@ html[data-training] body{overflow-x:clip}
 
         <section id="zh-map" dir="rtl" aria-label="خريطة الأسطول المصغّرة" hidden>
           <div class="zh-head">
-            <div><strong>خريطة الأسطول</strong><small id="zh-time" role="status"></small></div>
+            <div><strong>خريطة الأسطول</strong><small id="zh-time" role="status"></small>
+              <button type="button" id="zh-choose" aria-haspopup="dialog" hidden>حدّد مركبتين</button></div>
             <button type="button" id="zh-refresh"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg><span>تحديث</span></button>
             <button type="button" id="zh-expand" aria-label="فتح خريطة التتبّع الكاملة"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
           </div>
@@ -24612,7 +24651,8 @@ html[data-training] body{overflow-x:clip}
             <button type="button" data-zh-state="parked" style="--bin:#c53e3c" aria-pressed="false"><span><svg width="17" height="15" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 15H1V3h13v12H8M14 7h5l4 5v3h-2m-4 0h-3"/><circle cx="6" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/></svg><b>٠</b></span>متوقفة</button>
             <button type="button" data-zh-state="late" style="--bin:#536579" aria-pressed="false"><span><svg width="17" height="15" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 15H1V3h13v12H8M14 7h5l4 5v3h-2m-4 0h-3"/><circle cx="6" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/></svg><b>٠</b></span>متأخرة</button>
           </div>
-          <div id="zh-blank" hidden><span id="zh-info"></span><button type="button" id="zh-pair">ربط التتبّع</button></div>
+          <div id="zh-readings" role="list" aria-label="مواقع الشاحنات ووقت الرصد بتوقيت الرياض" hidden></div>
+
         </section>
 
         <section id="z-focus" aria-label="أدوات متابعة التشغيل">
@@ -24643,7 +24683,7 @@ html[data-training] body{overflow-x:clip}
             title="تسجيل أمر واحد عند تعذّر تعرّف المتصفح، بإذن مستقل قبل الإرسال">تسجيل بديل</button>
           <button id="zimam-mic-discard" type="button" hidden>إلغاء الاستماع</button>
         </div>
-        <button type="button" id="zl-entry" aria-haspopup="dialog" hidden>ربط قيود والتتبّع</button>
+        <button type="button" id="zl-entry" aria-haspopup="dialog" hidden>إعدادات الربط</button>
         <a id="z-demo-launch" href="?v=9.0&amp;ota=6ba90632&amp;demo=fleet" target="_blank" rel="noopener noreferrer"><svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h12v13H3zM15 9h4l3 4v4h-7z"/><circle cx="7" cy="18" r="2" fill="#effaf5"/><circle cx="18" cy="18" r="2" fill="#effaf5"/></svg>جرّب ٣٠٠ شاحنة ببيانات وهمية · ٦٠ يومًا</a>
         <div id="dheeban-silence-wrap" class="hidden w-40 h-1.5 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700 mx-auto">
           <div id="dheeban-silence-bar" class="h-full rounded-full transition-all duration-150" style="width:100%;background:#059669;"></div>
@@ -24685,9 +24725,20 @@ html[data-training] body{overflow-x:clip}
     <div id="dheeban-custom-sections-stage" class="hidden"></div>
   </div>
 
+  <dialog id="zh-selection" class="zlink" dir="rtl" aria-labelledby="zh-title">
+    <header><h2 id="zh-title">متابعة مركبتين</h2><button type="button" id="zh-cancel">إغلاق</button></header>
+    <div class="zl-body">
+      <p>اختر اللوحتين اللتين تريد عرضهما على الخريطة في هذه الجلسة.</p>
+      <label for="zh-first">المركبة الأولى</label><select id="zh-first"></select>
+      <label for="zh-second">المركبة الثانية</label><select id="zh-second"></select>
+      <div id="zh-note" role="status"></div>
+      <div class="zl-pairgrid"><button type="button" class="zl-primary" id="zh-apply">عرض المركبتين</button><button type="button" id="zh-all">كل الأسطول</button></div>
+    </div>
+  </dialog>
+
   <dialog id="zl-modal" dir="rtl" class="zlink" aria-labelledby="zl-title">
     <header><div><small>زِمام &nbsp; / &nbsp; ربط الشركة</small>
-      <h2 id="zl-title">قيود والتتبّع</h2></div>
+      <h2 id="zl-title">خدمات الشركة</h2></div>
       <button type="button" id="zl-close" aria-label="إغلاق">إغلاق</button>
     </header>
     <div class="zl-body">
@@ -24725,7 +24776,7 @@ html[data-training] body{overflow-x:clip}
       </details>
       <button type="button" id="zl-disconnect" hidden>إنهاء الاقتران ومسح العرض</button>
       <details><summary>كيف يعمل الربط؟</summary>
-        <div>للربط التلقائي يلزم خادم شركة مخوّل يتولى الاتصال بواجهات المزوّدين. يربط الرمز زِمام بالشركة النشطة مؤقتًا للقراءة فقط. يبدأ التتبّع تلقائيًا بعد اقتران خدمته أثناء ظهور الصفحة. اختر «تحديث» لقراءة الفواتير. تحقّق من وصول القراءات وتاريخها قبل استخدامها.</div>
+        <div>للربط التلقائي يلزم خادم شركة مخوّل يتولى الاتصال بواجهات المزوّدين. يربط الرمز زِمام بالشركة النشطة مؤقتًا للقراءة فقط. <span id="zl-help-t">يبدأ التتبّع بعد اقتران خدمته أثناء ظهور الصفحة.</span> <span id="zl-help-q">اختر «تحديث» في الفواتير لقراءة قيود.</span> تحقّق من وصول القراءات وتاريخها قبل استخدامها.</div>
         <div>فتح موقع المزوّد يستفيد من جلسته في المتصفح إن كانت صالحة. لا ينقل الجلسة إلى زِمام. يمكنك أيضًا تجربة التحليل أو قراءة ملف مصدّر من داخل كل قسم.</div>
       </details>
     </div>
@@ -24776,7 +24827,7 @@ html[data-training] body{overflow-x:clip}
       </button>
       <div id="dheeban-conn-test-msg" class="hidden text-sm font-bold p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div>
 
-      <button type="button" id="zl-open-header" aria-haspopup="dialog" hidden>ربط قيود والتتبّع</button>
+      <button type="button" id="zl-open-header" aria-haspopup="dialog" hidden>إعدادات الربط</button>
 
       <!-- Built-In Updated v21.0 External Cloud Bridge Add-ons -->
       <details id="zimam-embedded-bridges-panel" class="rounded-2xl border border-emerald-500/35 bg-[var(--background)] p-3 space-y-2.5 text-xs sm:text-sm">
@@ -25815,7 +25866,7 @@ html[data-training] body{overflow-x:clip}
             <div class="zl-body">
               <div class="zl-actions" id="zq-actions">
                 <button id="btn-qoyod-api-pull" class="zl-primary" type="button">تحديث من قيود</button>
-                <button id="zl-open-q" type="button">ربط الشركة</button>
+                <button id="zl-open-q" type="button">ربط قيود</button>
                 <button id="zq-pick" type="button">قراءة ملف</button>
                 <input type="file" id="zq-file" accept=".json,.csv,.tsv" hidden>
                 <button id="zq-demo" type="button">تجربة معزولة</button>
@@ -26452,23 +26503,27 @@ html[data-training] body{overflow-x:clip}
             <div class="zo-access" id="zo-control">
               <div id="zt-card">
                 <div class="zr-brand">
-                  <strong>خريطة الشركة</strong>
-                  <bdi dir="ltr">sactracking.com</bdi>
+                  <strong>تتبّع المسارات</strong>
+                  <button type="button" id="zo-mini-back" aria-label="تصغير الخريطة والعودة للرئيسية">تصغير الخريطة</button>
                 </div>
-                <a id="zt-open" href="https://sactracking.com/live" target="_self" rel="noopener noreferrer" referrerpolicy="no-referrer" aria-describedby="zr-how">
+                <button type="button" id="zt-open" aria-describedby="zr-how" aria-controls="zo-view">
                   <svg width="23" height="23" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M20 10a8 8 0 1 0-.8 6M20 4v6h-6"/></svg>
                   <span>تحديث الخريطة</span>
-                </a>
-                <div id="zr-how" class="zt-hint">يفتح موقع الشركة مجددًا لعرض آخر مواقع الشاحنات المتاحة. داخل الخريطة اختر <b>إعادة التحميل ↻</b> من قائمة المتصفح، أو ارجع هنا واضغط الزر مرة أخرى.</div>
+                </button>
+                <div id="zr-how" class="zt-hint" role="status">يعرض آخر رصد متاح لكل شاحنة. يظهر المسار عند وصول نقاط متتابعة من الجهاز.</div>
+                <div id="zo-waiting" hidden>
+                  <canvas id="zo-atlas" aria-label="خريطة الطرق التقريبية دون مواقع مركبات"></canvas>
+                  <small>لا توجد مواقع مستلمة</small>
+                </div>
               </div>
               <details id="zr-data" open>
                 <summary>قراءات زِمام وربط البيانات</summary>
               <div id="zt-local">
-                <span>لعرض المواقع هنا، اربط مصدر البيانات أو افتح تقريرًا. تبقى مواقع خريطة الشركة في موقعها.</span>
+                <span>مصدر المواقع هو مزوّد التتبّع أو تقرير مركبات من جهازك.</span>
               </div>
               <div class="zo-tools">
                 <button type="button" id="btn-sts-sync-live" class="zo-primary">جلب القراءات</button>
-                <button type="button" id="zl-open-t">ربط الشركة</button>
+                <button type="button" id="zl-open-t">ربط التتبّع</button>
                 <button type="button" id="zo-pick">قراءة ملف</button>
                 <input id="zo-file" class="hidden" type="file" accept=".csv,.json,.tsv">
                 <button type="button" id="btn-sts-run-isolated-sim">تجربة معزولة</button>
@@ -26485,7 +26540,7 @@ html[data-training] body{overflow-x:clip}
               </div>
               <div class="zo-info"><b id="zo-source">لا توجد قراءة</b><span role="status" aria-live="polite" id="sts-conn-diag-box"></span></div>
               <details id="zo-guide"><summary>طريقة الربط وخصوصية البيانات</summary>
-                <p class="zimam-keep-text">يفتح رابط المنصة جلسة المتصفح إذا كانت سارية. للتحديث اختر «ربط الشركة» وأدخل عنوان بوابة الشركة ورمزها المؤقت أو استخدم خادم الشركة المخوّل على نفس النطاق. لا تُدخل كلمة مرور التتبع أو مفتاحه هنا.</p>
+                <p class="zimam-keep-text">للتحديث اختر «ربط التتبّع» وأدخل عنوان بوابة الشركة ورمزها المؤقت أو استخدم خادم الشركة المخوّل على نفس النطاق. لا تُدخل كلمة مرور التتبع أو مفتاحه هنا.</p>
                 <p class="zimam-keep-text">بعد اقتران بوابة التتبّع تبدأ قراءة دورية ما دامت الصفحة ظاهرة. غيّر الفاصل حسب حدود المزوّد أو اختر إيقاف مؤقت. عرض ملف أو تجربة يوقف المتابعة. يتحدد وقت الرصد من الجهاز، وقد يختلف عن وقت طلب البيانات. لا تضمن سرعة الطلب وصول موقع جديد. إغلاق الصفحة أو تبديل الشركة ينهي المتابعة. لا تُحفظ الإحداثيات في الحسابات.</p>
                 <p class="zimam-keep-text">بديل محلي دون اتصال بالخادم. اختر CSV أو TSV أو JSON يحدّد اللوحة ووقت القراءة. الوقت محلي بتوقيت الرياض أو مع فرق التوقيت. المسافة والاستهلاك تراكميان منذ بداية اليوم، ومستوى الخزان قراءة لحظية.</p>
                 <button type="button" id="zo-template">تنزيل نموذج CSV</button>
@@ -49811,7 +49866,7 @@ html[data-training] body{overflow-x:clip}
 
         // 3) How to Connect or Export to Qoyod (طريقة الربط أو التصدير لقيود)
         if (/(?:كيف|طريق[ةه]|شرح|خطوات).*(?:ربط|اربط|أربط|تصدير|اصدر|أصدر|مزامن).*(?:قيود|qoyod)|(?:قيود|qoyod).*(?:كيف|طريق[ةه]|شرح)/iu.test(t)) {
-          const spoken='افتح ربط قيود والتتبّع وأدخل رمز بوابة الشركة ثم حدّث الفواتير. يمكنك أيضًا قراءة ملف محلي. لا ترسل كلمة المرور أو مفتاح قيود.';
+          const spoken='افتح ربط قيود وأدخل رمز بوابة الشركة ثم حدّث الفواتير. يمكنك أيضًا قراءة ملف محلي. لا ترسل كلمة المرور أو مفتاح قيود.';
           const html=`<div class="space-y-2 text-xs sm:text-sm font-bold"><div>${spoken}</div>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1">
               <button type="button" data-awn-open-sec="invoicing" class="zimam-action-link-green">📗 فتح قسم الفواتير وقيود</button>
@@ -53555,7 +53610,7 @@ html[data-training] body{overflow-x:clip}
       // Synthetic data for the isolated fleet only. One step is 15 seconds.
       // Waypoints approximate intercity corridors, never actual device locations.
       function zDemoFeed(trucks,step,nowMs) {
-        const tick=Math.max(0,Math.floor(Number(step)||0)),hours=tick/240;
+        const tick=Math.max(0,Number(step)||0),hours=tick/240;
         const routes=[
           [[24.76,46.63],[25.01,46.42],[25.45,45.81],[25.89,45.37],[26.12,44.79],[26.32,44.09],[26.41,43.91],[26.85,43.47],[27.16,42.97],[27.51,41.71]],
           [[26.35,43.97],[26.29,43.77],[26.11,43.59],[25.87,43.51],[25.69,42.63],[25.38,41.68],[25.13,40.92],[24.85,40.4],[24.48,39.61]],
@@ -53630,7 +53685,9 @@ html[data-training] body{overflow-x:clip}
           const op=start(),now=Date.now();op.training=true;
           if(!trainingAt)trainingAt=now;
           try{
-            const elapsed=Math.floor((now-trainingAt)/15000);
+            // Interpolate the local sample by actual elapsed time. Repeated taps
+            // cannot manufacture extra distance or break the trail speed check.
+            const elapsed=Math.max(0,now-trainingAt)/15000;
             const vehicles=zDemoFeed(db.trucks.filter(t=>Number.isInteger(t.demoIndex)),elapsed,now);
             accept(op,vehicles,'demo',new Date(now).toISOString(),db);
             document.dispatchEvent(new Event('zimam-pulse'));
@@ -53670,33 +53727,109 @@ html[data-training] body{overflow-x:clip}
         const mapBar=$('zo-map-bar'),mapRefresh=$('zo-map-refresh'),summary=$('zo-map-summary');
         // Home shares the authorised fleet snapshot. No external tiles, coordinate
         // requests or independent polling. Render in CSS pixels at device resolution.
+        // Choice belongs only to the current feed, tab and authorised company.
+        let pairKeys=[],pairExpanded=false;
+        const pairDialog=$('zh-selection'),choose=$('zh-choose'),leftSelect=$('zh-first'),rightSelect=$('zh-second');
+        const pairRows=()=>pairKeys.length?pairKeys.map(k=>viewRows.find(row=>row.key===k)).filter(Boolean):viewRows;
+        const forgetChoices=()=>{leftSelect.replaceChildren();rightSelect.replaceChildren();$('zh-note').textContent=''};
+        function resetPair(){
+          pairKeys=[];pairExpanded=false;choose.hidden=true;
+          if(pairDialog.open)pairDialog.close();
+          forgetChoices();
+        }
         const miniMap=(()=>{
           const box=$('zh-map'),surface=$('zh-surface'),canvas=$('zh-canvas'),ctx=canvas.getContext('2d');
           const buttons=Array.from($('zh-filters').children);
           const colors=Object.fromEntries(buttons.map(b=>[b.dataset.zhState,b.style.getPropertyValue('--bin')]));
           const paths={};
-          let frame=0,active='',markers=[],last=null,ageTimer=0,lastPaint='';
+          let frame=0,active='',markers=[],last=null,ageTimer=0,lastPaint='',feedback='';
           const access=()=>allowed()&&!!zimamConnections?.permission('tracking');
           const trainingEmpty=()=>zTraining&&typeof zTrainingEmpty!=='undefined'&&zTrainingEmpty;
           const readable=()=>!zTraining&&access()&&!document.hidden&&zimamConnections.canReadTracking();
           function clear(){
             clearTimeout(ageTimer);last=null;lastPaint='';active='';markers=[];
+            resetPair();emptyFrame.hidden=true;
+            readingList.hidden=true;readingList.replaceChildren();
             ctx.clearRect(0,0,canvas.width,canvas.height);box.hidden=true;
-            $('zh-time').textContent=$('zh-info').textContent='';
+            $('zh-time').textContent='';feedback='';
             buttons.forEach(b=>{b.querySelector('b').textContent=fmt(0);b.setAttribute('aria-pressed','false')});
           }
           function schedule(){
             if(!frame)frame=requestAnimationFrame(()=>{frame=0;render()});
           }
-          function draw(points,w,h){
+
+          const emptyCanvas=$('zo-atlas'),emptyFrame=$('zo-waiting');
+          let emptySize='';
+          function drawEmpty(){
+            if(!visible()||!access()||current||emptyFrame.hidden)return;
+            const w=emptyCanvas.clientWidth,h=emptyCanvas.clientHeight;
+            if(!w||!h||emptySize===w+'/'+h)return;
+            draw([],w,h,emptyCanvas);
+            emptySize=w+'/'+h;
+          }
+          new ResizeObserver(drawEmpty).observe(emptyCanvas);
+          const readingList=$('zh-readings');
+          // Nearest town in the offline gazetteer, not a geocoded address.
+          function nearTown(p){
+            let km=Infinity,place='';
+            const rad=Math.PI/180;
+            for(const [lng,lat,name] of places){
+              const a=Math.sin((p.lat-lat)*rad/2)**2+
+                Math.cos(p.lat*rad)*Math.cos(lat*rad)*Math.sin((p.lng-lng)*rad/2)**2;
+              const d=12742*Math.asin(Math.min(1,Math.sqrt(a)));
+              if(d<km){km=d;place=name}
+            }
+            return km>200?'<bdi dir="ltr">'+p.lat.toFixed(5)+', '+p.lng.toFixed(5)+'</bdi>':
+              km<2?'قرب '+esc(place):'نحو '+fmt(Math.round(km),'كم')+' من '+esc(place);
+          }
+          // Local enlargement, north up. Never join separate vehicles or draw
+          // across a gap, a rejected observation or a stationary first fix.
+          function traceInset(p){
+            const seq=p.trail;
+            if(seq.length<2)return current.mode==='file'?'تقرير ثابت':seq.length?'رصد واحد':'بلا مسار';
+            const cos=Math.cos(p.lat*Math.PI/180);
+            const x=seq.map(f=>(f.lng-p.lng)*cos*111200),y=seq.map(f=>(p.lat-f.lat)*111200);
+            const xmin=Math.min(...x),ymin=Math.min(...y),dx=Math.max(...x)-xmin,dy=Math.max(...y)-ymin;
+            if(!dx&&!dy)return 'نفس الموقع';
+            const scale=Math.min(58/Math.max(50,dx),21/Math.max(20,dy));
+            const xy=x.map((v,i)=>[(35+(v-xmin-dx/2)*scale).toFixed(2),(16.5+(y[i]-ymin-dy/2)*scale).toFixed(2)]);
+            const [x1,y1]=xy[0],[x2,y2]=xy.at(-1);
+            return '<svg viewBox="0 0 70 33" role="img" aria-label="تسلسل آخر '+fmt(seq.length)+' نقاط رصد، الشمال أعلى الرسم">'+
+              '<polyline fill="none" stroke="'+p.ink+'" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="'+xy.map(a=>a.join(',')).join(' ')+'"/>'+
+              '<circle cx="'+x1+'" cy="'+y1+'" r="2.6" stroke="'+p.ink+'" fill="#fff" stroke-width="1.5"/>'+
+              '<circle cx="'+x2+'" cy="'+y2+'" r="3.8" fill="'+p.ink+'" stroke="#fff" stroke-width="1.3"/></svg>مسار الرصد';
+          }
+          function describePair(points,now){
+            readingList.hidden=!points.length||points.length>2;
+            if(readingList.hidden){readingList.replaceChildren();return}
+            const flag=current.mode==='demo'?'محاكاة · ':current.mode==='file'?'ملف · ':'';
+            const names={moving:'تسير',idle:'انتظار',parked:'متوقفة',late:'رصد متأخر'};
+            readingList.innerHTML=points.map((p,i)=>{
+              const ms=Date.parse(p.observedAt),old=now-ms>90000;
+              const label=old?names.late:failed?'آخر رصد متاح':p.state==='late'?'حالة غير معروفة':names[p.state];
+              const time=engine.day(ms)===engine.day(now)?stamp(ms):when(p.observedAt);
+              p.ink=p.state==='late'?'#536579':i?'#7a3db8':'#1964c7';
+              const log=fixes.get(p.key,now);
+              p.trail=log.fixMs===ms?log.trail.filter(f=>ms-f.ms<=900000):[];
+              return '<div role="listitem" class="zh-vehicle" style="--zh-state:'+colors[p.state]+'">'+
+                '<div class="zh-location"><div><span class="zh-plate"><bdi>'+esc(p.plate)+'</bdi></span>'+
+                '<span class="'+(p.state==='late'?'zh-stale':'')+'">'+flag+label+'</span></div>'+
+                '<div class="zh-place">'+nearTown(p)+'</div><div class="zh-stamp">رصد <bdi>'+time+'</bdi></div></div>'+
+                '<div class="zh-trail">'+traceInset(p)+'</div></div>';
+            }).join('');
+          }
+          function draw(points,w,h,canvas=$('zh-canvas')){
+            const ctx=canvas.getContext('2d');
             const ratio=Math.min(3,window.devicePixelRatio||1);
             canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
             ctx.setTransform(ratio,0,0,ratio,0,0);
-            const xs=points.map(p=>p.lng),ys=points.map(p=>p.lat);
+            const framePoints=points.length<=2?points.flatMap(p=>[p,...p.trail]):points;
+            const xs=framePoints.map(p=>p.lng),ys=framePoints.map(p=>p.lat);
             const left=points.length?Math.min(...xs):43.15,right=points.length?Math.max(...xs):47.2;
             const bottom=points.length?Math.min(...ys):24.1,top=points.length?Math.max(...ys):27.55;
             const lon=(left+right)/2,lat=(top+bottom)/2,cos=Math.max(.01,Math.cos(lat*Math.PI/180));
-            const sy=Math.min((w-74)/Math.max(1,(right-left)*cos),(h-68)/Math.max(1,top-bottom)),sx=cos*sy;
+            const minSpan=points.length&&points.length<=2 ? .38 : 1;
+            const sy=Math.min((w-86)/Math.max(minSpan,(right-left)*cos),(h-76)/Math.max(minSpan,top-bottom)),sx=cos*sy;
             const x0=w/2-sx*lon,y0=h/2+sy*lat;
             const project=(lng,lat)=>[x0+lng*sx,y0-lat*sy];
             const layer=(id,fill,line,size,dash=[])=>{
@@ -53717,14 +53850,35 @@ html[data-training] body{overflow-x:clip}
               ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
               if(line){ctx.lineWidth=width;ctx.strokeStyle=line;ctx.stroke()}
             }
+            if(points.length<=2)for(const p of points){
+              if(p.trail.length<2)continue;
+              const track=p.trail.map(f=>project(f.lng,f.lat));
+              ctx.save();ctx.beginPath();ctx.moveTo(...track[0]);
+              for(const [x,y] of track.slice(1))ctx.lineTo(x,y);
+              ctx.strokeStyle='#fff';ctx.lineWidth=5;ctx.stroke();
+              if(p.state==='late')ctx.setLineDash([4,4]);
+              ctx.strokeStyle=p.ink;ctx.lineWidth=2.7;ctx.stroke();ctx.restore();
+              for(const [x,y] of track.slice(0,-1))dot(x,y,2.8,p.ink,'white',1.2);
+            }
             // Bounded clusters prevent overlapping truck icons at dashboard scale.
             markers=[];
             const spread=points.length>70?Math.min(46,Math.max(37,w/18)):33;
             for(const p of points.slice().sort((a,b)=>a.lng-b.lng||a.lat-b.lat)){
               const [x,y]=project(p.lng,p.lat);
               const group=markers.find(g=>Math.hypot(x-g.x,y-g.y)<spread);
-              if(group){group.n++;continue}
+              if(group&&points.length>2){group.n++;continue}
               markers.push({x,y,n:1,p});
+            }
+            // Keep both plates visible at a shared depot. Leaders end at
+            // the original projected fixes; only their icon labels are offset.
+            if(markers.length===2&&Math.hypot(markers[0].x-markers[1].x,markers[0].y-markers[1].y)<37){
+              markers.forEach((m,i)=>{
+                const {x,y}=m;
+                m.x=Math.max(20,Math.min(w-20,x+(i?28:-28)));
+                ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(m.x,m.y);
+                ctx.save();ctx.setLineDash([2,3]);ctx.lineWidth=1.6;ctx.strokeStyle='#4c6376';ctx.stroke();ctx.restore();
+                dot(x,y,3,m.p.ink,'white',1);
+              });
             }
             ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';
             ctx.font='bold 13px Arial, sans-serif';
@@ -53749,7 +53903,7 @@ html[data-training] body{overflow-x:clip}
               const [x,y]=project(lng,lat);
               if(x<2||x>w-2||y<2||y>h-2)continue;
               const half=ctx.measureText(name).width/2+3;
-              const pos=[[x,y-12],[x,y+13],[x+half+5,y],[x-half-5,y],[x,y-29],[x,y+29],[x+half+22,y],[x-half-22,y]].find(([a,b])=>free(a,b,half));
+              const pos=[[x,y-12],[x,y+13],[x+half+5,y],[x-half-5,y],[x,y-29],[x,y+29],[x+half+22,y],[x-half-22,y],...(points.length<=2?[[x,y-51],[x,y+51],[x+half+52,y],[x-half-52,y]]:[])].find(([a,b])=>free(a,b,half));
               if(!pos)continue;
               const [a,b]=pos;taken.push([a,b,half,10]);dot(x,y,2.5,'#69818b','#fff',1);
               ctx.strokeStyle='#fffef9';ctx.lineWidth=3.5;ctx.strokeText(name,a,b);ctx.fillStyle='#354c5a';ctx.fillText(name,a,b);
@@ -53773,29 +53927,36 @@ html[data-training] body{overflow-x:clip}
             clearTimeout(ageTimer);
             if(!access()||current&&!same(current.scope)){clear();return}
             box.hidden=false;
+            emptyFrame.hidden=!!current||!visible();
+            if(!emptyFrame.hidden)drawEmpty();
             const w=surface.clientWidth,h=surface.clientHeight;
             if(!w||!h||document.hidden)return;
             const now=Date.now(),points=[];
             let next=Infinity;
-            for(const row of viewRows){
+            const relevant=pairRows();
+            choose.hidden=!current||viewRows.length<=2&&!pairKeys.length;
+            choose.textContent=pairKeys.length?'تغيير المركبتين':'حدّد مركبتين';
+            for(const row of relevant){
               if(!goodPoint(row))continue;
               const remains=90001-(now-Date.parse(row.observedAt));
               const state=failed||remains<=0||!['moving','idle','parked'].includes(row.status)?'late':row.status;
               if(remains>0)next=Math.min(next,remains);
-              points.push({lng:row.lng,lat:row.lat,state,key:row.key,plate:row.plate});
+              points.push({lng:row.lng,lat:row.lat,state,key:row.key,plate:row.plate,observedAt:row.observedAt});
             }
             if(Number.isFinite(next))ageTimer=setTimeout(schedule,next+10);
             if(!points.some(p=>p.state===active))active='';
             const shown=active?points.filter(p=>p.state===active):points;
             const status=trainingEmpty()?'تجربة فارغة':busy?'جارٍ التحديث…':failed?'تعذّر التحديث':current?.mode==='demo'?'محاكاة':
               current?.mode==='file'?'ملف ثابت':current?'استلام':readable()?'بانتظار المواقع':'غير مرتبط';
-            $('zh-time').textContent=status+(current?' · '+stamp(Date.parse(current.at)):'');
+            const incomplete=pairKeys.length&&points.length<2;
+            const missing=current&&(!points.length||incomplete)&&!busy&&!failed;
+            const caption=busy||failed||trainingEmpty()?status:missing?(incomplete&&points.length?'رصد مركبة واحدة فقط':'لا توجد إحداثيات صالحة'):feedback||status;
+            $('zh-time').textContent=caption+(current?' · '+stamp(Date.parse(current.at)):'');
+            $('zh-time').dataset.warning=String(!!(failed||missing||feedback));
+            box.toggleAttribute('data-checking',!!busy);
             $('zh-refresh').disabled=trainingEmpty()||!!busy;
             $('zh-refresh').setAttribute('aria-busy',String(!!busy));
             $('zh-filters').hidden=!points.length;
-            $('zh-blank').hidden=!!points.length;
-            $('zh-info').textContent=trainingEmpty()?'تم تصفير بيانات التدريب':failed?meter.textContent:current?'لا توجد إحداثيات صالحة':readable()?'اضغط تحديث لجلب آخر المواقع':'اربط الشركة لعرض مواقع الشاحنات';
-            $('zh-pair').hidden=zTraining||!!zimamConnections.pairedTracking();
             for(const b of buttons){
               const key=b.dataset.zhState,count=points.filter(p=>p.state===key).length;
               b.querySelector('b').textContent=fmt(count);
@@ -53803,36 +53964,80 @@ html[data-training] body{overflow-x:clip}
             }
             const id=[w,h,active,failed,points.filter(p=>p.state==='late').length,points.length].join('/');
             if(last===current&&id===lastPaint)return;
+            describePair(shown,now);
             draw(shown,w,h);
             last=current;lastPaint=id;
           }
+          // Both home controls share this path. No link, popup or section change.
           function refresh(){
             if(!access()||busy||document.hidden||trainingEmpty())return;
+            feedback='';lastPaint='';
+            if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+              $('zh-refresh').querySelector('svg').animate?.([{transform:'rotate(0)'},{transform:'rotate(-360deg)'}],{duration:470});
+            }
             if(training())return refreshTraining();
             if(readable())return sync(false,false,true);
-            zimamConnections.ask('ربط الشركه');
+            feedback=current?.mode==='file'?'ملف ثابت · لا تحديث حي':current?.mode==='demo'?'محاكاة · بلا اتصال':'غير مرتبط · لا توجد قراءة';
+            render();
           }
           function open(e){
             if(!access()||document.hidden)return;
             const bounds=surface.getBoundingClientRect();
             const m=e.detail&&e.currentTarget===surface&&last===current&&same(current?.scope)&&
               markers.find(v=>Math.hypot(v.x+bounds.left-e.clientX,v.y+bounds.top-e.clientY)<18);
+            if(!current)$('zr-data').open=true;
             ask('افتح خريطة التتبع');
+            if(pairKeys.length&&same(current?.scope)){pairExpanded=true;paintList();updateBar()}
             if(m&&same(current?.scope)&&viewRows.some(v=>v.key===m.p.key)){
               chosen=m.p.key;focusUnit=m.n>1;zoom=m.n>1?1:0;paintList();
             }
           }
+          function choosePair(keys){
+            if(!access()||!same(current?.scope))return false;
+            if(keys.length&&(keys.length!==2||keys[0]===keys[1]||!keys.every(k=>viewRows.some(r=>r.key===k))))return false;
+            pairKeys=keys.slice();active='';lastPaint='';pairExpanded=false;
+            if(pairDialog.open)pairDialog.close();
+            forgetChoices();render();return true;
+          }
+          function validPair(){
+            const ok=!!leftSelect.value&&!!rightSelect.value&&leftSelect.value!==rightSelect.value;
+            $('zh-apply').disabled=!ok;
+            $('zh-note').textContent=ok?'':leftSelect.value&&rightSelect.value?'اختر لوحتين مختلفتين.':'';
+          }
+          choose.onclick=()=>{
+            if(!access()||!same(current?.scope)||document.hidden||pairDialog.open)return;
+            const sorted=viewRows.slice().sort((a,b)=>a.plate.localeCompare(b.plate,'ar',{numeric:true}));
+            for(const [i,select] of [leftSelect,rightSelect].entries()){
+              select.replaceChildren(new Option('اختر اللوحة',''));
+              const options=document.createDocumentFragment();
+              for(const row of sorted)options.append(new Option(row.plate,row.key));
+              select.append(options);select.value=pairKeys[i]||'';
+            }
+            validPair();pairDialog.showModal();
+          };
+          leftSelect.onchange=rightSelect.onchange=validPair;
+          $('zh-apply').onclick=()=>{
+            if(!pairDialog.open)return;
+            if(!choosePair([leftSelect.value,rightSelect.value]))$('zh-note').textContent='تغيّرت القراءات. أعد اختيار المركبتين.';
+          };
+          $('zh-all').onclick=()=>{if(pairDialog.open)choosePair([])};
+          $('zh-cancel').onclick=()=>pairDialog.close();
+          pairDialog.addEventListener('close',()=>{if(!pairDialog.open)forgetChoices()});
           $('zh-refresh').onclick=refresh;
-          $('zh-pair').onclick=()=>{if(access()&&!training())zimamConnections.ask('ربط الشركه')};
+
           surface.onclick=$('zh-expand').onclick=open;
           for(const b of buttons)b.onclick=()=>{if(access()){active=active===b.dataset.zhState?'':b.dataset.zhState;render()}};
           new ResizeObserver(schedule).observe(surface);
           document.addEventListener('zimam-pulse',schedule);
           window.addEventListener('pageshow',schedule);
-          return {clear,schedule,readable,refresh};
+          return {clear,schedule,readable,refresh,choosePair};
         })();
         function updateBar(){
           miniMap.schedule();
+          for(const id of ['zt-home','zt-open']){
+            $(id).disabled=!!busy||zTrainingEmpty;
+            $(id).setAttribute('aria-busy',String(!!busy));
+          }
           const active=isTrainingFix()||current?.mode==='live'&&same(current.scope);
           mapBar.hidden=!active;
           mapRefresh.disabled=!!busy||!active;
@@ -53844,6 +54049,7 @@ html[data-training] body{overflow-x:clip}
           const at=stamp(Date.parse(current.at));
           const label=state==='pending'?'جارٍ طلب مواقع الأسطول':
             state==='error'?'تعذّر التحديث · آخر خريطة متاحة':
+            pairExpanded&&pairKeys.length?'موقعا المركبتين · '+fmt(pairRows().filter(goodPoint).length)+' من '+fmt(pairKeys.length):
             'مواقع صالحة '+fmt(current.mapped)+' من '+fmt(current.items.length);
           summary.textContent=label+'\nآخر استلام '+at+' · الرياض';
         }
@@ -53853,6 +54059,7 @@ html[data-training] body{overflow-x:clip}
           $('zo-control').dataset.mode=failed?'error':current?.mode||'empty';
           $('zo-source').textContent=(modes[current?.mode]||modes.empty)+(current&&error?' · آخر قراءة محفوظة في الذاكرة':'');
           meter.textContent=s||'لم تُحمّل قراءات إلى زِمام.';
+          $('zr-how').textContent=!current&&s?s:'يعرض آخر رصد متاح لكل شاحنة. يظهر المسار عند وصول نقاط متتابعة من الجهاز.';
           $('zo-clear').hidden=!current&&!busy;
           updateBar();
           if(current)clockUpdate();
@@ -54060,7 +54267,7 @@ html[data-training] body{overflow-x:clip}
         function drawMap(points,row){
           const f=deviceState(row,Date.now());
           const live=current.mode==='live',at=Date.parse(row.observedAt);
-          return '<div class="zm-top"><bdi>'+esc(row.plate)+'</bdi><span id="zo-fix" data-state="'+f.state+'">'+f.summary+'</span></div>'+
+          return '<div class="zm-top"><bdi>'+esc(row.plate)+'</bdi><span id="zo-fix" data-state="'+f.state+'">'+f.summary+'</span><button type="button" id="zo-compact" aria-label="تصغير الخريطة والعودة للرئيسية">تصغير الخريطة</button></div>'+
             (points.length?((goodPoint(row)?'':'<div class="zm-plain">لا يوجد موقع صالح للمركبة المختارة. تظهر مواقع المركبات الأخرى فقط.</div>')+mapSvg(points,row)):'<div class="zm-plain">لا توجد إحداثيات صالحة لعرض المواقع.</div>')+
             '<div class="zm-clock"><div><small>وقت الرصد</small><b dir="ltr">'+stamp(at)+'</b></div><div><small>منذ الرصد</small><b id="zo-age">'+agoSeconds(Math.floor((Date.now()-at)/1000))+'</b></div>'+
             '<div><small>'+(live?'وقت الخادم':'وقت العرض')+'</small><b dir="ltr">'+stamp(Date.parse(current.at))+'</b></div></div>'+
@@ -54104,7 +54311,7 @@ html[data-training] body{overflow-x:clip}
         function paintList(){
           const needle=engine.plateKey(find.value.trim()),f=filter.value;
           const today=engine.day(Date.now());
-          const subset=viewRows.filter(r=>(!find.value.trim()||needle&&r.key.includes(needle))&&
+          const subset=(pairExpanded&&!find.value.trim()?pairRows():viewRows).filter(r=>(!find.value.trim()||needle&&r.key.includes(needle))&&
             (f==='all'||r.status===f||f==='flagged'&&r.alerts.length||
               (!r.stale&&r.status!=='conflict'&&(f==='low'&&r.tankPct!=null&&r.tankPct<=15||f==='long'&&r.day===today&&r.idleHrs>=2))));
           $('zo-count').textContent=fmt(subset.length)+' من '+fmt(viewRows.length);
@@ -54139,7 +54346,8 @@ html[data-training] body{overflow-x:clip}
             if(blockTap)return;
             const action=e.target.closest('button')?.id;
             if(action){
-              if(action==='zo-fit')clearLens();
+              if(action==='zo-compact')return $('zo-mini-back').click();
+              if(action==='zo-fit'){pairExpanded=false;clearLens();updateBar()}
               else if(action==='zo-plus')zoom=Math.min(8,zoom+1);
               else if(action==='zo-minus')zoom=Math.max(-5,zoom-1);
               else if(action==='zo-follow'){pan=null;focusUnit=!focusUnit;zoom=0}
@@ -54219,7 +54427,7 @@ html[data-training] body{overflow-x:clip}
             snapshot.mapped=a.rows.reduce((count,r)=>count+Number(goodPoint(r)),0);
           }
           pulse.draw();
-          if(initial||fitAll)requestAnimationFrame(()=>revealMap(snapshot));
+          if(!op.home&&(initial||fitAll))requestAnimationFrame(()=>revealMap(snapshot));
           message((mode==='live'?'استلام الخادم ':mode==='demo'?'أمثلة وهمية دون اتصال · ':'قراءة محلية دون حفظ · ')+when(at));
         }
         function finish(op){if(op===busy){busy=null;$('btn-sts-sync-live').disabled=false;updateBar();showFixTime()}}
@@ -54239,7 +54447,7 @@ html[data-training] body{overflow-x:clip}
         const errors={forbidden:'تحقّق من جلسة الخادم وصلاحية الشركة.',upstream_auth:'رفض مزوّد التتبّع التفويض. راجع إعدادات الخادم.',
           bad_feed:'تعذرت مطابقة بيانات التتبّع. تحقق من اللوحات والوقت والوحدات.',timeout:'انتهت مهلة الاتصال بخادم التتبّع.',
           rate_limited:'بلغ الاتصال حدّ الطلبات. حاول بعد قليل.',upstream:'تعذّر الوصول إلى مزوّد التتبّع.',
-          older:'وصلت قراءة أقدم من المعروضة. لم نستبدل البيانات.',missing:'يلزم خادم ربط خاص. اختر «ربط الشركة». جرّب ملفًا أو افتح منصة التتبّع.'};
+          older:'وصلت قراءة أقدم من المعروضة. لم نستبدل البيانات.',missing:'يلزم خادم ربط خاص. اختر «ربط التتبّع». جرّب ملفًا أو افتح منصة التتبّع.'};
         async function sync(fitAll=false,auto=false,home=false){
           if(training())return refreshTraining();
           if(!allowed()||busy||(home?!miniMap.readable():auto?!pulse.enabled():!visible()))return;
@@ -54309,7 +54517,23 @@ html[data-training] body{overflow-x:clip}
         $('zo-file').addEventListener('change',e=>{const file=e.target.files[0];e.target.value='';openFile(file)});
         $('zo-pick').onclick=()=>{if(allowed())$('zo-file').click()};
         $('zo-clear').onclick=()=>erase();
-        $('btn-sts-sync-live').onclick=()=>sync(true);
+        $('zo-mini-back').onclick=()=>{
+          if(!allowed()||!visible())return;
+          returnToHomeView(true);
+          requestAnimationFrame(()=>{
+            if(!allowed()||document.body.dataset.activeView!=='home')return;
+            $('zh-map').scrollIntoView({block:'center',behavior:'instant'});
+            $('zh-expand').focus({preventScroll:true});
+          });
+        };
+        function refreshPanel(){
+          if(!allowed()||busy||!visible()||zTrainingEmpty)return;
+          if(training())return refreshTraining();
+          if(zimamConnections.canReadTracking())return sync(true);
+          $('zr-data').open=true;
+          message(current?.mode==='file'?'هذا تقرير ثابت. اقرأ ملفًا أحدث أو اربط التتبّع.':current?.mode==='demo'?'هذه محاكاة معزولة. أنهِ العرض أولًا.':'التتبّع غير مرتبط. اختر ربط التتبّع أو اقرأ ملفًا للمركبات.');
+        }
+        $('btn-sts-sync-live').onclick=refreshPanel;
         mapRefresh.onclick=()=>{
           if(training())return refreshTraining();
           if(busy||current?.mode!=='live'||!same(current.scope)||!visible())return;
@@ -54625,6 +54849,17 @@ html[data-training] body{overflow-x:clip}
         message();
         function ask(q){
           const cmd=q.toLowerCase().replace(/[؟?]+$/,'').replace(/[ ،,]+(?:لو سمحت|من فضلك)$/,'').replace(/^(?:لو سمحت |يا المساعد )/,'');
+          const pairRequest=/^(?:وين|اين|وش موقع|ما موقع|حدد موقع|اعرض موقع|ورني موقع|موقع) (?:ال)?(?:سيارتين|مركبتين|شاحنتين|سيارتان|مركبتان|شاحنتان)(?: الان| الحين| حاليا)?$/.test(cmd);
+          if(pairRequest){
+            if(!allowed()||!zimamConnections.permission('tracking'))return {ok:false,spokenReply:'عرض المواقع يتطلب صلاحية الأسطول.'};
+            if(!same(current?.scope))return {ok:false,spokenReply:'ما وصلتني مواقع المركبتين. حدّث خريطة الأسطول بعد ربط التتبّع.'};
+            const pair=pairRows();
+            if(pair.length>2)return {ok:false,spokenReply:'اختر حدّد مركبتين من خريطة الأسطول، ثم اختر اللوحتين.'};
+            if(!pair.length)return {ok:false,spokenReply:'لا تتوفر قراءة للمركبتين المحددتين.'};
+            const prefix=current.mode==='demo'?'محاكاة تدريبية. ':current.mode==='file'?'من تقرير ثابت. ':failed?'تعذر التحديث، آخر قراءة متاحة. ':'';
+            const names=pair.map(r=>'المركبة '+r.plate+'، '+pulse.location(r)).join(' ');
+            return {ok:pair.some(goodPoint),spokenReply:prefix+names+(pair.length===1?'لا تتوفر قراءة للمركبة الثانية.':'')};
+          }
           const proactive=pulse.ask(cmd);if(proactive)return proactive;
           const low=/^(?:وش|مين|اي سياره|اي شاحنه|اي مركبه|وش اللي|وش السيارات اللي|اي السيارات|السيارات اللي|الشاحنات اللي) (?:يحتاج|تحتاج) (?:تعبئه|ديزل|وقود|تعبايه)$/.test(cmd);
           const wait=/^(?:مين اكثر انتظار|اعلي انتظار|اكثر سياره انتظار|اكثر شاحنه انتظار|وش اطول انتظار|الانتظار الطويل)(?: اليوم)?$/.test(cmd);
@@ -54639,6 +54874,7 @@ html[data-training] body{overflow-x:clip}
           if(!portal&&!showMap&&!low&&!wait&&!rate&&!trial&&!lookup&&!refuel&&!refresh&&!alerts&&!/^(?:(?:افتح|ورني|اعرض|ودني|وين|اين|تابع|كم عدد|ملخص) (?:لي )?(?:قسم )?)?(?:التتبع|تتبع|تتبع المركبات|تتبع السيارات|الجي بي اس|جي بي اس|gps|حركه السيارات|مواقع السيارات|السيارات المتحركه|السيارات|المركبات|الشاحنات|مواقع المركبات)(?: الحين| الان| اليوم)?$/.test(cmd))return null;
           if(/^(افتح|ودني|اعرض|ورني) (السيارات|المركبات|الشاحنات)$|^(السيارات|المركبات|الشاحنات)$/.test(cmd))return null;
           if(!allowed())return {ok:false,spokenReply:'التتبع متاح للمسؤول المخوّل بالأسطول فقط.'};
+          pairExpanded=false;
           if(trial)erase();
           clearDheebanResultStage();openSectionView('fleet');switchFltSub('gps_tracking');switchFieldSub('gps');check();
           requestAnimationFrame(()=>{
@@ -54648,7 +54884,7 @@ html[data-training] body{overflow-x:clip}
           });
           if(portal&&!training()){
             $('zt-open').focus({preventScroll:true});
-            return {ok:true,openedDest:'gps',spokenReply:'اضغط تحديث الخريطة لفتح آخر المواقع المتاحة عند شركة التتبع.'};
+            return {ok:true,openedDest:'gps',spokenReply:'فتحت تتبّع المسارات. اضغط تحديث الخريطة لطلب آخر مواقع المركبات هنا.'};
           }
           if(trial)demo();
           if(refresh&&training()){
@@ -54658,7 +54894,7 @@ html[data-training] body{overflow-x:clip}
           if(refresh){
             if(!zimamConnections.canReadTracking()){
               $('zt-open').focus({preventScroll:true});
-              return {ok:true,openedDest:'gps',spokenReply:'اضغط تحديث الخريطة لإعادة فتح موقع الشركة وعرض آخر مواقع الشاحنات المتاحة.'};
+              return {ok:true,openedDest:'gps',spokenReply:'التتبّع غير مرتبط. اختر ربط التتبّع أو اقرأ ملفًا للمركبات.'};
             }
             if(!busy)sync(true);
             return {ok:true,openedDest:'gps',spokenReply:busy?'جارٍ طلب مواقع المركبات. راجع وقت الرصد على الخريطة.':meter.textContent};
@@ -54666,7 +54902,7 @@ html[data-training] body{overflow-x:clip}
           if(lookup&&!current&&pulse.enabled())return pulse.firstLookup(q);
           const a=assess(),out={ok:true,openedDest:'gps'};
           if(showMap){
-            if(!a)return {...out,spokenReply:'فتحت شاشة التتبع. لم تصل مواقع مركبات. اضغط تحديث الخريطة لعرضها في موقع الشركة.'};
+            if(!a)return {...out,spokenReply:'فتحت تتبّع المسارات. لم تصل مواقع مركبات. اختر ربط التتبّع أو اقرأ ملفًا للمركبات.'};
             clearLens();resetFilters();paint(a);
             const n=a.rows.filter(goodPoint).length;
             const source=current.mode==='demo'?'مثال وهمي':current.mode==='file'?'تقرير ثابت':failed?'تعذر التحديث، آخر مواقع متاحة':'آخر مواقع مستلمة';
@@ -54705,7 +54941,8 @@ html[data-training] body{overflow-x:clip}
             (t.consumedCount?'استهلاك اليوم '+fmt(t.consumedLiters,'لتر')+' من '+fmt(t.consumedCount)+' مركبات.':'لم يرد قياس استهلاك لهذا اليوم.'):
             'المركبات '+fmt(t.vehicles)+'، المتحركة '+fmt(t.moving)+'، والقراءات القديمة '+fmt(t.stale)+'.')};
         }
-        return {ask,check,erase,allowed,refreshTraining,homeRefresh:miniMap.refresh,priorities:pulse.priorities,pulseState:pulse.state,pairPulse:pulse.pair};
+        return {ask,check,erase,allowed,refreshTraining,refreshPanel,homeRefresh:miniMap.refresh,
+          previewPair:()=>training()&&miniMap.choosePair(['1235','1238'].map(plate=>engine.plateKey(plate))),priorities:pulse.priorities,pulseState:pulse.state,pairPulse:pulse.pair};
       })();
 
       // Voice input settings only. No credentials or audio in this preference.
@@ -55950,7 +56187,7 @@ var zSheets=(()=>{
         const $=id=>document.getElementById(id), modal=$('zl-modal'),hub=$('zq-hub');
         const filter=$('zq-filter'), search=$('zq-search');
         const providers={customers:'/api/qoyod/customers',tracking:'/api/telematics/snapshot',qoyod:'/api/qoyod/snapshot'};
-        let link=null, pairing=null, dialogOwner=null, expiryTimer=null, owner=null, pending=null, snapshot=null, limit=24;
+        let link=null, pairing=null, dialogOwner=null, serviceView="", expiryTimer=null, owner=null, pending=null, snapshot=null, limit=24;
         const labels={demo:'تجربة معزولة',file:'ملف محلي',live:'قراءة من قيود'};
         const states={unpaid:'غير مسددة',partial:'سداد جزئي',paid:'مسددة',approved:'معتمدة',draft:'مسودة',void:'ملغاة',unknown:'الحالة غير معروفة'};
         const errors={
@@ -55988,27 +56225,30 @@ var zSheets=(()=>{
         function update(){
           const active=!!link;
           const activeTools=['sheets','scan','assistant'].filter(k=>link?.services[k]===true&&permission('qoyod')&&z21Allowed(voiceEditScope())&&(k!=='sheets'||permission('tracking')));
-          $('zl-tools').hidden=!activeTools.length;
+          modal.dataset.service=serviceView;
+          $('zl-title').textContent=serviceView==='tracking'?'مصدر مواقع المركبات':serviceView==='qoyod'?'فواتير قيود':'خدمات الشركة';
+          $('zl-tools').hidden=!!serviceView||!activeTools.length;
           $('zl-tools').textContent='خدمات البوابة المتاحة • '+activeTools.map(k=>({sheets:'جداول Google الخاصة',scan:'قراءة الصور',assistant:'فهم الأسئلة'})[k]).join('، ');
           for(const id of ['zl-entry','zl-open-header']){
             $(id).dataset.active=String(active);
-            $(id).textContent=active?'اقتران الشركة · قيود والتتبّع':'ربط قيود والتتبّع';
+            $(id).textContent=active?'إدارة الربط':'إعدادات الربط';
             $(id).hidden=!allowed();
           }
           $('zl-q').disabled=!permission('qoyod');$('zl-t').disabled=!permission('tracking');
           for(const [k,id] of [['qoyod','zl-qstate'],['tracking','zl-tstate']]){
             const key=k==='tracking'?'t':'q';
-            $('zl-login-'+key).hidden=$('zl-file-'+key).hidden=!permission(k);
+            const off=!!serviceView&&k!==serviceView;
+            $('zl-login-'+key).hidden=$('zl-file-'+key).hidden=$('zl-help-'+key).hidden=off||!permission(k);
+            $('zl-'+key).hidden=off;
             $(id).textContent=!permission(k)?'خارج صلاحية الحساب':!active?'عرض وتحليل':link.services[k]?'متاح للقراءة':'لم تُفعّل الخدمة';
           }
-          // Preserve an in-memory gateway grant when consulting the separate portal.
-          $('zt-open').target=$('zt-home').target=active?'_blank':'_self';
           if(active&&link.services.tracking)$('zr-data').open=true;
           $('zl-advanced').hidden=active;
           $('zl-setup').hidden=active;
           $('zl-disconnect').hidden=!active;
           $('zl-pair').disabled=!!pairing;
-          $('zl-open-t').textContent=$('zl-open-q').textContent=active?'إدارة الاقتران':'ربط الشركة';
+          $('zl-open-t').textContent=active?'إدارة ربط التتبّع':'ربط التتبّع';
+          $('zl-open-q').textContent=active?'إدارة ربط قيود':'ربط قيود';
           $('zl-url').disabled=$('zl-code').disabled=!!pairing;
         }
         function cancelPair(){
@@ -56021,9 +56261,11 @@ var zSheets=(()=>{
           reset();zFleetOps?.erase();update();
           notice('zl-status',msg||'أُنهي الاقتران ومُسحت نتائج العرض.');
         }
-        function open(){
+        function open(kind=''){
           check();
-          if(!allowed())return;
+          if(!allowed()||kind&&!permission(kind))return;
+          if(modal.open&&serviceView!==kind)cancelPair();
+          serviceView=kind;
           closeDheebanConnectModal();
           dialogOwner=capture();update();
           notice('zl-status',link?'اقتران مع '+link.host+' حتى '+stamp(link.expiresAt)+' بتوقيت الرياض. تحقّق من كل خدمة بالتحديث.':
@@ -56136,7 +56378,7 @@ var zSheets=(()=>{
           try{
             if(!/^https:\/\/[a-z\d.-]+(?::[0-9]{1,5})?\/?$/i.test(raw))throw Error();
             const u=new URL(raw);
-            if(!u.hostname.includes('.')||u.origin===location.origin||/(^|\.)(github\.io|sactracking\.com|qoyod\.com)$/i.test(u.hostname))throw Error();
+            if(!u.hostname.includes('.')||u.hostname.endsWith('.')||u.origin===location.origin||/(^|\.)(github\.io|sactracking\.com|qoyod\.com)$/i.test(u.hostname))throw Error();
             host=u.origin;
           }catch{return notice('zl-status','استخدم عنوان HTTPS لبوابة الشركة فقط دون مسار أو بيانات دخول.',true)}
           if(!/^zp1_[\w-]{43}$/.test(code))return notice('zl-status','أدخل رمز الاقتران المؤقت الصادر من بوابة زِمام فقط.',true);
@@ -56151,10 +56393,16 @@ var zSheets=(()=>{
                typeof a.services?.tracking!=='boolean'||typeof a.services?.qoyod!=='boolean'||
                !(a.services.qoyod&&permission('qoyod')||a.services.tracking&&permission('tracking')||
                  services.some(k=>a.services[k]===true&&permission('qoyod')&&z21Allowed(voiceEditScope())&&(k!=='sheets'||permission('tracking')))))throw Error('forbidden');
+            if(serviceView&&a.services[serviceView]!==true)throw Error('unavailable');
             link={scope:op.scope,host,code,expiresAt:a.expiresAt,services:Object.fromEntries(['qoyod','tracking','customers',...services].map(k=>[k,a.services[k]===true]))};
             expiryTimer=setTimeout(()=>unlink('انتهت صلاحية الاقتران.'),Math.max(1,ms-Date.now()));
-            zFleetOps.erase();reset();$('zl-url').value='';zFleetOps.pairPulse();
-            notice('zl-status','تم التحقق من بوابة الشركة حتى '+stamp(a.expiresAt)+' بتوقيت الرياض. '+(link.services.tracking&&permission('tracking')?'تبدأ متابعة المركبات خلال ١٥ ثانية.':'حدّث الفواتير لاختبار وصول البيانات.')+'');
+            zFleetOps.erase();reset();$('zl-url').value='';
+            // A finance-only visit never initiates fleet polling. A subsequent
+            // explicit fleet refresh may use the same authorised company gateway.
+            if(serviceView!=='qoyod')zFleetOps.pairPulse();
+            const note=serviceView!=='qoyod'&&link.services.tracking&&permission('tracking')?'تبدأ متابعة المركبات خلال ١٥ ثانية.':
+              link.services.qoyod&&permission('qoyod')?'حدّث الفواتير لاختبار وصول البيانات.':'جرّب الخدمة من قسمها.';
+            notice('zl-status','تم التحقق من بوابة الشركة حتى '+stamp(a.expiresAt)+' بتوقيت الرياض. '+note);
           }catch(e){
             if(pairing===op)notice('zl-status',op.ctrl.signal.aborted?errors.timeout:problem(e),true);
           }finally{
@@ -56274,7 +56522,7 @@ var zSheets=(()=>{
           if(account){
             const invoice=account[1]==='قيود';
             if(!permission(invoice?'qoyod':'tracking'))return {ok:false,spokenReply:'لا تملك صلاحية فتح هذه الخدمة.'};
-            open();
+            open(invoice?'qoyod':'tracking');
             const target=$(invoice?'zl-login-q':'zl-login-t');
             target.focus();
             return {ok:true,spokenReply:'اختر '+target.textContent+' لفتح موقع الخدمة. لا تنطق كلمة المرور.'};
@@ -56287,7 +56535,11 @@ var zSheets=(()=>{
           const blocked=/(?:رحل|ارسل|ادفع|اعتمد|مزامنه عكسيه|ارفع|احذف).*(?:قيود|qoyod)/.test(cmd);
           if(!setup&&!demo&&!refresh&&!diff&&!summary&&!blocked)return null;
           if(blocked)return {ok:false,spokenReply:'ربط قيود للقراءة والمطابقة فقط. لم أرسل أو أعدّل شيئًا.'};
-          if(setup&&allowed()){open();return {ok:true,spokenReply:'فتحت ربط الشركة. لا تنطق كلمة المرور أو رمز الاقتران.'}}
+          if(setup&&allowed()){
+            const kind=cmd.includes('قيود')&&!cmd.includes('التتبع')?'qoyod':cmd.includes('التتبع')&&!cmd.includes('قيود')?'tracking':'';
+            if(kind&&!permission(kind))return {ok:false,spokenReply:'لا تملك صلاحية فتح هذه الخدمة.'};
+            open(kind);return {ok:true,spokenReply:'فتحت '+$('zl-title').textContent+'. لا تنطق كلمة المرور أو رمز الاقتران.'};
+          }
           if(!navigate('qoyod'))return {ok:false,spokenReply:'مراجعة قيود تتطلب صلاحية مدير الفواتير.'};
           const out={ok:true,openedDest:'qoyod'};
           if(refresh){
@@ -56300,7 +56552,9 @@ var zSheets=(()=>{
           filter.value=diff?'difference':'all';search.value='';limit=24;display();
           return {...out,spokenReply:labels[snapshot.mode]+'. عدد الفواتير '+a.totals.count+'، وفروق المبالغ '+a.totals.difference+'، وتحتاج '+a.totals.review+' إلى مراجعة.'};
         }
-        for(const id of ['zl-entry','zl-open-header','zl-open-q','zl-open-t'])$(id).onclick=open;
+        for(const id of ['zl-entry','zl-open-header'])$(id).onclick=()=>open();
+        $('zl-open-t').onclick=()=>open('tracking');
+        $('zl-open-q').onclick=()=>open('qoyod');
         $('zl-close').onclick=dismiss;
         modal.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
         modal.addEventListener('close',()=>{if(!modal.open){dialogOwner=null;cancelPair()}});
@@ -56308,12 +56562,12 @@ var zSheets=(()=>{
         $('zl-q').onclick=()=>navigate('qoyod');$('zl-t').onclick=()=>navigate('tracking');
         for(const [key,kind,picker] of [['q','qoyod','zq-pick'],['t','tracking','zo-pick']]){
           $('zl-login-'+key).onclick=e=>{
-            if(!modal.open||!current(dialogOwner)||!permission(kind)){e.preventDefault();dismiss();return}
+            if(!modal.open||!current(dialogOwner)||serviceView&&serviceView!==kind||!permission(kind)){e.preventDefault();dismiss();return}
             // The provider owns the login. Never equate opening a tab with authentication.
             cancelPair();$('zl-advanced').open=false;update();
           };
           $('zl-file-'+key).onclick=()=>{
-            if(!modal.open||!current(dialogOwner)||!permission(kind))return dismiss();
+            if(!modal.open||!current(dialogOwner)||serviceView&&serviceView!==kind||!permission(kind))return dismiss();
             if(navigate(kind))$(picker).click();
           };
         }
@@ -56350,10 +56604,10 @@ var zSheets=(()=>{
       zimamConnections.check();
 
 
-      // External map launches stay manual. Only a verified tracking grant can start polling.
+      // The front page never redirects on refresh. Provider sign-in is explicit in settings.
       var zimamTrackingHome = (()=>{
         const byId=id=>document.getElementById(id),quick=byId('zt-quick');
-        const host=byId('zimam-mic-text-morph-host'),official='https://sactracking.com/live';
+        const host=byId('zimam-mic-text-morph-host');
         let bound=null;
         const allowed=()=>zFleetOps.allowed()&&zimamConnections.permission('tracking');
         const same=s=>!!s&&allowed()&&s.auth===authSession&&s.tenant===db&&s.tenantId===db.id&&
@@ -56371,15 +56625,9 @@ var zSheets=(()=>{
           byId('zt-open').focus({preventScroll:true});
         }
         for(const id of ['zt-home','zt-open'])byId(id).addEventListener('click',e=>{
-          if(zTraining){e.preventDefault();return id==='zt-home'?zFleetOps.homeRefresh():zFleetOps.ask('حدث التتبع')}
-          if(!same(bound)||e.currentTarget.href!==official||document.hidden){
-            e.preventDefault();setScope();return;
-          }
-          if(id==='zt-home'&&zimamConnections.canReadTracking()){
-            e.preventDefault();
-            if(zimamConnections.pairedTracking())return zFleetOps.homeRefresh();
-            zFleetOps.ask('حدث التتبع');
-          }
+          if(!same(bound)||document.hidden){setScope();return}
+          if(id==='zt-home')return zFleetOps.homeRefresh();
+          zFleetOps.refreshPanel();
         });
         byId('zt-options').onclick=tracking;
         window.addEventListener('pageshow',setScope);
@@ -56655,7 +56903,7 @@ var zSheets=(()=>{
           card.querySelector('p').textContent='يحذف بيانات التدريب فقط ويترك دفتر الشركة كما هو.';
         }
         if(zTrainingEmpty){
-          el('zt-home').removeAttribute('href');
+          el('zt-home').disabled=true;
           el('zt-home').setAttribute('aria-disabled','true');
           el('zt-home').style.opacity='.6';
           el('zh-map').insertAdjacentHTML('afterend','<section id="z-demo-deck"><div class="zd-empty"><strong>التدريب فارغ</strong><p>٠ شاحنة · ٠ رحلة · ٠ حدث</p><p>تم التصفير. دفتر الشركة محفوظ.</p><button type="button" id="z-demo-restore">إعادة بيانات الشهرين</button></div></section>');
@@ -56681,12 +56929,13 @@ var zSheets=(()=>{
         el('z-demo-find').onclick=()=>cmd('وين شاحنة ١٢٣٥؟');
         el('z-demo-slip').onclick=()=>cmd('اعرض سند الرحلة ٠٠٠٧١');
         el('zt-home').querySelector('span').textContent='تحديث';
-        for(const id of ['zt-open','zt-home']){const node=el(id);node.removeAttribute('href');node.setAttribute('role','button');node.tabIndex=0;node.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();node.click()}}}
+
         zFleetOps.refreshTraining();
         zFocus.check(true);
         const view=new URLSearchParams(location.search).get('view');
         const deep={'fleet-map':'z-demo-map','fuel':'z-demo-diesel','trucks':'z-demo-trucks','invoice':'z-demo-audit','qoyod':'z-demo-qoyod','trips':'z-demo-trips'};
-        if(['history','gps','files'].includes(view))requestAnimationFrame(()=>zArchiveOpen(view));
+        if(view==='pair')zFleetOps.previewPair();
+        else if(['history','gps','files'].includes(view))requestAnimationFrame(()=>zArchiveOpen(view));
         else if(Object.hasOwn(deep,view))requestAnimationFrame(()=>el(deep[view]).click());
       }
 

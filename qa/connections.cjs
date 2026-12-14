@@ -244,7 +244,10 @@ const ascii=s=>s.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(
     await clean();
     pass('Arabic invoice refresh uses one scoped GET and never posts');
     await open('zl-open-q');
-    await el('zl-t').tap();
+    assert.equal(await el('zl-t').isVisible(),false);assert.equal(await el('zl-login-t').isVisible(),false);
+    assert.doesNotMatch(await view('zl-modal'),/التتبّع|المركبات/);
+    await el('zl-close').tap();
+    await ask('افتح التتبع');
     await el('sts-telematics-hub-card').waitFor();
     await waitGet(t,()=>el('btn-sts-sync-live').tap());
     await el('zo-list').getByText(/QAONLY 8421/).first().waitFor();
@@ -256,7 +259,8 @@ const ascii=s=>s.replace(/[٠-٩۰-۹]/g,c=>String(c.charCodeAt(0)&15)).replace(
     assert(!/QAONLY/.test(await p.locator('#zq-list,#zo-list').allTextContents().then(a=>a.join(''))));
     await clean();
     pass('Explicit disconnect clears both stored-in-memory views');
-    if(await el('zl-modal').isVisible())await el('zl-q').tap();
+    assert.equal(await el('zl-q').isVisible(),false);assert.equal(await el('zl-login-q').isVisible(),false);
+    if(await el('zl-modal').isVisible())await el('zl-close').tap();
     await ask('افتح قيود');
     await staticRefresh();
     pass('Unpaired static site makes no request to either provider');
