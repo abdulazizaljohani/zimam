@@ -23592,6 +23592,17 @@ const ZIMAM_VOICE_OS = {
       user-select: none;
     }
     details.zimam-clean-drawer > summary::-webkit-details-marker { display: none; }
+    #posted-invoices-lifecycle-panel .zi-weight-slot {flex:1 0 100%;min-width:0;max-width:100%;overflow-wrap:anywhere}
+    #posted-invoices-lifecycle-panel .zi-weight-slot[hidden] {display:none!important}
+    details.zi-weight-audit {border-radius:12px}
+    details.zi-weight-audit > summary {padding:11px 13px;min-height:44px;font-size:13px;flex-wrap:wrap;justify-content:flex-start;gap:4px 10px}
+    .zi-weight-audit summary > span:last-child {margin-inline-start:auto}
+    .zi-weight-audit[open] summary > span:last-child {transform:rotate(180deg)}
+    .zi-weight-audit .zi-amount {background:#fff2d8;color:#774509;border-radius:8px;padding:3px 8px}
+    .zi-weight-audit .zi-weight-proof {border-top:1px solid var(--border);padding:10px 13px;font-size:13px;line-height:1.85}
+    .zi-weight-proof ul {list-style:disc;padding-inline-start:17px;margin:6px 0}
+    .zi-weight-proof p {margin-top:6px;font-weight:700}
+    .zi-weight-proof small {display:block;color:var(--muted-foreground);margin-top:6px;font-size:11px}
     .zimam-media-drop-pill {
       display: inline-flex;
       align-items: center;
@@ -30852,6 +30863,7 @@ const ZIMAM_VOICE_OS = {
       function switchStation(station) {
         const st = station || 'reports';
         activeStation = st;
+        if(st==='invoicing')renderInvoiceWeightAudits();
         const titleEl = document.getElementById('zimam-active-sec-title');
         if (titleEl) titleEl.textContent = SECTION_TITLES_V14[st] || '📊 الرواتب والتقارير';
         document.querySelectorAll('.station-nav-btn').forEach((b) => {
@@ -32519,6 +32531,168 @@ const ZIMAM_VOICE_OS = {
       let activeStmtClient = '';
 
       // Render 5-Stage Order-to-Cash Lifecycle: Proforma + Grouped ZATCA Tax Invoice + Credit Notes + Client Statement + AR Aging
+      // Financial review only. Use the saved invoice and its locked tickets, never the
+      // draft picker, a deleted proforma, or the editable customer/discount fields.
+      function makeInvoiceWeightReader(tenant) {
+        const {here,active}=zimamFleetAnalytics.ledgerIndex(tenant);
+        const str=x=>typeof x==='string'||Number.isFinite(x)?String(x).trim():'';
+        const key=x=>toAsciiDigits(str(x)).normalize('NFKC').toUpperCase();
+        const kg=x=>postingUnits(x,3), cents=x=>postingUnits(x,2);
+        const valid=Number.isSafeInteger, today=zimamRiyadhDay();
+        const unknown=reason=>({state:'unknown',reason});
+        // An invoice issued by the original form uses invoiceNo as its primary ID.
+        const live=(table,x)=>here(x)&&active(table,table==='clientInvoices'&&!x.id?{...x,id:x.invoiceNo}:x)&&!x.isSample&&!x.isDemo&&!x.isSandbox&&
+          [x.currency,x.currencyCode,x.currency_code].every(v=>v==null||str(v).toUpperCase()==='SAR')&&
+          ![x.status,x.state,x.paymentStatus,x.auditStatus,x.lifecycleStage].some(v=>
+            /pending|disput|adjust|proforma|معلّ?ق|بانتظار|معدّ?ل|ملغ|اعتراض|دائن|مدين/i.test(str(v)));
+        const docs=new Map(), trips=new Map(), locks=new Map(), numbers=new Map(), refs=new Map();
+        const entries=new Map(), entryUses=new Map();
+        const count=(m,k)=>m.set(k,(m.get(k)||0)+1);
+        const docKey=t=>JSON.stringify([key(normalizePlantNameAr(t.source)),key(t.sourceDocNo??t.docNo)]);
+        const notes=new Set([...(tenant.creditNotes||[]),...(tenant.creditDebitNotes||[])]
+          .map(n=>key(n.originalInvoiceNo||n.invoiceNo)));
+        for(const t of tenant.trips||[]){
+          const id=key(t.id);
+          trips.set(id,trips.has(id)?null:t);
+          if(t.lockedByInvoiceNo)count(locks,key(t.lockedByInvoiceNo));
+          if(t.auditStatus==='approved'&&!t.isDraft)count(docs,docKey(t));
+        }
+        for(const iv of tenant.clientInvoices||[]){
+          count(numbers,key(iv.invoiceNo));
+          count(entryUses,key(iv.entryNo));
+          if(Array.isArray(iv.tripIds))for(const id of iv.tripIds)count(refs,key(id));
+        }
+        const reversed=new Set();
+        for(const row of tenant.journalEntries||[]){
+          const entry=key(row.entryNo);
+          if(!entries.has(entry))entries.set(entry,[]);
+          entries.get(entry).push(row);
+          if(row.reversalOf)reversed.add(key(row.reversalOf));
+        }
+        // A stage label alone is not proof of posting. Reconcile the original
+        // journal, including both legs of any commission, without recalculating balances.
+        function posted(iv,date,net,vat,gross){
+          const entry=key(iv.entryNo), rows=entries.get(entry);
+          if(!entry||entryUses.get(entry)!==1||!rows||reversed.has(entry))return false;
+          const single=iv.tripIds.length===1?trips.get(key(iv.tripIds[0])):null;
+          let dr=0,cr=0,revenue=0,tax=0,customer=0;
+          for(const r of rows){
+            const d=cents(r.debit),c=cents(r.credit);
+            if(!live('journalEntries',r)||!/^(?:معتمد(?: ✓)?|approved)$/i.test(str(r.status))||
+               zimamRiyadhDay(r.date||'')!==date||!valid(d)||!valid(c)||(d&&c))return false;
+            dr+=d;cr+=c;
+            if(str(r.accountCode)==='601010002')revenue+=c-d;
+            if(str(r.accountCode)==='23050002')tax+=c-d;
+            if(d===gross&&str(r.vendor)===str(iv.clientName)&&
+               ['11030155',str(single?.clientAccount)||'11030155'].includes(str(r.accountCode)))customer++;
+          }
+          return valid(dr)&&dr===cr&&customer===1&&revenue===net&&tax===vat;
+        }
+        return iv=>{
+          const no=key(iv.invoiceNo), date=zimamRiyadhDay(iv.date||'');
+          if(!no||!date||date>today||!live('clientInvoices',iv)||!['POSTED','SENT','PARTIAL','PAID'].includes(iv.lifecycleStage)||
+             (iv.auditStatus!=null&&iv.auditStatus!=='approved')||iv.disputeReason)
+            return unknown('يلزم سجل فاتورة نهائية مرحّلة دون إلغاء أو اعتراض.');
+          if(notes.has(no)||[iv.creditNotesTotal,iv.creditNoteTotal,iv.debitNotesTotal,iv.debitNoteTotal,iv.creditedAmount,iv.debitedAmount].some(v=>cents(v??0)!==0))
+            return unknown('توجد تسوية أو إشعار مرتبط بالفاتورة. راجع سجل الإشعارات أولًا.');
+          const ids=iv.tripIds;
+          if(numbers.get(no)!==1||!Array.isArray(ids)||!ids.length||ids.length!==iv.tripsCount||locks.get(no)!==ids.length)
+            return unknown('تعذّر ربط الفاتورة بسنداتها كاملة دون تكرار. راجع رقم الفاتورة والسندات المرتبطة.');
+          const billed=kg(iv.totalTons), net=cents(iv.cargoValueNet), vat=cents(iv.vatAmount),
+            gross=cents(iv.totalWithVat), discount=cents(iv.discount??0);
+          if(!(billed>0&&net>0&&valid(discount)&&valid(net*15)&&Math.round(net*15/100)===vat&&
+             net+vat===gross&&posted(iv,date,net,vat,gross)))
+            return unknown('راجع الوزن وصافي الفاتورة والضريبة مع القيد الأصلي المعتمد.');
+          let weighed=0, subtotal=0;
+          const lines=[], rates=new Set(), customers=new Set();
+          for(const id of ids){
+            const t=trips.get(key(id));
+            if(!key(id)||!t||t.id!==id||refs.get(key(id))!==1||t.lockedByInvoiceNo!==iv.invoiceNo||
+               (str(t.invoiceNo)&&key(t.invoiceNo)!==no)||
+               !str(iv.clientName)||str(iv.clientName)==='غير محدد'||str(t.client)!==str(iv.clientName)||
+               (iv.clientId!=null&&str(iv.clientId)!==str(t.clientId))||
+               (str(iv.clientVat)&&str(t.clientVat)&&key(iv.clientVat)!==key(t.clientVat)))
+              return unknown('راجع ارتباط كل سند بفاتورة واحدة للعميل نفسه.');
+            const doc=str(t.sourceDocNo??t.docNo), plant=str(t.source);
+            if(!live('trips',t)||!zimamApprovedTrip(t)||!str(t.auditedBy)||!str(t.auditedAt)||
+               zimamDeliveryDay(t)>date||!plant||plant==='غير محدد'||!doc||doc==='غير محدد'||
+               (str(t.docNo)&&key(t.docNo)!==key(doc))||docs.get(docKey(t))!==1)
+              return unknown('تحقّق من رقم سند الميزان ومصنعه واعتماده وتسليمه وعدم تكراره.');
+            const weight=kg(t.netQty), tare=kg(t.tareWt), loaded=kg(t.grossWt), rate=postingUnits(t.unitPrice,4);
+            if(t.unit!=='طن'||t.pricingBasis!=='بالطن'||!(tare>0&&weight>0&&loaded-tare===weight&&rate>0&&valid(weight*rate)))
+              return unknown('يلزم تسعير بالطن ووزن قائم وفارغ يثبتان صافي كل سند.');
+            const amount=Math.round(weight*rate/100000);
+            if(!amount||cents(t.netRevenue)!==amount)
+              return unknown('لا يتّفق سعر الطن والوزن مع أجرة السند المحفوظة.');
+            subtotal+=amount;weighed+=weight;
+            customers.add(JSON.stringify([str(t.clientId),str(t.customerCode)]));
+            rates.add(rate);
+            lines.push({doc,plant,weight,rate});
+          }
+          if(customers.size!==1||!valid(weighed)||!valid(subtotal)||subtotal<=discount)
+            return unknown('راجع هوية العميل والخصم وإجماليات السندات.');
+          const gap=weighed-billed, expected=subtotal-discount, delta=expected-net;
+          // Only the aggregate tonnage is archived. A shortfall with mixed prices
+          // cannot be allocated to particular tickets from this data.
+          if(gap){
+            const rate=lines[0].rate;
+            if(rates.size!==1||!valid(billed*rate)||Math.round(billed*rate/100000)-discount!==net||
+               Math.sign(gap)!==Math.sign(delta))
+              return unknown('اختلف الوزن ولم يثبت سعر موحّد للفرق. راجع تفصيل بنود الفاتورة.');
+          }else if(delta)return unknown('الوزن متطابق لكن التسعير غير محسوم. راجع سعر الطن والخصم.');
+          return {state:gap>0?'short':gap<0?'over':'matched',lines,weighed,billed,expected,net,discount,gap,delta};
+        };
+      }
+
+      function invoiceWeightMarkup(result){
+        const {state,lines,reason,delta,gap}=result;
+        const number=(n,p)=>'<bdi>'+n.toLocaleString('ar-SA',{maximumFractionDigits:p})+'</bdi>';
+        const tons=k=>number(k/1000,3)+' طن';
+        const sar=c=>number(c/100,2)+' ر.س';
+        const title={unknown:'لم تكتمل المطابقة',matched:'متطابق',short:'الوزن المفوتر أقل',over:'الوزن المفوتر أعلى'}[state];
+        const difference=delta?'<b class="zi-amount">'+sar(Math.abs(delta))+' قبل الضريبة</b>':'';
+        const evidence=reason?esc(reason):`
+          <div>صافي الميزان <b>${tons(result.weighed)}</b> · وزن الفاتورة <b>${tons(result.billed)}</b></div>
+          <ul>${lines.map(t=>`<li>سند <bdi>${esc(t.doc)}</bdi> · ${esc(t.plant)} · ${tons(t.weight)} × ${number(t.rate/10000,4)} ر.س للطن</li>`).join('')}</ul>
+          <div>قبل الضريبة${result.discount?' وبعد خصم '+sar(result.discount):''} · حسب السندات ${sar(result.expected)} · المفوتر ${sar(result.net)}</div>
+          ${gap?`<p>فرق الوزن ${tons(Math.abs(gap))}. طابِق السندات بإثبات التسليم وراجع بنود الفاتورة مع مسؤول الفوترة قبل أي تصحيح.</p>`:''}`;
+        return `<details class="zi-weight-audit zimam-clean-drawer" data-state="${state}">
+          <summary><span>تدقيق الوزن · ${title}</span>${difference}<span aria-hidden="true">⌄</span></summary>
+          <div class="zi-weight-proof">${evidence}<small>للقراءة فقط · لا يغيّر الفاتورة أو القيود.</small></div>
+        </details>`;
+      }
+
+      function renderInvoiceWeightAudits(){
+        const panel=document.getElementById('posted-invoices-lifecycle-panel');
+        if(!panel)return;
+        const slots=panel.querySelectorAll('.zi-weight-slot');
+        for(const slot of slots){slot.hidden=true;slot.replaceChildren()}
+        const a=authSession;
+        if(!slots.length||activeStation!=='invoicing'||!a||z21ExternalChange||z21TrialActive||
+           !db?.id||db.isSandbox||db.isDemo||db.isSample||db.id!==saasStore.activeTenantId||saasStore.tenants[db.id]!==db||
+           !['super_admin','company_admin','staff'].includes(a.role)||a.role!=='super_admin'&&a.tenantId!==db.id||
+           [a.portalRole,a.portalType].some(v=>['client','driver','driver_field'].includes(v))||
+           !(a.allowedStations==null&&a.role!=='staff'||Array.isArray(a.allowedStations)&&a.allowedStations.includes('invoicing')))return;
+        const invoices=db.clientInvoices||[];
+        if(!invoices.length){
+          slots[0].textContent='تدقيق الوزن متاح عند وجود فاتورة مرحّلة مرتبطة بسند ميزان معتمد.';
+          slots[0].hidden=false;
+          return;
+        }
+        if(invoices.length!==slots.length)return;
+        // Do not attach results to a stale archive row. Bad legacy records must
+        // never prevent the original invoice screen or its controls from loading.
+        let read;
+        try{read=makeInvoiceWeightReader(db)}catch(_){return}
+        slots.forEach((slot,i)=>{
+          const iv=invoices[i];
+          if(slot.dataset.invoice!==String(iv.invoiceNo??''))return;
+          try{slot.innerHTML=invoiceWeightMarkup(read(iv))}
+          catch(_){slot.textContent='تعذّر التحقق من مستندات هذه الفاتورة.'}
+          slot.hidden=false;
+        });
+      }
+
       function renderClientInvoiceView(skipSelectRebuild) {
         const sel = document.getElementById('cinv-cli-sel');
         const txt = document.getElementById('cinv-cli-txt');
@@ -33005,8 +33179,11 @@ const ZIMAM_VOICE_OS = {
                   <button type="button" data-inv-dispute="${esc(iv.invoiceNo)}" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-950 border border-amber-400 font-bold">⚠️ ملاحظة عميل</button>
                   ${!isCanceled ? `<button type="button" data-open-cn-modal="${esc(iv.invoiceNo)}" class="px-2.5 py-1 rounded-lg text-white font-extrabold" style="background:#BE123C;">🧾 إصدار إشعار دائن / تعديل</button>` : ''}
                 </div>
+                <div hidden class="zi-weight-slot" data-invoice="${esc(iv.invoiceNo)}"></div>
               </div>`;
             }).join('') : '<div class="text-[var(--muted-foreground)] py-2">لا توجد فواتير ضريبية مرحّلة بعد — اعتمد السندات بشرياً ثم اضغط «اعتماد الفاتورة الضريبية وترحيل القيد».</div>');
+          if(!invs.length)lcPanel.insertAdjacentHTML('beforeend','<div hidden class="zi-weight-slot"></div>');
+          renderInvoiceWeightAudits();
         }
 
         // Stage 4 Credit/Debit Notes Register
@@ -39835,6 +40012,7 @@ const ZIMAM_VOICE_OS = {
       }
 
       function applyAuthRoleUi() {
+        renderInvoiceWeightAudits();
         if (typeof zFleetOps !== 'undefined' && zFleetOps) zFleetOps.check();
         if(typeof zimamConnections!=='undefined')zimamConnections?.check();
         if(z21Session&&!z21Allowed(z21Session))z21Reset();
@@ -52094,6 +52272,7 @@ const ZIMAM_VOICE_OS = {
         const decision=z21Decision(raw,source,kind);
         if(example&&decision.action==='leave'&&!hasAudio){
           z21TrialActive=false;
+          if(typeof renderInvoiceWeightAudits==='function')renderInvoiceWeightAudits();
           if (typeof zFleetOps !== 'undefined' && zFleetOps) zFleetOps.check();
         if(typeof zimamConnections!=='undefined')zimamConnections?.check();
           z21Reset();
@@ -52139,6 +52318,7 @@ const ZIMAM_VOICE_OS = {
         scope.sample=example?(begin?z21DeskSample(scope.day):prior.sample):null;
         if(example){
           z21TrialActive=true;
+          if(typeof renderInvoiceWeightAudits==='function')renderInvoiceWeightAudits();
           if (typeof zFleetOps !== 'undefined' && zFleetOps) zFleetOps.check();
         if(typeof zimamConnections!=='undefined')zimamConnections?.check();
           scope.undo=begin?null:prior.undo;
@@ -52194,7 +52374,7 @@ const ZIMAM_VOICE_OS = {
         return done(example?'تجربة معزولة. قل «إنهاء التجربة» للعودة.':'للمراجعة فقط. لا يترتب على الأمر أي صرف.');
       }
       document.getElementById('dheeban-text-in')?.addEventListener('input',()=>{if(z21Session)z21Session.changed=true});
-      window.addEventListener('storage',e=>{if(!e.key||[AUTH_SESSION_STORAGE_KEY,SAAS_STORE_KEY].includes(e.key)){z21ExternalChange=true;z21Reset()}});
+      window.addEventListener('storage',e=>{if(!e.key||[AUTH_SESSION_STORAGE_KEY,SAAS_STORE_KEY].includes(e.key)){z21ExternalChange=true;z21Reset();if(typeof renderInvoiceWeightAudits==='function')renderInvoiceWeightAudits()}});
       function z21Suspend(){
         if(z21Session||pendingAssistantAction||pendingVoiceEditProposal)clearDheebanResultStage();
       }
@@ -52434,7 +52614,7 @@ const ZIMAM_VOICE_OS = {
           }
           return {rows,totals,rejected,duplicates,conflicts:totals.conflict};
         }
-        return Object.freeze({analyze,plateKey,day,instant});
+        return Object.freeze({analyze,plateKey,day,instant,ledgerIndex});
       })();
       // ZIMAM-FLEET-ANALYTICS-END
 
