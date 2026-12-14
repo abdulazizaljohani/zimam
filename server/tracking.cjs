@@ -60,6 +60,27 @@ function plateName(value) {
   return plate;
 }
 
+// Same full-plate comparison as the dashboard. Preserve order and leading zeros.
+function plateKey(plate) {
+  const key = plate.toUpperCase().replace(/[ -]/g, '').replace(/[أإآٱ]/g, 'ا');
+  check(!/^(?:عام|غيرمحدد|غيرمعروف|UNKNOWN|ALL|NULL|UNDEFINED)$/.test(key));
+  return key;
+}
+
+function configuredPair(value) {
+  if (value == null || value === '') return null;
+  try {
+    const plates = JSON.parse(value);
+    setting(Array.isArray(plates) && plates.length === 2);
+    const keys = plates.map(p => plateKey(plateName(p)));
+    setting(keys[0] !== keys[1] && !keys.includes('NA'));
+    return keys;
+  } catch {
+    // Never echo configuration fragments or plate numbers on startup errors.
+    setting(false);
+  }
+}
+
 function timestamp(value, now) {
   check(typeof value === 'string' &&
     /^\d{4}-\d\d-\d\dT(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,9})?(?:Z|[+-](?:(?:0\d|1[0-3]):[0-5]\d|14:00))$/.test(value));
@@ -69,6 +90,7 @@ function timestamp(value, now) {
 }
 
 function makeParser(cfg) {
+  const pair = configuredPair(cfg.PLATE_PAIR);
   let map;
   try { map = JSON.parse(cfg.MAP || '{}'); } catch { setting(false); }
   setting(record(map) && Object.keys(map).every(k => ['rows', 'companyId', 'fields'].includes(k)));
@@ -91,13 +113,12 @@ function makeParser(cfg) {
     check(Array.isArray(list) && list.length <= 1000);
     const scoped = scope(payload, tenant(payload)) || cfg.SINGLE_COMPANY === '1';
     check(scoped || list.length);
-    const seen = new Set();
-    return list.map(row => {
+    const byPlate = new Map();
+    for (const row of list) {
       check(record(row) && (scope(row, column.companyId(row)) || scoped));
       const plate = plateName(column.plate(row));
-      const key = plate.toUpperCase().replace(/[ -]/g, '').replace(/[أإآٱ]/g, 'ا');
-      check(!seen.has(key) && !/^(?:عام|غيرمحدد|غيرمعروف|UNKNOWN|ALL|NULL|UNDEFINED)$/.test(key));
-      seen.add(key);
+      const key = plateKey(plate);
+      check(!byPlate.has(key));
       const out = { plate, observedAt: timestamp(column.observedAt(row), now) };
       for (const [name, [lo, hi]] of Object.entries(BOUNDS)) {
         let value = column[name](row);
@@ -115,7 +136,15 @@ function makeParser(cfg) {
       check((out.lat == null) === (out.lng == null));
       check(out.tankCapacityLiters !== 0 && !(out.fuelLiters > out.tankCapacityLiters));
       check(!(out.idleHrs > out.engineHrs) && !(out.compressorHrs > out.engineHrs));
-      return out;
+      byPlate.set(key, out);
+    }
+    // Validate the entire tenant snapshot before restricting it. Missing,
+    // duplicate or unlocated devices must never fall back to the full fleet.
+    if (!pair) return [...byPlate.values()];
+    return pair.map(key => {
+      const vehicle = byPlate.get(key);
+      check(vehicle && (vehicle.lat || vehicle.lng));
+      return vehicle;
     });
   };
 }

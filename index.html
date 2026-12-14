@@ -2,7 +2,7 @@
 <html dir="rtl" lang="ar">
 <head>
   <meta charset="UTF-8">
-  <meta name="zimam-release" content="22-fleet-training">
+  <meta name="zimam-release" content="22-fleet-history-60">
   <script>
 (function(){
   const enabled=new URLSearchParams(location.search).get('demo')==='fleet';
@@ -24076,6 +24076,43 @@ const ZIMAM_VOICE_OS = {
 #zt-local span{margin-top:2px}
 #zl-entry[hidden],#zl-open-header[hidden]{display:none!important}
 </style><style>
+
+#zh-map{width:100%;max-width:850px;min-width:0;margin-inline:auto;background:var(--card);border:1px solid var(--border);border-radius:20px;overflow:hidden;color:var(--foreground);box-shadow:0 5px 18px -10px #183a4130;line-height:1.45;text-align:start}
+#zh-map[hidden],#zh-map [hidden],#awn-spotlight-panel:not([data-panel-flow="hero"]) #zh-map,body[data-active-view="section"] #zh-map,#zimam-controls-center-wrap:has([data-workspace-state="mic"]) #zh-map{display:none!important}
+#zh-map button{cursor:pointer;display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:40px;border-radius:12px;font-size:13px;font-weight:800;font-family:inherit}
+#zh-map button:focus-visible{outline:3px solid #c9881b;outline-offset:-3px}
+#zh-map button:disabled{cursor:default}
+#zh-map .zh-head,#zh-blank{display:flex;align-items:center;gap:6px;padding:8px 10px}
+#zh-map .zh-head>div,#zh-info{flex:1;min-width:0}
+#zh-map strong{display:block;font-size:16px}
+#zh-time,#zh-info{display:block;font-size:12px;font-weight:650;color:var(--muted-foreground);overflow-wrap:anywhere}
+#zh-map #zh-expand{width:40px;background:var(--background);border:1px solid var(--border)}
+#zh-map #zh-refresh,#zh-map #zh-pair{color:#fff;background:#006959;padding-inline:10px}
+#zh-map #zh-refresh:disabled{opacity:.7}
+#zh-map #zh-surface{width:100%;height:clamp(194px,24vh,254px);border-radius:0;padding:0;overflow:hidden;background:#f9f6ed;position:relative}
+#zh-map #zh-canvas{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none}
+#zh-map #zh-surface:focus-visible:after{position:absolute;inset:0;content:"";border:3px solid #c9881b}
+#zh-filters{display:flex;gap:5px;padding:6px 8px}
+#zh-map #zh-filters button{flex:1;flex-direction:column;gap:2px;padding:3px 0;font-size:12px;border:1px solid transparent}
+#zh-map #zh-filters button[aria-pressed=true]{border-color:var(--bin);background:color-mix(in srgb,var(--bin) 10%,transparent)}
+#zh-filters span{display:inline-flex;justify-content:center;align-items:center;gap:5px;background:var(--bin);color:#fff;min-width:56px;max-width:100%;padding:3px 7px;line-height:1.35;border-radius:20px;font-size:15px}
+#zh-filters button:disabled span{opacity:.68}
+@media(min-width:610px){#zh-map #zh-filters button{flex-direction:row;font-size:14px;gap:8px}#zh-map .zh-head,#zh-blank{padding-inline:15px}}
+@media(min-width:1024px){
+ #zh-map{display:grid;grid-template-columns:178px minmax(0,1fr);grid-template-rows:auto 1fr;align-items:stretch}
+ #zh-map .zh-head{flex-wrap:wrap;justify-content:space-between;padding:12px 14px 4px;gap:8px}
+ #zh-map .zh-head>div{flex:1 0 100%;text-align:center}
+ #zh-map strong{font-size:18px}
+ #zh-time{font-size:13px}
+ #zh-map #zh-refresh{flex:1}
+ #zh-map #zh-surface{grid-column:2;grid-row:1/3;height:100%;min-height:300px}
+ #zh-filters{flex-direction:column;gap:2px;padding:4px 8px 10px}
+ #zh-map #zh-filters button{justify-content:flex-start;padding:2px 6px;gap:12px}
+ #zh-map #zh-filters span{min-width:67px}
+ #zh-blank{flex-direction:column;align-self:center;text-align:center;padding-bottom:25px;gap:14px}
+ #zh-info{font-size:14px}
+}
+@media(max-width:365px){#zh-map .zh-head,#zh-blank{padding-inline:6px;gap:4px}#zh-map #zh-refresh{padding-inline:7px}#zh-map strong{font-size:14px}#zh-time,#zh-info{font-size:11px}#zh-filters{gap:2px;padding-inline:4px}#zh-filters span{min-width:47px;gap:3px;padding-inline:4px;font-size:14px}}
 #z-focus{width:100%;max-width:850px;display:grid;gap:10px}
 #z-focus[hidden],#z-focus [hidden],#awn-spotlight-panel:not([data-panel-flow="hero"]) #z-focus,body[data-active-view="section"] #z-focus,#zimam-controls-center-wrap:has([data-workspace-state="mic"]) #z-focus{display:none!important}
 #z-attention,.z-frow button,#z-steps button{display:flex;align-items:center;text-align:start;gap:12px;font-weight:750;font-family:inherit;cursor:pointer;min-height:46px;border-radius:15px}
@@ -24118,6 +24155,71 @@ const ZIMAM_VOICE_OS = {
 </style>
 
 <style>
+#z-demo-deck{max-width:850px;margin-inline:auto}
+#z-demo-deck .zd-archive{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px}
+#z-demo-deck .zd-archive button{display:flex;align-items:center;justify-content:center;gap:7px;background:#e8fff6;color:#045347;padding:5px}
+#z-demo-deck .zd-archive svg{width:18px;height:18px}
+#z-demo-deck .zd-tail{display:flex;justify-content:space-between;align-items:center;gap:5px;color:#d4eae7;font-size:12px;margin-top:7px}
+#z-demo-deck #z-demo-zero{padding:6px 10px;color:#ffe4cc;border:1px solid #ffc48b65;background:#2a140d32}
+#z-demo-deck .zd-empty{display:grid;gap:5px;text-align:center}
+#z-demo-deck .zd-empty p{margin:0;font-size:13px}
+#z-demo-deck #z-demo-restore{background:#dcfff1;color:#005342;margin:6px 0}
+#zd-archive{width:min(800px,96vw);height:min(820px,94dvh);border:1px solid #c8dfdc;background:#f5f8f8;color:#102d30;margin:auto;padding:0;border-radius:24px;font-family:inherit;box-shadow:0 20px 60px #041b2440;max-height:96vh;overflow:hidden}
+#zd-archive[open]{display:flex;flex-direction:column}
+#zd-archive::backdrop{background:#03252694;backdrop-filter:blur(3px)}
+#zd-archive [hidden]{display:none!important}
+#zd-archive header,#zd-archive nav,#zd-archive footer,#zd-filter{display:flex;align-items:center;gap:7px;padding:11px 16px;background:white;flex-shrink:0}
+#zd-archive header,#zd-archive footer{justify-content:space-between}
+#zd-archive header{color:white;background:#063f3a;text-align:start;position:static;height:auto}
+#zd-archive header strong{font-size:17px;color:white}
+#zd-archive header small{display:block;color:#cfeee3;font-size:12px}
+#zd-archive button,#zd-archive input,#zd-archive select{font:inherit;font-size:14px;font-weight:700;min-height:42px;color:#095b50;background:#edf7f3;padding:6px 12px;border-radius:12px;cursor:pointer;border:1px solid #d6e8e2;box-sizing:border-box;line-height:1.55}
+#zd-archive button:focus-visible,#zd-archive input:focus-visible,#zd-archive select:focus-visible{outline:3px solid #e0a126;outline-offset:1px}
+#zd-archive button:disabled{opacity:.5;cursor:default}
+#zd-archive button[aria-pressed=true],#zd-archive button[data-book="full"]{background:#086450;color:white}
+#zd-archive nav button{flex:1;padding:4px;min-width:0;white-space:nowrap}
+#zd-archive nav{border-bottom:1px solid #e0ece9}
+#zd-filter{flex-wrap:wrap;padding-block:9px;border-bottom:1px solid #dfe8e6}
+#zd-filter input,#zd-filter select{background:white;min-width:0;max-width:100%;border-color:#cad7d5;color:#152f31;font-size:16px;font-weight:550;cursor:text}
+#zd-filter select{font-size:13px;width:125px;cursor:pointer}
+#zd-filter input{flex:1;width:100%}
+#zd-archive footer{font-size:12px;font-weight:750;border-top:1px solid #dfe8e6;line-height:1.4;text-align:center}
+#zd-list,#zd-books{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;padding:10px 16px;text-align:right}
+#zd-list details{border:1px solid #deebe9;border-radius:14px;background:white;overflow:hidden;line-height:1.65}
+#zd-list details+details{margin-top:7px}
+#zd-list summary{display:block;list-style:none;cursor:pointer;padding:11px 13px;border-inline-start:4px solid #4c9984}
+#zd-list summary[data-sev=warning]{border-color:#df9c30}
+#zd-list summary[data-sev=high]{border-color:#c44435}
+#zd-list summary>div,#zd-books button{display:flex;justify-content:space-between;gap:6px;align-items:center;font-size:15px;font-weight:800}
+#zd-list summary>div span{white-space:nowrap;font-size:12px;padding:2px 7px;background:#eaf4f1;color:#16504a;border-radius:10px}
+#zd-list summary small{display:block;color:#536671;font-size:12px}
+#zd-list summary small:after{content:" ＋";float:left;color:#137561;font-weight:900}
+#zd-list details[open] small:after{content:" −"}
+#zd-list details p,#zd-books p,#zd-list>p{font-size:14px;line-height:1.7;color:#364f56;margin:9px 12px}
+#zd-list details button{margin:0 10px 10px;font-size:13px}
+#zd-books button{background:white;width:100%;font-size:15px;min-height:58px;padding:10px;margin:9px 0;text-align:start}
+#zd-books button span{font-size:12px;font-weight:700;flex-shrink:0;direction:ltr}
+#zd-books output{display:block;color:#065851;font-size:14px;font-weight:750;padding:6px}
+#zd-books small{display:block;margin:8px 0;color:#3a5b5a;font-size:13px}
+@media(max-width:500px){
+ #zd-archive{border-radius:16px;width:98vw;height:95dvh}
+ #zd-archive header,#zd-archive nav,#zd-archive footer,#zd-filter,#zd-list,#zd-books{padding:8px;gap:4px}
+ #zd-archive nav button{font-size:13px}
+ #zd-archive header strong{font-size:15px}
+ #zd-filter select{width:100px;padding:4px}
+ #zd-archive footer button{padding:5px 8px;font-size:13px}
+ #zd-list summary{padding:9px}
+ #zd-list summary>div{font-size:14px}
+ #zd-list summary small{font-size:11px}
+}
+@media(max-width:640px){
+ #awn-spotlight-panel[data-panel-flow="hero"] #zt-options svg{max-width:99px}
+ #awn-spotlight-panel[data-panel-flow="hero"] #zt-quick{gap:6px;padding-block:7px}
+ #awn-spotlight-panel[data-panel-flow="hero"] #zt-options{gap:3px}
+ #awn-spotlight-panel #zimam-mic-text-morph-host[data-workspace-state="hero"] :is(#zimam-single-upload-btn,#btn-mic-tilt-to-text){min-height:54px!important;flex-direction:row;gap:8px;padding-block:7px}
+ #awn-spotlight-panel #zimam-mic-text-morph-host[data-workspace-state="hero"] .z-edit-icon{width:23px;height:23px}
+}
+
 #z-demo-launch{display:flex;align-items:center;gap:10px;justify-content:center;width:100%;min-height:46px;padding:8px 12px;border:1px solid #b1d9ce;background:#effaf5;color:#07594f;font-weight:800;font-size:14px;border-radius:16px}
 #z-demo-launch svg{width:21px;height:21px}
 html[data-training] :is(#z-demo-launch,#zl-open-header,#zl-entry,#zl-open-t,#zl-open-q,#btn-header-company-switch,#btn-share-backup-ios,#btn-export-json-vault,#btn-import-json-vault,#zo-pick,#zo-clear,#btn-sts-run-isolated-sim,#zq-pick,#zq-demo,#zq-clear,#zt-open,#btn-sts-sync-live,#btn-qoyod-api-pull,#btn-check-ota-now){display:none!important}
@@ -24156,6 +24258,25 @@ html[data-training] #zo-next{font-size:12px}
 html[data-training] #zq-control,html[data-training] #zo-map-bar{scroll-margin-top:76px}
 html[data-training] body{overflow-x:clip}
 
+</style>
+<style id="zimam-dictation-style">
+#zimam-controls-center-wrap { min-width:0; }
+#dheeban-user-transcript {
+  width:100%; max-width:850px; min-width:0; box-sizing:border-box; flex:none;
+  font-size:clamp(24px,3.3vw,34px); font-weight:800; line-height:1.58;
+  color:var(--foreground,#103733); text-align:center; white-space:pre-line; text-wrap:balance;
+  overflow-wrap:anywhere; overflow-y:auto; max-height:calc(6.32em + 10px);
+  padding:8px 12px; border-radius:17px; background:var(--background,#f9fbfa);
+  border:1px solid var(--border,#d6e8e5); user-select:text; -webkit-user-select:text;
+  scroll-margin-block:76px 14px;
+}
+@media(max-height:750px) { #dheeban-user-transcript { max-height:calc(4.74em + 10px) } }
+@media(max-height:560px) { #dheeban-user-transcript { max-height:calc(3.16em + 10px) } }
+#dheeban-user-transcript:is(.hidden,:empty){display:none!important}
+#dheeban-user-transcript[data-phase="partial"] {
+  border-color:#10a37f; background:#edfaf4; color:#064e3b;
+}
+[data-theme="dark"] #dheeban-user-transcript[data-phase="partial"] {background:#073e3a;color:#ecfdf5}
 </style>
 </head>
 <body data-os-mode="unified" data-active-view="home" class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 pb-10 xl:pb-8 min-h-screen">
@@ -24363,6 +24484,8 @@ html[data-training] body{overflow-x:clip}
 
       <!-- ================= 3-STATE WORKSPACE CONTROLS (hero | mic | dock) ================= -->
       <div id="zimam-controls-center-wrap" class="flex flex-col items-center gap-3 w-full">
+        <!-- Single ephemeral display. Never use its text to dispatch a command. -->
+        <div id="dheeban-user-transcript" dir="auto" lang="ar" role="group" aria-label="نص طلبك" class="hidden select-text no-print"></div>
         <div id="zimam-mic-text-morph-host" data-workspace-state="hero" data-morph-mode="voice">
           <!-- Choice 1: المايك للصوت + Real-Time 16-Bar Frequency Meter -->
           <div id="zimam-morph-voice-slot" class="zimam-three-choice-card">
@@ -24473,6 +24596,25 @@ html[data-training] body{overflow-x:clip}
           <input id="dheeban-file-in" type="file" multiple accept="image/*,audio/*,video/*,application/pdf,.pdf,.doc,.docx,.xlsx,.xls,.csv,.tsv,.txt,.mp3,.wav,.m4a,.ogg,.webm,.mp4,.mov,.json,.xml,.rtf,.gsr,.kml" class="hidden">
         </div>
 
+
+        <section id="zh-map" dir="rtl" aria-label="خريطة الأسطول المصغّرة" hidden>
+          <div class="zh-head">
+            <div><strong>خريطة الأسطول</strong><small id="zh-time" role="status"></small></div>
+            <button type="button" id="zh-refresh"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10a8 8 0 1 0-1 7M20 4v6h-6"/></svg><span>تحديث</span></button>
+            <button type="button" id="zh-expand" aria-label="فتح خريطة التتبّع الكاملة"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg></button>
+          </div>
+          <button id="zh-surface" type="button" aria-label="عرض التفاصيل في خريطة التتبّع" title="خريطة تقريبية للطرق الرئيسية · Natural Earth">
+            <canvas id="zh-canvas" aria-hidden="true"></canvas>
+          </button>
+          <div id="zh-filters" role="group" aria-label="تصفية المواقع حسب حالة الشاحنات، اضغط مرة أخرى لعرض الكل">
+            <button type="button" data-zh-state="moving" style="--bin:#007b52" aria-pressed="false"><span><svg width="17" height="15" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 15H1V3h13v12H8M14 7h5l4 5v3h-2m-4 0h-3"/><circle cx="6" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/></svg><b>٠</b></span>تسير</button>
+            <button type="button" data-zh-state="idle" style="--bin:#b46100" aria-pressed="false"><span><svg width="17" height="15" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 15H1V3h13v12H8M14 7h5l4 5v3h-2m-4 0h-3"/><circle cx="6" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/></svg><b>٠</b></span>انتظار</button>
+            <button type="button" data-zh-state="parked" style="--bin:#c53e3c" aria-pressed="false"><span><svg width="17" height="15" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 15H1V3h13v12H8M14 7h5l4 5v3h-2m-4 0h-3"/><circle cx="6" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/></svg><b>٠</b></span>متوقفة</button>
+            <button type="button" data-zh-state="late" style="--bin:#536579" aria-pressed="false"><span><svg width="17" height="15" viewBox="0 0 24 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 15H1V3h13v12H8M14 7h5l4 5v3h-2m-4 0h-3"/><circle cx="6" cy="15" r="2.5"/><circle cx="19" cy="15" r="2.5"/></svg><b>٠</b></span>متأخرة</button>
+          </div>
+          <div id="zh-blank" hidden><span id="zh-info"></span><button type="button" id="zh-pair">ربط التتبّع</button></div>
+        </section>
+
         <section id="z-focus" aria-label="أدوات متابعة التشغيل">
           <button type="button" id="z-attention" aria-controls="dheeban-result-stage">
             <span class="z-radar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 1.5 1.5L9 4M4 13l1.5 1.5L9 11M4 20l1.5 1.5L9 18M13 6h7m-7 7h7m-7 7h7"/></svg></span>
@@ -24502,14 +24644,13 @@ html[data-training] body{overflow-x:clip}
           <button id="zimam-mic-discard" type="button" hidden>إلغاء الاستماع</button>
         </div>
         <button type="button" id="zl-entry" aria-haspopup="dialog" hidden>ربط قيود والتتبّع</button>
-        <a id="z-demo-launch" href="?v=9.0&amp;ota=6ba90632&amp;demo=fleet" target="_blank" rel="noopener noreferrer"><svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h12v13H3zM15 9h4l3 4v4h-7z"/><circle cx="7" cy="18" r="2" fill="#effaf5"/><circle cx="18" cy="18" r="2" fill="#effaf5"/></svg>جرّب ٣٠٠ شاحنة ببيانات وهمية</a>
+        <a id="z-demo-launch" href="?v=9.0&amp;ota=6ba90632&amp;demo=fleet" target="_blank" rel="noopener noreferrer"><svg fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h12v13H3zM15 9h4l3 4v4h-7z"/><circle cx="7" cy="18" r="2" fill="#effaf5"/><circle cx="18" cy="18" r="2" fill="#effaf5"/></svg>جرّب ٣٠٠ شاحنة ببيانات وهمية · ٦٠ يومًا</a>
         <div id="dheeban-silence-wrap" class="hidden w-40 h-1.5 rounded-full overflow-hidden bg-slate-200 dark:bg-slate-700 mx-auto">
           <div id="dheeban-silence-bar" class="h-full rounded-full transition-all duration-150" style="width:100%;background:#059669;"></div>
         </div>
 
         <!-- Live Dictation & Direct Answer Display (Hidden on Initial Hero until User Speaks/Types!) -->
         <div id="dheeban-live-caption" class="hidden w-full px-4 py-3 rounded-2xl border bg-[var(--background)] border-[var(--border)] space-y-1.5 select-text text-center sm:text-right">
-          <div id="dheeban-user-transcript" class="text-sm sm:text-base font-bold hidden px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-300"></div>
           <div id="dheeban-agent-transcript" role="status" class="text-base sm:text-lg font-extrabold leading-relaxed text-[var(--foreground)]"></div>
           <div id="zimam-speech-notice" role="status" class="hidden text-xs font-bold text-[var(--muted-foreground)]"></div>
         </div>
@@ -27359,8 +27500,10 @@ html[data-training] body{overflow-x:clip}
   <script>
     (function () {
       const zTraining=window.__ZIMAM_TRAINING__===true;
+      const zTrainingEmpty=zTraining&&new URLSearchParams(location.search).get('empty')==='1';
+      let zArchiveOpen=null;
       if(zTraining&&!window.__ZIMAM_ISOLATED__)return;
-      let zTrainingInvoices=null;
+      let zTrainingInvoices=null, zTrainingHistory=null;
       const trainingId='TRAINING-FLEET-300';
       const SCHEMA_VERSION = '18.0.0';
       const DEFAULT_DIESEL_PRICE_2026 = 1.79;
@@ -28207,16 +28350,17 @@ html[data-training] body{overflow-x:clip}
         for (const f of files) {
           const nb = enc.encode(f.name);
           const dbBytes = typeof f.content === 'string' ? enc.encode(f.content) : f.content;
-          const crc = crc32(dbBytes), sz = dbBytes.length;
+          // Training archives may supply raw DEFLATE bytes plus the original length and CRC.
+          const packed=f.method===8, crc=packed?f.crc:crc32(dbBytes), sz=dbBytes.length, raw=packed?f.rawSize:sz;
           const lh = new Uint8Array(30 + nb.length), lv = new DataView(lh.buffer);
           lv.setUint32(0, 0x04034b50, true); lv.setUint16(4, 20, true); lv.setUint16(6, 0x0800, true);
           lv.setUint16(12, 0x597B, true); lv.setUint32(14, crc, true); lv.setUint32(18, sz, true);
-          lv.setUint32(22, sz, true); lv.setUint16(26, nb.length, true); lh.set(nb, 30);
+          if(packed)lv.setUint16(8,8,true); lv.setUint32(22, raw, true); lv.setUint16(26, nb.length, true); lh.set(nb, 30);
 
           const ch = new Uint8Array(46 + nb.length), cv = new DataView(ch.buffer);
           cv.setUint32(0, 0x02014b50, true); cv.setUint16(4, 20, true); cv.setUint16(6, 20, true);
           cv.setUint16(8, 0x0800, true); cv.setUint16(14, 0x597B, true); cv.setUint32(16, crc, true);
-          cv.setUint32(20, sz, true); cv.setUint32(24, sz, true); cv.setUint16(28, nb.length, true);
+          cv.setUint32(20, sz, true); if(packed)cv.setUint16(10,8,true); cv.setUint32(24, raw, true); cv.setUint16(28, nb.length, true);
           cv.setUint32(42, offset, true); ch.set(nb, 46);
 
           locals.push(lh, dbBytes); centrals.push(ch); offset += lh.length + sz;
@@ -30168,6 +30312,108 @@ html[data-training] body{overflow-x:clip}
       }
 
       // In-memory training tenant only. No persistence, accounts, or provider access.
+      function trainingDetails(db,remote,entry,date,day){
+  const iso=d=>d.split('/').reverse().join('-'),r=n=>Math.round(n*100)/100;
+  const events=[],cutoff=day(6),h={days:60,from:day(59),to:day(0),events,qoyod:remote};
+  const map=[
+    [[26.36,43.98],[26.55,43.82],[26.85,43.47],[27.16,42.97],[27.51,41.71]],
+    [[25.87,43.51],[25.92,43.73],[26.11,43.99],[25.89,45.37],[24.75,46.63]],
+    [[26.36,43.98],[26.30,43.99],[26.24,44.06],[26.17,44.03],[26.09,43.99]],
+    [[27.51,41.71],[27.16,42.97],[26.85,43.47],[26.55,43.82],[26.36,43.98]],
+    [[24.75,46.63],[25.01,46.42],[25.45,45.81],[25.89,45.37],[26.36,43.98]],
+    [[26.09,43.99],[26.04,43.91],[25.97,43.79],[25.92,43.73],[25.87,43.51]]
+  ];
+  const lengths=map.map(path=>{
+    const result=[0];for(let j=1;j<path.length;j++){
+      const [a,b]=path[j-1],[x,y]=path[j];
+      result.push(result[j-1]+111.2*Math.hypot(x-a,(y-b)*Math.cos(Math.PI*(x+a)/360)));
+    }
+    return result.map(n=>n/result[4]);
+  });
+  const trips=new Map(db.trips.map(t=>[t.id,t])),fuel=new Set(db.dieselPayments.map(x=>x.tripId));
+  const ages=new Map(Array.from({length:60},(_,i)=>[date(i),i]));
+  const odo=new Map(db.trucks.map(t=>[t.plateNo,t.odometerKm]));
+  const add=(t,type,severity,title,detail,status,action,dt=t.date)=>{
+    events.push({id:'EV-'+(events.length+1),date:iso(dt),plate:t.plate,driver:t.driver,
+      tripId:t.id||'',docNo:t.docNo||'',type,severity,title,detail,status,action});
+  };
+  // Descending by date keeps the latest odometers in sync with the fleet registry.
+  const tracks=[],nextStart=new Map();
+  for(const t of [...db.trips].sort((a,b)=>ages.get(a.date)-ages.get(b.date))){
+    const n=t.tripNo,active=ages.get(t.date)<7;
+    if(t.isDraft){add(t,'مراجعة','warning','سند قيد التدقيق',t.client,'مفتوح','طابق الوزن مع سند الميزان');continue}
+    const km=[270,385,38,270,350,63][t.routeCode-1]+n%9;
+    const idle=n%19===0?87+n%39:8+n%31;
+    const excess=n%113===0?26:n%19===0?6:n%7-3;
+    Object.assign(t,{distanceKm:km,consumedLiters:t.dieselLiters+excess,excessLiters:Math.max(0,excess),idleMinutes:idle});
+    // Allow for the unladen transfer to the next loading point in the estimated odometer.
+    const route=map[t.routeCode-1],next=nextStart.get(t.plate),[lat,lon]=route[4];
+    const unladen=next?Math.round(1.12*111.2*Math.hypot(next[0]-lat,(next[1]-lon)*Math.cos(Math.PI*(next[0]+lat)/360))):0;
+    const endKm=odo.get(t.plate)-unladen;odo.set(t.plate,endKm-km);nextStart.set(t.plate,route[0]);
+    // Today's positions are served by the live simulator. Archive only finished days.
+    if(ages.get(t.date)>0)tracks.push({t,endKm});
+    if(!fuel.has(t.id))add(t,'الديزل','warning','إيصال ديزل مفقود',t.dieselLiters+' لتر متوقعة','مفتوح','طابق المحفظة بسند المحطة');
+    if(excess>20)add(t,'الديزل','high','استهلاك أعلى من المخطط',excess+' لتر إضافية · يتطلب تحققًا',active?'مفتوح':'تمت المراجعة','قارن معايرة الحساس وساعات المحرك');
+    if(idle>60)add(t,'التشغيل','warning','انتظار طويل عند التحميل',idle+' دقيقة في '+t.source,active?'مفتوح':'تمت المراجعة','راجع موعد دخول الساحة');
+    if(!t.lockedByInvoiceNo)add(t,'الفوترة','warning','رحلة بانتظار الفوترة',t.client+' · '+t.netQty+' طن','مفتوح','راجع سعر النقل ثم جهّز الفاتورة');
+    if(n%17===0)add(t,'التتبع','info','وصول إلى ساحة التفريغ',t.dest+' · '+km+' كم','مكتمل','مراجعة وقت التسليم');
+    if(n%13===0)add(t,'الرحلات','info','تسليم حمولة',t.source+' إلى '+t.dest+' · '+t.netQty+' طن','مكتمل','عرض سند الرحلة');
+    if(n%67===0)add(t,'التتبع','warning','استعادة إشارة التتبع','انقطاع '+(8+n%29)+' دقيقة','مغلق','قارن المسافة بسجل العداد');
+  }
+  const primary=db.trips[0];
+  add(primary,'الديزل','high','هبوط أثناء التوقف','انخفاض تجريبي بمقدار 32 لترًا، يحتاج تحققًا','مفتوح','راجع الحساس وتوثيق السائق');
+  add(db.trips[2],'الفوترة','high','عجز في الكمية المفوترة','3 أطنان × 80 ريالًا قبل الضريبة','مفتوح','راجع السند 00073 والفاتورة TRN-1');
+  add(db.trips[3],'المطابقة','warning','فرق في نسخة قيود التجريبية','الفاتورة TRN-2 · فرق 50.50 ريالًا','مفتوح','راجع المطابقة قبل الاعتماد');
+  const catalog=[['الفلاتر','فلتر هواء',170],['المكابح','بطانات الفرامل',420],['الإطارات','إطار خلفي',1060],
+    ['الكهرباء','بطارية تشغيل',680],['التبريد','خرطوم الرديتر',130],['الزيوت','زيت المحرك',390]];
+  for(let j=0;j<159;j++){
+    const truck=db.trucks[(j*73+9)%300].plateNo,dateText=date(7+Math.floor(j/3)),invoiceNo='PART-H'+(j+1);
+    const [branch,itemName,unitNetPrice]=catalog[(j+Math.floor(j/6))%6],qty=itemName==='إطار خلفي'?2:1;
+    const vendor='ورشة التدريب '+(1+j%4),value=qty*unitNetPrice;
+    const entryNo=entry(dateText,vendor,invoiceNo+' · '+itemName,[['53020006',value*100,truck],['21010002',-value*100,truck]]);
+    db.partsHistory.push({id:invoiceNo,date:dateText,invoiceNo,truck,branch,partNumber:'TRAIN-P'+(catalog.findIndex(x=>x[1]===itemName)+1),itemName,vendor,qty,unitNetPrice,paymentMethod:'آجل'});
+    db.invoices.push({invoiceNo,entryNo,date:dateText,truck,vendor,description:itemName,category:branch,netAmount:value,vatAmount:0,
+      totalAmount:value,paidAmount:0,remainingCredit:value,paymentStatus:'غير مسددة',apAccountCode:'21010002',paymentMethod:'آجل'});
+  }
+  for(const p of db.partsHistory){
+    add({plate:p.truck,driver:db.trucks[Number(p.truck)-1234].driver,date:p.date},'الصيانة','info','تركيب '+p.itemName,p.invoiceNo+' · '+p.vendor+' · '+p.qty*p.unitNetPrice+' ر.س','مكتمل','متابعة عمر القطعة');
+  }
+  for(let j=0;j<db.clientInvoices.length;j++){
+    const v=db.clientInvoices[j],q=remote[j],age=ages.get(v.date);
+    if(age<18||j%11===0)continue;
+    const partial=j%5===0,paid=partial?Math.floor(q.totalHalalas/2):q.totalHalalas;
+    const dt=date(age-4-j%7),amount=paid/100,refNo='RCPT-'+v.invoiceNo;
+    const entryNo=entry(dt,v.clientName,'تحصيل '+v.invoiceNo,[['11020004',paid],['11030155',-paid]]);
+    Object.assign(v,{paidAmount:amount,remainingBalance:(q.totalHalalas-paid)/100,
+      paymentStatus:partial?'مسددة جزئياً':'مسددة بالكامل ✓',lifecycleStage:partial?'PARTIAL':'PAID'});
+    Object.assign(q,{paidHalalas:paid,dueHalalas:q.totalHalalas-paid,status:partial?'partial':'paid'});
+    db.clientPayments.push({id:refNo,entryNo,date:dt,clientName:v.clientName,amountSar:amount,depositAccount:'11020004',
+      allocationMode:v.invoiceNo,allocations:[{invoiceNo:v.invoiceNo,amount}],allocatedSummary:v.invoiceNo,method:'تحويل تدريبي',refNo});
+    add(trips.get(v.tripIds[0]),'التحصيل','info',partial?'تحصيل جزئي':'تحصيل كامل',v.invoiceNo+' · '+amount+' ر.س','مكتمل','مراجعة كشف العميل',dt);
+  }
+  for(const k of ['trips','dieselPayments','clientPayments','partsHistory','clientInvoices','journalEntries','invoices']){
+    h[k]=db[k];db[k]=structuredClone(h[k].filter(x=>iso(x.date)>=cutoff));
+  }
+  events.sort((a,b)=>a.date===b.date?0:a.date<b.date?1:-1);
+  // Freeze the original training snapshot independently of editable weekly records.
+  for(const k of ['trucks','drivers','employees'])h[k]=structuredClone(db[k]);
+  h.nativeDays=7;
+  h.gpsCount=tracks.length*5;
+  h.gps=function*(){
+    for(const {t,endKm} of tracks){
+      const i=t.routeCode-1,km=t.distanceKm,start=300+(t.tripNo*17)%185+t.idleMinutes,speed=62+t.tripNo%18;
+      for(let k=0;k<5;k++){
+        const f=lengths[i][k],dist=Math.round(km*f),[lat,lng]=map[i][k];
+        const minute=start+Math.round(dist/speed*60);
+        const timestamp=iso(t.date)+' '+String(Math.floor(minute/60)).padStart(2,'0')+':'+String(minute%60).padStart(2,'0');
+        yield {id:'FIX-'+t.docNo+'-'+k,timestamp,plate:t.plate,driver:t.driver,tripId:t.id,docNo:t.docNo,lat,lng,
+          speedKph:k===0||k===4?0:speed,odometerKm:endKm-km+dist,consumedLiters:r(f*t.consumedLiters),
+          distanceKm:dist,status:k===0?'انطلاق':k===4?'وصول':'في الطريق',simulated:true};
+      }
+    }
+  };
+  return h;
+}
       function zDemoSeed(db) {
         if(!db?.id||['trucks','drivers','trips','employees','clientInvoices','journalEntries','dieselPayments'].some(k=>db[k]?.length))
           throw Error('التجربة تتطلب سجلًا فارغًا ومعزولًا.');
@@ -30226,15 +30472,16 @@ html[data-training] body{overflow-x:clip}
           return entryNo;
         }
         entry(date(6),'رصيد تدريبي','تأسيس محفظة الوقود',[['11020010',20000000],['31010001',-20000000]]);
+        entry(date(59),'رصيد تدريبي','تمويل محفظة الوقود للأرشيف',[['11020010',120000000],['31010001',-120000000]]);
         // Two to three weekly loads per vehicle. References 00071–00073
         // exercise draft, eligible and independently verified short billing.
-        for(let n=0;n<630;n++){
-          const i=n%300, t=db.trucks[i], plate=t.plateNo, age=n>=600?6:(n>=300?3:0)+(i<6?0:i%3);
+        for(let n=0;n<6000;n++){
+          const i=n%300, t=db.trucks[i], plate=t.plateNo, age=n>=630?7+Math.floor((n-630)*53/5370):n>=600?6:(n>=300?3:0)+(i<6?0:i%3);
           const docNo=pad(71+n,5),id='TRIP-'+docNo,dt=date(age),draft=n===0||n>8&&n%137===0;
           const r=n===2?1:(i+Math.floor(n/300))%6, [source,dest,unitPrice,l]=routes[r];
           const client=clients[r], qty=n===2?28:24+(n*7)%9, net=qty*unitPrice, liters=l+n%7;
           const cost=Math.round(liters*price*100), approved=!draft;
-          const tr={id,tripNo:n+71,docNo,sourceDocNo:docNo,date:dt,loadingDate:dt,unloadingDate:approved?dt:'',
+          const tr={id,tripNo:n+71,docNo,sourceDocNo:docNo,date:dt,routeCode:r+1,loadingDate:dt,unloadingDate:approved?dt:'',
             plate,plateNo:plate,fleetNo:t.fleetNo,driver:t.driver,driverId:t.driverId,source,dest,client,clientAccount:'11030155',
             cargo:'أسمنت سائب',cementType:'أسمنت سائب',tareWt:12,grossWt:12+qty,netQty:qty,unit:'طن',pricingBasis:'بالطن',unitPrice,
             netRevenue:net,vatAmount:net*15/100,grossAmount:net*115/100,driverCommission:net/10,
@@ -30254,14 +30501,16 @@ html[data-training] body{overflow-x:clip}
           if(!group.has(k))group.set(k,[]);
           group.get(k).push(tr);
         }
-        db.nextTripNo=701;
+        db.nextTripNo=6071;
         for(const trips of group.values()){
           const t=trips[0], no=remote.length+1, invoiceNo='TRN-'+no, short=t.docNo==='00073';
           const tons=trips.reduce((a,b)=>a+b.netQty,0)-(short?3:0);
           const net=tons*t.unitPrice*100, vat=Math.round(net*.15), gross=net+vat;
           const commission=Math.round(net/10);
-          const entryNo=entry(t.date,t.client,invoiceNo,[['11030155',gross,t.plate],['601010002',-net,t.plate],
-            ['23050002',-vat],['53020009',commission,t.plate],['22020002',-commission]]);
+          const revenue=trips.map(x=>['601010002',short?-net:-x.netRevenue*100,x.plate,x.id]);
+          const wages=trips.map(x=>['53020009',short?commission:x.netRevenue*10,x.plate,x.id]);
+          const entryNo=entry(t.date,t.client,invoiceNo,[['11030155',gross],...revenue,
+            ['23050002',-vat],...wages,['22020002',-commission]]);
           for(const x of trips){
             const d=db.drivers[Number(x.plate)-1234];
             x.driverCommission=short?commission/100:x.netRevenue/10;
@@ -30294,13 +30543,18 @@ html[data-training] body{overflow-x:clip}
           db.invoices.push({invoiceNo,entryNo,date:dt,truck,vendor,description,category:'الفلاتر',netAmount:value,vatAmount:0,
             totalAmount:value,paidAmount:0,remainingCredit:value,paymentStatus:'غير مسددة',apAccountCode:'21010002',paymentMethod:'آجل'});
         }
-        return {ok:true,companyId:String(db.id),fetchedAt:new Date(now).toISOString(),invoices:remote};
+        zTrainingHistory=trainingDetails(db,remote,entry,date,day);
+        return {ok:true,companyId:String(db.id),fetchedAt:new Date(now).toISOString(),invoices:remote.filter(x=>x.issueDate>=day(6))};
       }
 
       function zTrainingBook(){
         const book=getCleanSeed();
         book.id=trainingId;book.companyCode='TRAIN-300';
-        zTrainingInvoices=zDemoSeed(book);
+        if(!zTrainingEmpty)zTrainingInvoices=zDemoSeed(book);
+        else{
+          book.name=book.profile.name='زِمام · تدريب فارغ';book.syncConfig.autoSync=false;
+          zTrainingInvoices={ok:true,companyId:trainingId,fetchedAt:new Date().toISOString(),invoices:[]};
+        }
         const store={schemaVersion:SCHEMA_VERSION,activeTenantId:trainingId,tenants:{[trainingId]:book},
           masterSecurity:{ownerName:'مشرف التدريب'}};
         localStorage.setItem(SCHEMA_VERSION_KEY,SCHEMA_VERSION);
@@ -30345,6 +30599,9 @@ html[data-training] body{overflow-x:clip}
 
       let authSession = loadAuthSession();
       function saveAuthSession() {
+        cancelActiveMic();
+        clearCommandWords();
+        updateDheebanCaption('', '');
         try { localStorage.setItem(AUTH_SESSION_STORAGE_KEY, JSON.stringify(authSession)); } catch (_) {}
       }
 
@@ -30756,6 +31013,7 @@ html[data-training] body{overflow-x:clip}
       }
 
       function wipeActiveTenantClean(confirmPrompt) {
+        if(zTraining)return zTrainingRestart(true);
         if (confirmPrompt) {
           if (!confirm('تأكيد أول (1/2): سيتم تصفير جميع الرحلات والسيارات والسائقين والقيود للمنشأة النشطة للبدء من الصفر مع الاحتفاظ باسم الشركة وشعارها وشجرة الحسابات. هل تريد المتابعة؟')) return;
           if (!confirm('تأكيد نهائي (2/2): هل أنت متأكد تماماً من تصفير سجلات المنشأة الحالية؟')) return;
@@ -43202,8 +43460,7 @@ html[data-training] body{overflow-x:clip}
         document.getElementById('zimam-live-ingest-progress')?.classList.add('hidden');
         document.getElementById('zimam-attached-files-tray')?.classList.add('hidden');
         document.getElementById('awn-alerts-popover-menu')?.classList.add('hidden');
-        const uEl = document.getElementById('dheeban-user-transcript');
-        if (uEl) { uEl.textContent = ''; uEl.classList.add('hidden'); }
+        clearCommandWords();
         const aEl = document.getElementById('dheeban-agent-transcript');
         if (aEl) aEl.textContent = '';
         document.getElementById('dheeban-live-caption')?.classList.add('hidden');
@@ -43751,6 +44008,7 @@ html[data-training] body{overflow-x:clip}
 
       function refreshAssistantState(opts = {}) {
         if (opts && opts.companySwitched) {
+          clearCommandWords();
           activeTurnId++;
           pendingAssistantAction = pendingDirectPlacementIntent = pendingAmbiguousFileInstruction = lastUniversalFileAnalysisBatch = null;
           awnVoiceEditContext = null;
@@ -43851,22 +44109,53 @@ html[data-training] body{overflow-x:clip}
         }
       }
 
-      function updateDheebanCaption(userTxt, agentTxt) {
+      // Keep the latest words in view, including when late recognition revises a line.
+      // Do not steal focus or scroll away from an answer, map or another section.
+      function showCommandWords(box, words, phase) {
+        box.textContent = words;
+        box.classList.toggle('hidden', !words);
+        if (!words) {
+          box.removeAttribute('data-phase');
+          return;
+        }
+        box.setAttribute('data-phase', phase);
+        requestAnimationFrame(() => {
+          if (!box.textContent || !box.getClientRects().length || document.hidden) return;
+          box.scrollTop = box.scrollHeight;
+          if ((phase === 'final' && !dheebanIsListening) || box.dataset.phase !== phase ||
+              document.body.dataset.activeView !== 'home') return;
+          const rect = box.getBoundingClientRect();
+          const button = document.getElementById('dheeban-emblem-wrap')?.getBoundingClientRect();
+          const bar = document.querySelector('.zimam-solid-topbar')?.getBoundingClientRect();
+          const view = window.visualViewport;
+          const top = Math.max(view?.offsetTop || 0, bar?.bottom || 0) + 8;
+          const bottom = (view?.offsetTop || 0) + (view?.height || innerHeight) - 8;
+          const end = Math.max(rect.bottom, button?.bottom || 0);
+          const delta = Math.min(rect.top - top, Math.max(0, end - bottom));
+          if (Math.abs(delta) > 1) window.scrollBy({top:delta, behavior:'instant'});
+        });
+      }
+      function clearCommandWords() {
+        const box = document.getElementById('dheeban-user-transcript');
+        if (box) showCommandWords(box, '', '');
+        const field = document.getElementById('dheeban-text-in');
+        if (field) field.value = '';
+      }
+      function updateDheebanCaption(userTxt, agentTxt, phase = 'final') {
         const capWrap = document.getElementById('dheeban-live-caption');
         const uEl = document.getElementById('dheeban-user-transcript');
         const aEl = document.getElementById('dheeban-agent-transcript');
         if (uEl && userTxt !== null && userTxt !== undefined) {
-          uEl.textContent = userTxt ? `🗣️ أنت: ${userTxt}` : '';
-          uEl.classList.toggle('hidden', !userTxt);
+          showCommandWords(uEl, String(userTxt || ''), phase);
         }
         if (aEl && agentTxt !== null && agentTxt !== undefined) {
           stopCaptionSyncLoop();
           aEl.textContent = agentTxt ? (sanitizeSpokenAndShownText(agentTxt) || agentTxt) : '';
         }
         if (capWrap) {
-          const hasUser = Boolean(uEl && !uEl.classList.contains('hidden') && String(uEl.textContent || '').trim());
+          const notice = document.getElementById('zimam-speech-notice');
           const hasAgent = Boolean(aEl && String(aEl.textContent || '').trim());
-          capWrap.classList.toggle('hidden', !hasUser && !hasAgent);
+          capWrap.classList.toggle('hidden', !hasAgent && (!notice || notice.classList.contains('hidden')));
         }
       }
 
@@ -50313,6 +50602,7 @@ html[data-training] body{overflow-x:clip}
         let cleanTxt = String(userText || '').trim();
         const hasAudioIn = Boolean(audioInput && audioInput.audioBase64);
         if (!cleanTxt && !hasAudioIn) return null;
+        const originalCommandWords = cleanTxt;
         if(typeof zFuelContinuation==='function'){
           const next=zFuelContinuation(cleanTxt,hasAudioIn,source);
           if(next)cleanTxt=userText=next;
@@ -50329,13 +50619,15 @@ html[data-training] body{overflow-x:clip}
         bargeInStopDheebanAudio();
         const review = hasAudioIn && !z21TrialActive ? null : z21Route(cleanTxt, hasAudioIn, fromVoice, source);
         if (review) {
+          if (originalCommandWords && !document.hidden && myTurnId === activeTurnId && !z21ExternalChange)
+            updateDheebanCaption(originalCommandWords, null);
           if (typeof pendingAssistantAction !== 'undefined') {
             pendingAssistantAction = pendingVoiceEditProposal = awnVoiceEditContext = null;
           }
           return review;
         }
         cleanTxt = assistantCommandText(cleanTxt);
-        if (cleanTxt) updateDheebanCaption(cleanTxt, null);
+        if (cleanTxt) updateDheebanCaption(originalCommandWords, null);
         setDheebanVisualState('thinking', '⚡ جاري التنفيذ الفوري...');
         inspectAndShowHonestSearchBar(cleanTxt, 'searching');
 
@@ -50408,6 +50700,11 @@ html[data-training] body{overflow-x:clip}
 
 
         if(!mute&&!z21TrialActive){
+          if(zTraining&&zArchiveOpen&&/(?:شهرين|الشهرين|ستين يوم|٦٠ يوم|60 يوم|سجل الأحداث|سجل الاحداث|ملفات اكسل|ملفات إكسل|ملفات excel)/i.test(cleanTxt)){
+            const view=/ملف|أكسل|إكسل|اكسل|excel/i.test(cleanTxt)?'files':/رحل/.test(cleanTxt)?'trips':/تتبع|تتبّع/.test(cleanTxt)?'gps':/حدث|حداث|سجل/.test(cleanTxt)?'history':'';
+            const plate=cleanTxt.replace(/[٠-٩۰-۹]/g,v=>v.charCodeAt(0)&15).match(/(?:^|\s)(1[2-5][0-9]{2})(?!\d)/);
+            if(view&&zArchiveOpen(view,plate?.[1]||'',true))return finish({ok:true,spokenReply:'فتحت لك '+({files:'ملفات إكسل',trips:'سجل الرحلات',gps:'نقاط التتبع',history:'الأحداث'})[view]+' لشهرين من التدريب.'});
+          }
           let response;
           if(/(شيت|sheets?|جدول|اكسل|تقرير|تذكر|تذكّر)/i.test(q))response=await zSheets.ask(cleanTxt,myTurnId,source);
           if(myTurnId!==activeTurnId)return {aborted:true};
@@ -50944,6 +51241,7 @@ html[data-training] body{overflow-x:clip}
           return;
         }
         releaseMicCapture();
+        if (capture) updateDheebanCaption('', null);
         dheebanLastTurnWasVoice = false;
         setDheebanVisualState('idle', isDheebanGeminiConnected() ? 'متصل وجاهز' : 'ساحة العمل جاهزة');
         setWorkspaceControlState(hasActiveOptionsInStage() ? 'dock' : 'hero');
@@ -50977,10 +51275,13 @@ html[data-training] body{overflow-x:clip}
         if (pendingAssistantAction || pendingVoiceEditProposal) clearDheebanResultStage();
         awnVoiceEditContext = null;
       };
-      window.addEventListener('pagehide', cancelActiveMic);
+      window.addEventListener('pagehide', () => { cancelActiveMic(); clearCommandWords(); });
       document.addEventListener('visibilitychange', () => { if (document.hidden) cancelActiveMic(); });
       window.addEventListener('storage', e => {
-        if (!e.key || e.key === AUTH_SESSION_STORAGE_KEY || e.key === SAAS_STORE_KEY) cancelActiveMic();
+        if (!e.key || e.key === AUTH_SESSION_STORAGE_KEY || e.key === SAAS_STORE_KEY) {
+          cancelActiveMic();
+          clearCommandWords();
+        }
       });
 
       // Fallback requires its own consent and a connected service. Never upload local reviews.
@@ -51192,7 +51493,7 @@ html[data-training] body{overflow-x:clip}
             text = parts.join(' ').replace(/\s+/g, ' ').trim();
             complete = !!text && results.every((row, i) => row?.isFinal === true && parts[i]);
             lastAt = Date.now();
-            updateDheebanCaption(text, null);
+            updateDheebanCaption(text, null, complete ? 'final' : 'partial');
             if (finishing && complete) end();
           };
           stt.onerror = ev => {
@@ -51431,7 +51732,10 @@ html[data-training] body{overflow-x:clip}
       };
       document.getElementById('btn-dheeban-send')?.addEventListener('click', submitDheebanTextBar);
       document.getElementById('dheeban-text-in')?.addEventListener('focus', () => clearPeekingIdleRetreatTimer());
-      document.getElementById('dheeban-text-in')?.addEventListener('input', () => clearPeekingIdleRetreatTimer());
+      document.getElementById('dheeban-text-in')?.addEventListener('input', e => {
+        clearPeekingIdleRetreatTimer();
+        if (!dheebanIsListening) updateDheebanCaption(e.target.value, null, 'draft');
+      });
       document.getElementById('dheeban-text-in')?.addEventListener('keydown', (e) => {
         clearPeekingIdleRetreatTimer();
         if (e.key === 'Enter' && !e.isComposing && !e.repeat) { e.preventDefault(); submitDheebanTextBar(); }
@@ -53319,7 +53623,7 @@ html[data-training] body{overflow-x:clip}
 
       var zFleetOps = (() => {
         let trainingTimer=0,trainingAt=0;
-        const training=()=>zTraining&&db.id===trainingId&&allowed();
+        const training=()=>zTraining&&!zTrainingEmpty&&db.id===trainingId&&allowed();
         const isTrainingFix=()=>training()&&current?.mode==='demo'&&same(current.scope);
         function refreshTraining(){
           if(!training()||busy||document.hidden||current&&current.mode!=='demo')return;
@@ -53364,7 +53668,171 @@ html[data-training] body{overflow-x:clip}
             !$('cfo-field').classList.contains('hidden') && !$('fld-sub-gps').classList.contains('hidden');
         }
         const mapBar=$('zo-map-bar'),mapRefresh=$('zo-map-refresh'),summary=$('zo-map-summary');
+        // Home shares the authorised fleet snapshot. No external tiles, coordinate
+        // requests or independent polling. Render in CSS pixels at device resolution.
+        const miniMap=(()=>{
+          const box=$('zh-map'),surface=$('zh-surface'),canvas=$('zh-canvas'),ctx=canvas.getContext('2d');
+          const buttons=Array.from($('zh-filters').children);
+          const colors=Object.fromEntries(buttons.map(b=>[b.dataset.zhState,b.style.getPropertyValue('--bin')]));
+          const paths={};
+          let frame=0,active='',markers=[],last=null,ageTimer=0,lastPaint='';
+          const access=()=>allowed()&&!!zimamConnections?.permission('tracking');
+          const trainingEmpty=()=>zTraining&&typeof zTrainingEmpty!=='undefined'&&zTrainingEmpty;
+          const readable=()=>!zTraining&&access()&&!document.hidden&&zimamConnections.canReadTracking();
+          function clear(){
+            clearTimeout(ageTimer);last=null;lastPaint='';active='';markers=[];
+            ctx.clearRect(0,0,canvas.width,canvas.height);box.hidden=true;
+            $('zh-time').textContent=$('zh-info').textContent='';
+            buttons.forEach(b=>{b.querySelector('b').textContent=fmt(0);b.setAttribute('aria-pressed','false')});
+          }
+          function schedule(){
+            if(!frame)frame=requestAnimationFrame(()=>{frame=0;render()});
+          }
+          function draw(points,w,h){
+            const ratio=Math.min(3,window.devicePixelRatio||1);
+            canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+            ctx.setTransform(ratio,0,0,ratio,0,0);
+            const xs=points.map(p=>p.lng),ys=points.map(p=>p.lat);
+            const left=points.length?Math.min(...xs):43.15,right=points.length?Math.max(...xs):47.2;
+            const bottom=points.length?Math.min(...ys):24.1,top=points.length?Math.max(...ys):27.55;
+            const lon=(left+right)/2,lat=(top+bottom)/2,cos=Math.max(.01,Math.cos(lat*Math.PI/180));
+            const sy=Math.min((w-74)/Math.max(1,(right-left)*cos),(h-68)/Math.max(1,top-bottom)),sx=cos*sy;
+            const x0=w/2-sx*lon,y0=h/2+sy*lat;
+            const project=(lng,lat)=>[x0+lng*sx,y0-lat*sy];
+            const layer=(id,fill,line,size,dash=[])=>{
+              const path=new Path2D();
+              path.addPath(paths[id]??=new Path2D(atlasPath(id)),new DOMMatrix([sx,0,0,sy,x0,y0]));
+              if(fill){ctx.fillStyle=fill;ctx.fill(path)}
+              ctx.setLineDash(dash);ctx.lineWidth=size;ctx.strokeStyle=line;ctx.stroke(path);
+            };
+            const [west,south,east,north]=zoAtlas.bbox;
+            ctx.fillStyle='#e9edeb';ctx.fillRect(0,0,w,h);
+            ctx.fillStyle='#bcdfe8';ctx.fillRect(x0+west*sx,y0-north*sy,sx*(east-west),sy*(north-south));
+            ctx.lineJoin='round';ctx.lineCap='round';
+            layer('land','#eceadd','#a5c8c5',.9);
+            layer('saudi','#fbf8f0','#b8bba6',1.3);
+            layer('regions',null,'#bdb5a6',1.1,[4,4]);
+            layer('roads',null,'#fff',4);layer('roads',null,'#becce0',1.8);
+            function dot(x,y,r,fill,line,width){
+              ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();
+              if(line){ctx.lineWidth=width;ctx.strokeStyle=line;ctx.stroke()}
+            }
+            // Bounded clusters prevent overlapping truck icons at dashboard scale.
+            markers=[];
+            const spread=points.length>70?Math.min(46,Math.max(37,w/18)):33;
+            for(const p of points.slice().sort((a,b)=>a.lng-b.lng||a.lat-b.lat)){
+              const [x,y]=project(p.lng,p.lat);
+              const group=markers.find(g=>Math.hypot(x-g.x,y-g.y)<spread);
+              if(group){group.n++;continue}
+              markers.push({x,y,n:1,p});
+            }
+            ctx.textAlign='center';ctx.textBaseline='middle';ctx.direction='rtl';
+            ctx.font='bold 13px Arial, sans-serif';
+            const taken=[[63,h-9,63,9]];
+            function free(x,y,r){
+              return x>r+4&&x<w-r-4&&y>11&&y<h-11&&
+                !taken.some(([a,b,u,v])=>Math.abs(a-x)<u+r&&Math.abs(b-y)<v+9)&&
+                !markers.some(m=>Math.abs(m.x-x)<r+17&&Math.abs(m.y-y)<26);
+            }
+            if(points.length<=2)for(const m of markers){
+              const label=m.n>1?fmt(m.n)+' شاحنة':Array.from(m.p.plate).slice(0,12).join('');
+              const half=ctx.measureText(label).width/2+6;
+              const x=Math.max(half+5,Math.min(w-half-5,m.x));
+              const y=[m.y-31,m.y+31].find(v=>free(x,v,half));
+              if(y===undefined)continue;
+              ctx.fillStyle='#173d46';ctx.beginPath();
+              if(ctx.roundRect)ctx.roundRect(x-half,y-11,2*half,22,6);else ctx.rect(x-half,y-11,2*half,22);
+              ctx.fill();
+              ctx.fillStyle='#fff';ctx.fillText(label,x,y);taken.push([x,y,half,14]);
+            }
+            for(const [lng,lat,name] of places){
+              const [x,y]=project(lng,lat);
+              if(x<2||x>w-2||y<2||y>h-2)continue;
+              const half=ctx.measureText(name).width/2+3;
+              const pos=[[x,y-12],[x,y+13],[x+half+5,y],[x-half-5,y],[x,y-29],[x,y+29],[x+half+22,y],[x-half-22,y]].find(([a,b])=>free(a,b,half));
+              if(!pos)continue;
+              const [a,b]=pos;taken.push([a,b,half,10]);dot(x,y,2.5,'#69818b','#fff',1);
+              ctx.strokeStyle='#fffef9';ctx.lineWidth=3.5;ctx.strokeText(name,a,b);ctx.fillStyle='#354c5a';ctx.fillText(name,a,b);
+            }
+            for(const {x,y,n,p} of markers){
+              const color=n>1?'#3653cc':colors[p.state];
+              dot(x,y,17,color+'25');dot(x,y,13.5,color,'#fff',2);
+              ctx.fillStyle='#fff';
+              if(n>1){
+                ctx.font='bold 14px Arial, sans-serif';ctx.fillText(fmt(n),x,y+1,20);
+              }else{
+                ctx.fillRect(x-8,y-5,9,8);
+                ctx.beginPath();ctx.moveTo(x+2,y-3);ctx.lineTo(x+5,y-3);ctx.lineTo(x+8,y);ctx.lineTo(x+8,y+3);ctx.lineTo(x+2,y+3);ctx.fill();
+                dot(x-4,y+4,2,'white',color,1);dot(x+5,y+4,2,'white',color,1);
+              }
+            }
+            ctx.textAlign='left';ctx.direction='ltr';ctx.font='10px Arial';ctx.fillStyle='#ffffffd9';ctx.fillRect(0,h-16,120,16);
+            ctx.fillStyle='#4f6270';ctx.fillText('Natural Earth · طرق تقريبية',5,h-7);
+          }
+          function render(){
+            clearTimeout(ageTimer);
+            if(!access()||current&&!same(current.scope)){clear();return}
+            box.hidden=false;
+            const w=surface.clientWidth,h=surface.clientHeight;
+            if(!w||!h||document.hidden)return;
+            const now=Date.now(),points=[];
+            let next=Infinity;
+            for(const row of viewRows){
+              if(!goodPoint(row))continue;
+              const remains=90001-(now-Date.parse(row.observedAt));
+              const state=failed||remains<=0||!['moving','idle','parked'].includes(row.status)?'late':row.status;
+              if(remains>0)next=Math.min(next,remains);
+              points.push({lng:row.lng,lat:row.lat,state,key:row.key,plate:row.plate});
+            }
+            if(Number.isFinite(next))ageTimer=setTimeout(schedule,next+10);
+            if(!points.some(p=>p.state===active))active='';
+            const shown=active?points.filter(p=>p.state===active):points;
+            const status=trainingEmpty()?'تجربة فارغة':busy?'جارٍ التحديث…':failed?'تعذّر التحديث':current?.mode==='demo'?'محاكاة':
+              current?.mode==='file'?'ملف ثابت':current?'استلام':readable()?'بانتظار المواقع':'غير مرتبط';
+            $('zh-time').textContent=status+(current?' · '+stamp(Date.parse(current.at)):'');
+            $('zh-refresh').disabled=trainingEmpty()||!!busy;
+            $('zh-refresh').setAttribute('aria-busy',String(!!busy));
+            $('zh-filters').hidden=!points.length;
+            $('zh-blank').hidden=!!points.length;
+            $('zh-info').textContent=trainingEmpty()?'تم تصفير بيانات التدريب':failed?meter.textContent:current?'لا توجد إحداثيات صالحة':readable()?'اضغط تحديث لجلب آخر المواقع':'اربط الشركة لعرض مواقع الشاحنات';
+            $('zh-pair').hidden=zTraining||!!zimamConnections.pairedTracking();
+            for(const b of buttons){
+              const key=b.dataset.zhState,count=points.filter(p=>p.state===key).length;
+              b.querySelector('b').textContent=fmt(count);
+              b.disabled=!count;b.setAttribute('aria-pressed',String(key===active));
+            }
+            const id=[w,h,active,failed,points.filter(p=>p.state==='late').length,points.length].join('/');
+            if(last===current&&id===lastPaint)return;
+            draw(shown,w,h);
+            last=current;lastPaint=id;
+          }
+          function refresh(){
+            if(!access()||busy||document.hidden||trainingEmpty())return;
+            if(training())return refreshTraining();
+            if(readable())return sync(false,false,true);
+            zimamConnections.ask('ربط الشركه');
+          }
+          function open(e){
+            if(!access()||document.hidden)return;
+            const bounds=surface.getBoundingClientRect();
+            const m=e.detail&&e.currentTarget===surface&&last===current&&same(current?.scope)&&
+              markers.find(v=>Math.hypot(v.x+bounds.left-e.clientX,v.y+bounds.top-e.clientY)<18);
+            ask('افتح خريطة التتبع');
+            if(m&&same(current?.scope)&&viewRows.some(v=>v.key===m.p.key)){
+              chosen=m.p.key;focusUnit=m.n>1;zoom=m.n>1?1:0;paintList();
+            }
+          }
+          $('zh-refresh').onclick=refresh;
+          $('zh-pair').onclick=()=>{if(access()&&!training())zimamConnections.ask('ربط الشركه')};
+          surface.onclick=$('zh-expand').onclick=open;
+          for(const b of buttons)b.onclick=()=>{if(access()){active=active===b.dataset.zhState?'':b.dataset.zhState;render()}};
+          new ResizeObserver(schedule).observe(surface);
+          document.addEventListener('zimam-pulse',schedule);
+          window.addEventListener('pageshow',schedule);
+          return {clear,schedule,readable,refresh};
+        })();
         function updateBar(){
+          miniMap.schedule();
           const active=isTrainingFix()||current?.mode==='live'&&same(current.scope);
           mapBar.hidden=!active;
           mapRefresh.disabled=!!busy||!active;
@@ -53396,7 +53864,7 @@ html[data-training] body{overflow-x:clip}
         }
         function resetFilters(){find.value='';filter.value='all';chosen='';shown=30}
         function erase(reason=''){
-          pulse.stop();
+          miniMap.clear();pulse.stop();
           clearInterval(trainingTimer);trainingTimer=0;
           interrupt();fixes.clear();clearLens();current=null;viewRows=[];$('zo-list').onclick=$('zo-map').onclick=null;resetFilters();
           $('zo-view').hidden=true;
@@ -53716,7 +54184,7 @@ html[data-training] body{overflow-x:clip}
           $('btn-sts-sync-live').disabled=true;updateBar();
           return busy;
         }
-        function valid(op){return op===busy&&op.id===serial&&same(op.scope)&&(op.training?training()&&!document.hidden:op.auto?pulse.enabled():visible())}
+        function valid(op){return op===busy&&op.id===serial&&same(op.scope)&&(op.training?training()&&!document.hidden:op.home?miniMap.readable():op.auto?pulse.enabled():visible())}
         function revealMap(snapshot){
           if(!snapshot||snapshot!==current||!same(snapshot.scope)||!visible()||
              !mapBox.childElementCount||document.querySelector('dialog[open]'))return;
@@ -53772,12 +54240,12 @@ html[data-training] body{overflow-x:clip}
           bad_feed:'تعذرت مطابقة بيانات التتبّع. تحقق من اللوحات والوقت والوحدات.',timeout:'انتهت مهلة الاتصال بخادم التتبّع.',
           rate_limited:'بلغ الاتصال حدّ الطلبات. حاول بعد قليل.',upstream:'تعذّر الوصول إلى مزوّد التتبّع.',
           older:'وصلت قراءة أقدم من المعروضة. لم نستبدل البيانات.',missing:'يلزم خادم ربط خاص. اختر «ربط الشركة». جرّب ملفًا أو افتح منصة التتبّع.'};
-        async function sync(fitAll=false,auto=false){
+        async function sync(fitAll=false,auto=false,home=false){
           if(training())return refreshTraining();
-          if(!allowed()||busy||(auto?!pulse.enabled():!visible()))return;
+          if(!allowed()||busy||(home?!miniMap.readable():auto?!pulse.enabled():!visible()))return;
           if(current&&!same(current.scope)){erase();return}
           if(current&&current.mode!=='live')erase();
-          const op=start();op.auto=auto;pulse.start();op.fitAll=fitAll===true;message('جارٍ التحديث من خادم الشركة…');
+          const op=start();op.home=home;op.auto=auto;pulse.start();op.fitAll=fitAll===true;message('جارٍ التحديث من خادم الشركة…');
           if(current)showFixTime();
           const timer=setTimeout(()=>op.ctrl.abort(),12500);
           try{
@@ -53820,12 +54288,12 @@ html[data-training] body{overflow-x:clip}
           }
           $('zo-manual').hidden=!access;
           $('zo-denied').hidden=access;$('zo-control').hidden=!access;
-          zimamTrackingHome?.setScope();
+          zimamTrackingHome?.setScope();miniMap.schedule();
           if(!access||current&&!same(current.scope)||busy&&!same(busy.scope)){
             erase();watched=false;return;
           }
           const on=visible();
-          if(!on){if((watched||busy)&&(!busy?.auto||document.hidden)){interrupt();pulse.resume()}watched=false;return}
+          if(!on){if((watched||busy)&&(!busy?.auto&&!busy?.home||document.hidden)){interrupt();pulse.resume()}watched=false;return}
           if(!watched){watched=true;if(training())refreshTraining();else paint();showFixTime()}
           pulse.draw();
         }
@@ -54237,7 +54705,7 @@ html[data-training] body{overflow-x:clip}
             (t.consumedCount?'استهلاك اليوم '+fmt(t.consumedLiters,'لتر')+' من '+fmt(t.consumedCount)+' مركبات.':'لم يرد قياس استهلاك لهذا اليوم.'):
             'المركبات '+fmt(t.vehicles)+'، المتحركة '+fmt(t.moving)+'، والقراءات القديمة '+fmt(t.stale)+'.')};
         }
-        return {ask,check,erase,allowed,refreshTraining,priorities:pulse.priorities,pulseState:pulse.state,pairPulse:pulse.pair};
+        return {ask,check,erase,allowed,refreshTraining,homeRefresh:miniMap.refresh,priorities:pulse.priorities,pulseState:pulse.state,pairPulse:pulse.pair};
       })();
 
       // Voice input settings only. No credentials or audio in this preference.
@@ -55903,12 +56371,13 @@ var zSheets=(()=>{
           byId('zt-open').focus({preventScroll:true});
         }
         for(const id of ['zt-home','zt-open'])byId(id).addEventListener('click',e=>{
-          if(zTraining){e.preventDefault();return zFleetOps.ask('حدث التتبع')}
+          if(zTraining){e.preventDefault();return id==='zt-home'?zFleetOps.homeRefresh():zFleetOps.ask('حدث التتبع')}
           if(!same(bound)||e.currentTarget.href!==official||document.hidden){
             e.preventDefault();setScope();return;
           }
           if(id==='zt-home'&&zimamConnections.canReadTracking()){
             e.preventDefault();
+            if(zimamConnections.pairedTracking())return zFleetOps.homeRefresh();
             zFleetOps.ask('حدث التتبع');
           }
         });
@@ -56048,6 +56517,125 @@ var zSheets=(()=>{
         return {today,ask,check,measure};
       })();
 
+      function zTrainingRestart(empty){
+        if(!zTraining||!window.__ZIMAM_ISOLATED__||db.id!==trainingId)return;
+        const url=new URL(location.href);
+        url.searchParams.delete('view');url.hash='';
+        if(empty)url.searchParams.set('empty','1');else url.searchParams.delete('empty');
+        location.replace(url.href);
+      }
+      function zTrainingMenu(el){
+        const h=zTrainingHistory;
+        if(!h)return;
+        const dialog=document.createElement('dialog');
+        dialog.id='zd-archive';dialog.dir='rtl';dialog.setAttribute('aria-labelledby','zd-title');
+        dialog.innerHTML='<header><div><strong id="zd-title">سجل الشهرين · بيانات وهمية</strong><small><bdi>'+h.from+'</bdi> إلى <bdi>'+h.to+'</bdi></small></div><button id="zd-close" aria-label="إغلاق السجل">إغلاق</button></header>'+
+          '<nav aria-label="أقسام السجل"><button data-zd="history">الأحداث</button><button data-zd="trips">الرحلات</button><button data-zd="gps">التتبّع</button><button data-zd="files">Excel</button></nav>'+
+          '<div id="zd-filter"><input id="zd-search" type="search" dir="rtl" placeholder="لوحة، سائق، سند…" aria-label="بحث في السجل"><select id="zd-type" aria-label="تصفية السجل"></select></div>'+
+          '<section id="zd-list" aria-label="نتائج البحث"></section>'+
+          '<section id="zd-books" hidden><p>نسخة ثابتة من بيانات التدريب تغطي '+h.days+' يومًا. تتضمن الرحلات والمستندات وحركة الشاحنات. اختر ملفًا لتنزيله على جهازك.</p>'+
+          '<button data-book="full">سجل الشركة الكامل<span>↓ XLSX</span></button>'+
+          '<button data-book="operations">الشاحنات والسائقون والرحلات<span>↓ XLSX</span></button>'+
+          '<button data-book="fuel">التتبّع والديزل والصيانة<span>↓ XLSX</span></button>'+
+          '<button data-book="finance">الحسابات ومطابقة قيود<span>↓ XLSX</span></button>'+
+          '<output id="zd-progress" role="status"></output><small>آخر أسبوع متاح للتجربة في شاشات التشغيل، وتعديلاته لا تغيّر الأرشيف. نقاط التتبّع تخص الأيام المكتملة. المواقع الحالية في الخريطة محاكاة.</small></section>'+
+          '<footer id="zd-pages"><button id="zd-prev">السابق</button><span id="zd-count" role="status"></span><button id="zd-next">التالي</button></footer>';
+        document.body.append(dialog);
+        const list=el('zd-list'),search=el('zd-search'),type=el('zd-type'),progress=el('zd-progress');
+        const tabs=dialog.querySelectorAll('[data-zd]'),books=dialog.querySelectorAll('[data-book]');
+        const normalize=s=>String(s??'').toLowerCase().replace(/[٠-٩۰-۹]/g,v=>v.charCodeAt(0)&15).replace(/[إأآ]/g,'ا').replace(/[ً-ْـ]/g,'');
+        const iso=d=>d.split('/').reverse().join('-');
+        const owner=voiceEditScope(),allowed=()=>zTraining&&!zTrainingEmpty&&zTrainingHistory===h&&db.id===trainingId&&saasStore.tenants[trainingId]===db&&!z21TrialActive&&z21Allowed(owner)&&(!authSession.allowedStations||authSession.allowedStations.includes('fleet'));
+        const show=(node,visible)=>node.hidden=!visible;
+        let view='',page=0,result=[],records=[],gps=null,generating=false,voiceOpened=false;
+        const batch=30;
+        function render(){
+          if(!allowed()){list.replaceChildren();dialog.close();return}
+          const start=page*batch,end=Math.min(start+batch,result.length);
+          el('zd-count').textContent=result.length?(start+1)+' – '+end+' من '+result.length:'لا نتائج';
+          el('zd-prev').disabled=!page;el('zd-next').disabled=end>=result.length;
+          list.replaceChildren();list.scrollTop=0;
+          const add=(node,tag,text)=>{const e=document.createElement(tag);e.textContent=text;node.append(e);return e};
+          if(!result.length)add(list,'p','لا توجد سجلات مطابقة. جرّب رقم لوحة أو سند آخر.');
+          for(let i=start;i<end;i++){
+            const r=result[i],v=r.value,t=view==='trips',e=view==='history';
+            const item=add(list,'details',''),head=add(item,'summary','');head.dataset.sev=r.sev;
+            const label=add(head,'div',r.title);add(label,'span',v.plate+' · '+r.category);
+            add(head,'small',[r.date,v.driver,v.docNo?'سند '+v.docNo:''].filter(Boolean).join('  ·  '));
+            if(e){add(item,'p',v.detail+' · '+v.status);add(item,'p','الخطوة المقترحة — '+v.action)}
+            else if(t){
+              add(item,'p',v.client+' · '+v.netQty+' طن · '+v.grossAmount+' ر.س');
+              add(item,'p',v.isDraft?'بانتظار مراجعة السند':[v.distanceKm+' كم',v.consumedLiters+' لتر ديزل',v.idleMinutes+' دقيقة انتظار',v.lockedByInvoiceNo||'بانتظار الفوترة'].join(' · '));
+            }else{
+              add(item,'p',v.speedKph+' كم/س · '+v.distanceKm+' كم من الانطلاق · '+v.consumedLiters+' لتر');
+              add(item,'p',v.lat+', '+v.lng).dir='ltr';
+            }
+            if(!t&&v.docNo)add(item,'button','عرض سند '+v.docNo).onclick=()=>open('trips',v.docNo);
+            if(t&&!v.isDraft&&r.date<h.to)add(item,'button','نقاط مسار الرحلة').onclick=()=>open('gps',v.docNo);
+            if(t&&db.trips.some(tr=>tr.id===v.id))add(item,'button','فتح السند في التشغيل').onclick=()=>{
+              if(!allowed())return;dialog.close();processDheebanUserCommand('اعرض سند الرحلة '+String(v.docNo).replace(/\D/g,''),null,false,'button');
+            };
+            add(item,'button','أحداث الشاحنة').onclick=()=>open('history',v.plate);
+          }
+        }
+        function filter(){
+          page=0;
+          const words=normalize(search.value).trim().split(/\s+/).filter(Boolean);
+          result=records.filter(r=>(!type.value||r.category===type.value)&&words.every(word=>/^1[2-5][0-9]{2}$/.test(word)?r.value.plate===word:/^0[0-9]{4}$/.test(word)?r.value.docNo===word:r.text.includes(word)));
+          render();
+        }
+        function open(next,query='',voice=false){
+          if(!allowed())return false;
+          if(!dialog.open){voiceOpened=voice;dialog.showModal()}
+          view=next;
+          tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.zd===next)));
+          const files=next==='files';
+          for(const id of ['zd-filter','zd-list','zd-pages'])show(el(id),!files);
+          show(el('zd-books'),files);
+          if(files)return true;
+          if(next==='gps'&&!gps)gps=Array.from(h.gps()).sort((a,b)=>b.timestamp.localeCompare(a.timestamp));
+          const trips=next==='trips',events=next==='history';
+          const data=events?h.events:trips?h.trips:gps;
+          records=data.map(v=>{
+            const date=events?v.date:trips?iso(v.date):v.timestamp;
+            const category=events?v.type:trips?(v.isDraft?'مسودة':'معتمدة'):v.status;
+            const title=events?v.title:trips?v.source+' إلى '+v.dest:v.speedKph+' كم/س';
+            const text=normalize([v.docNo,v.plate,v.driver,date,category,title,v.detail,v.status,v.client,v.lockedByInvoiceNo].join(' '));
+            return {value:v,title,date,category,sev:v.severity||(v.isDraft?'warning':'info'),text};
+          });
+          type.replaceChildren(new Option('الكل',''));
+          for(const category of new Set(records.map(r=>r.category)))type.add(new Option(category,category));
+          search.value=query;filter();return true;
+        }
+        tabs.forEach(b=>b.onclick=()=>open(b.dataset.zd));
+        for(const b of books)b.onclick=async()=>{
+          if(!allowed()||generating)return;
+          generating=true;books.forEach(x=>x.disabled=true);progress.textContent='جارٍ تجهيز أوراق العمل…';
+          try{
+            await new Promise(r=>setTimeout(r,24));
+            const book=await zTrainingExport(b.dataset.book);
+            if(!dialog.open||!allowed()){progress.textContent='أُلغي التنزيل.';return}
+            const link=document.createElement('a'),url=URL.createObjectURL(book.blob);
+            link.href=url;link.download=book.name;dialog.append(link);link.click();link.remove();
+            setTimeout(()=>URL.revokeObjectURL(url),60000);
+            progress.textContent='تم تجهيز '+book.sheets+' ورقة و'+book.rows+' سجلًا. راجع تنزيلات المتصفح.';
+          }catch(_){progress.textContent='تعذر تجهيز الملف. أعد فتح التدريب أو جرّب ملفًا أصغر.'}
+          finally{generating=false;books.forEach(x=>x.disabled=false)}
+        };
+        search.oninput=filter;type.onchange=filter;
+        el('zd-prev').onclick=()=>{if(page){page--;render()}};
+        el('zd-next').onclick=()=>{if((page+1)*batch<result.length){page++;render()}};
+        el('zd-close').onclick=()=>dialog.close();
+        dialog.addEventListener('close',()=>{
+          gps=null;records=[];result=[];list.replaceChildren();
+          if(voiceOpened&&document.body.dataset.activeView==='home'&&allowed())setWorkspaceControlState('hero');
+          voiceOpened=false;
+        });
+        el('z-demo-trips').onclick=()=>open('trips');
+        el('z-demo-history').onclick=()=>open('history');
+        el('z-demo-files').onclick=()=>open('files');
+        zArchiveOpen=open;
+      }
       function zStartTraining(){
         const el=k=>document.getElementById(k);
         const cmd=t=>processDheebanUserCommand(t,null,false,'button');
@@ -56055,15 +56643,37 @@ var zSheets=(()=>{
         el('btn-header-company-switch').insertAdjacentHTML('beforebegin',
           '<div id="z-demo-bar"><div><strong>زِمام · بيانات وهمية</strong><small>تنتهي التعديلات بإعادة التحميل</small></div>'+
           '<a id="z-demo-exit" href="?v=9.0&amp;ota=6ba90632" target="_self" rel="noreferrer">خروج <span aria-hidden="true">←</span></a></div>');
-        el('awn-spotlight-panel').insertAdjacentHTML('afterbegin',
+        const reset=el('btn-reset-clean');
+        if(reset){
+          reset.disabled=false;reset.classList.remove('opacity-50','cursor-not-allowed');
+          reset.textContent='تصفير التجربة';
+          reset.addEventListener('click',e=>{e.stopImmediatePropagation();zTrainingRestart(true)},true);
+          const label=el('chk-unlock-reset')?.closest('label');
+          if(label)label.hidden=true;
+          const card=reset.parentElement.parentElement;
+          card.querySelector('h3').textContent='تصفير بيانات التدريب';
+          card.querySelector('p').textContent='يحذف بيانات التدريب فقط ويترك دفتر الشركة كما هو.';
+        }
+        if(zTrainingEmpty){
+          el('zt-home').removeAttribute('href');
+          el('zt-home').setAttribute('aria-disabled','true');
+          el('zt-home').style.opacity='.6';
+          el('zh-map').insertAdjacentHTML('afterend','<section id="z-demo-deck"><div class="zd-empty"><strong>التدريب فارغ</strong><p>٠ شاحنة · ٠ رحلة · ٠ حدث</p><p>تم التصفير. دفتر الشركة محفوظ.</p><button type="button" id="z-demo-restore">إعادة بيانات الشهرين</button></div></section>');
+          el('z-demo-restore').onclick=()=>zTrainingRestart(false);
+          zFocus.check(true);return;
+        }
+        el('zh-map').insertAdjacentHTML('afterend',
           '<section id="z-demo-deck" aria-label="ملخص أسطول التدريب">'+
           '<div class="zd-head"><span><i></i>محاكاة كل ١٥ ثانية</span><button id="z-demo-map" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16M15 5v16"/></svg>خريطة الأسطول</button></div>'+
-          '<div class="zd-numbers"><button id="z-demo-trucks" type="button"><b>'+db.trucks.length+'</b>شاحنة</button><button id="z-demo-drivers" type="button"><b>'+db.drivers.length+'</b>سائق</button><button id="z-demo-trips" type="button"><b>'+db.trips.length+'</b>رحلة في ٧ أيام</button></div>'+
-          '<div class="zd-tasks"><button id="z-demo-diesel" type="button">هبوط الديزل</button><button id="z-demo-audit" type="button">فرق الفاتورة</button><button id="z-demo-qoyod" type="button">تجربة قيود</button></div></section>');
+          '<div class="zd-numbers"><button id="z-demo-trucks" type="button"><b>'+db.trucks.length+'</b>شاحنة</button><button id="z-demo-drivers" type="button"><b>'+db.drivers.length+'</b>سائق</button><button id="z-demo-trips" type="button"><b>'+zTrainingHistory.trips.length+'</b>رحلة في ٦٠ يومًا</button></div>'+
+          '<div class="zd-tasks"><button id="z-demo-diesel" type="button">هبوط الديزل</button><button id="z-demo-audit" type="button">فرق الفاتورة</button><button id="z-demo-qoyod" type="button">تجربة قيود</button></div>'+
+          '<div class="zd-archive"><button id="z-demo-history" type="button"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 3"/></svg>'+zTrainingHistory.events.length+' حدث</button><button id="z-demo-files" type="button"><svg viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M10 10v10"/></svg>ملفات Excel</button></div>'+
+          '<div class="zd-tail"><span>شهران · بيانات وهمية</span><button id="z-demo-zero" type="button">تصفير التجربة</button></div></section>');
         el('z-focus').insertAdjacentHTML('afterend','<div id="z-demo-hint">جرّب بصوتك أو بالضغط على السؤال<br><button type="button" id="z-demo-find">وين شاحنة ١٢٣٥؟</button> · <button type="button" id="z-demo-slip">اعرض سند الرحلة ٠٠٠٧١</button><br>قد يعالج المتصفح الصوت خارجيًا. استخدم أمثلة التدريب فقط.</div>');
         el('z-demo-map').onclick=()=>cmd('افتح خريطة التتبع');
         el('z-demo-trucks').onclick=()=>{openSectionView('fleet');switchFltSub('registry')};
-        el('z-demo-trips').onclick=()=>cmd('اعرض جدول الرحلات آخر سبعة أيام');
+        el('z-demo-zero').onclick=()=>zTrainingRestart(true);
+        zTrainingMenu(el);
         el('z-demo-drivers').onclick=()=>openSectionView('hrgov');
         el('z-demo-diesel').onclick=()=>cmd('هل فيه سرقة ديزل؟');
         el('z-demo-audit').onclick=()=>cmd('وين راحت فلوس الرحلة ٠٠٠٧٣؟');
@@ -56076,7 +56686,177 @@ var zSheets=(()=>{
         zFocus.check(true);
         const view=new URLSearchParams(location.search).get('view');
         const deep={'fleet-map':'z-demo-map','fuel':'z-demo-diesel','trucks':'z-demo-trucks','invoice':'z-demo-audit','qoyod':'z-demo-qoyod','trips':'z-demo-trips'};
-        if(Object.hasOwn(deep,view))requestAnimationFrame(()=>el(deep[view]).click());
+        if(['history','gps','files'].includes(view))requestAnimationFrame(()=>zArchiveOpen(view));
+        else if(Object.hasOwn(deep,view))requestAnimationFrame(()=>el(deep[view]).click());
+      }
+
+      async function zTrainingExport(type='full') {
+        const titles={full:'أرشيف الأسطول',operations:'الأسطول والرحلات',fuel:'الديزل والتتبع والصيانة',finance:'الحسابات والمطابقة'};
+        if(!Object.hasOwn(titles,type))throw Error('اختر أحد تقارير التدريب.');
+        const owner=voiceEditScope(), history=zTraining&&zTrainingHistory;
+        const authorize=()=>{
+          if(!history||history!==zTrainingHistory||z21TrialActive||!z21Allowed(owner)||db.id!==trainingId||
+             saasStore.tenants[trainingId]!==db||authSession.allowedStations&&!authSession.allowedStations.includes('fleet'))
+            throw Error('التصدير متاح لمشرف التدريب داخل التجربة فقط.');
+        };
+        authorize();
+        const files=[], sheets=[], summary=[], enc=new TextEncoder();
+        const main='http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+        const rel='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+        const pkg='http://schemas.openxmlformats.org/package/2006';
+        const kind='application/vnd.openxmlformats-officedocument.spreadsheetml.';
+        const xml='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+        const clean=v=>xEsc(String(v??'').replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'').slice(0,32767));
+        // Only compile formulas from our own numeric column definitions. All identifiers are inline text.
+        const text=(ref,v,s)=>'<c r="'+ref+'" t="inlineStr" s="'+s+'"><is><t xml:space="preserve">'+clean(v)+'</t></is></c>';
+        const num=(ref,v,s,f='')=>'<c r="'+ref+'" s="'+s+'">'+(f?'<f>'+f+'</f>':'')+'<v>'+v+'</v></c>';
+        const colors=['17334A','0E7369','E1F2ED','F1F6F9'];
+        const fonts=[['1E374A',11,false],['FFFFFF',15,true],['FFFFFF',11,true],['0B6059',11,true]];
+        const formats=['#,##0','#,##0.00','yyyy-mm-dd','yyyy-mm-dd hh:mm','0.000000'];
+        const xf=(font,fill,fmt=0,align='center')=>'<xf xfId="0" fontId="'+font+'" fillId="'+fill+'" borderId="0" numFmtId="'+fmt+'" applyFont="1" applyFill="1" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="'+align+'" vertical="center"/></xf>';
+        const xfs=[xf(0,0),xf(1,2,0,'right'),xf(3,4,0,'right'),xf(2,3)];
+        for(const [font,fill] of [[0,0],[0,5],[3,4]])for(const fmt of [0,164,165,166,167,168])xfs.push(xf(font,fill,fmt));
+        files.push({name:'xl/styles.xml',content:xml+'<styleSheet xmlns="'+main+'"><numFmts count="5">'+
+          formats.map((f,i)=>'<numFmt numFmtId="'+(164+i)+'" formatCode="'+f+'"/>').join('')+
+          '</numFmts><fonts count="4">'+fonts.map(([color,size,b])=>'<font>'+(b?'<b/>':'')+'<sz val="'+size+'"/><color rgb="FF'+color+'"/><name val="Arial"/></font>').join('')+
+          '</fonts><fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+
+          colors.map(c=>'<fill><patternFill patternType="solid"><fgColor rgb="FF'+c+'"/><bgColor indexed="64"/></patternFill></fill>').join('')+
+          '</fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="'+xfs.length+'">'+xfs.join('')+
+          '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'});
+        const serial=value=>{
+          const s=String(value).replace(/^(\d\d)\/(\d\d)\/(\d{4})/,'$3-$2-$1').replace(' ','T');
+          return Date.parse((s.length===10?s+'T00:00':s)+'Z')/86400000+25569;
+        };
+        // Encode bounded row blocks and yield on mobile, even without CompressionStream.
+        async function sheet(name,caption,data,columns,tab='0E7369'){
+          authorize();
+          const id=name==='الملخص'?1:sheets.push(name), last=colLet(columns.length), blocks=[], sums=columns.map(()=>0);
+          const letters=columns.map((_,i)=>colLet(i+1)), hasSum=columns.some(c=>c[4]);
+          let r=3, body='';
+          const row=(n,content,height=21)=>'<row r="'+n+'" ht="'+height+'" customHeight="1">'+content+'</row>';
+          const flush=()=>{blocks.push(enc.encode(body));body=''};
+          const title='زمام   •   '+name+'   |   '+history.from+'   –   '+history.to;
+          body=row(1,text('A1',title,1),34)+row(2,text('A2','بيانات تدريبية فقط   •   '+caption+'   •   المبالغ بالريال السعودي',2),25)+
+               row(3,columns.map(([,label],i)=>text(letters[i]+'3',label,3)).join(''),28);
+          for(const record of data){
+            r++;
+            let cells='';
+            const base=r%2?10:4;
+            for(let i=0;i<columns.length;i++){
+              const [key,,,format=0,total]=columns[i], ref=letters[i]+r;
+              const v=typeof key==='function'?key(record):record[key];
+              if(!format||v==null||v===''){cells+=text(ref,v,base);continue}
+              const n=format===3||format===4?serial(v):Number(v);
+              if(!Number.isFinite(n)){cells+=text(ref,v,base);continue}
+              if(total)sums[i]+=Math.round(n*100);
+              cells+=num(ref,n,base+format);
+            }
+            body+=row(r,cells);
+            if(r%768===0){flush();await new Promise(resolve=>setTimeout(resolve,0));authorize()}
+          }
+          const n=r-3;
+          if(id!==1)summary.push({name,caption,n});
+          if(hasSum&&n)body+=row(r+1,columns.map((c,i)=>{
+            const col=letters[i], ref=col+(r+1);
+            return c[4]?num(ref,sums[i]/100,16+c[3],'SUBTOTAL(9,'+col+'4:'+col+r+')'):text(ref,i?'':'الإجمالي',16);
+          }).join(''),25);
+          const start=xml+'<worksheet xmlns="'+main+'"><sheetPr><tabColor rgb="FF'+tab+'"/></sheetPr><dimension ref="A1:'+last+(r+(hasSum&&n?1:0))+'"/>'+
+            '<sheetViews><sheetView workbookViewId="0" showGridLines="0" rightToLeft="1"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>'+
+            columns.map((c,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+c[2]+'" customWidth="1"/>').join('')+'</cols><sheetData>';
+          blocks.unshift(enc.encode(start));
+          body+='</sheetData>'+(n?'<autoFilter ref="A3:'+last+r+'"/>':'')+'<mergeCells count="2"><mergeCell ref="A1:'+last+'1"/><mergeCell ref="A2:'+last+'2"/></mergeCells></worksheet>';
+          flush();
+          const raw=new Uint8Array(await new Blob(blocks).arrayBuffer());
+          blocks.length=0;
+          const file={name:'xl/worksheets/sheet'+id+'.xml',content:raw};
+          if(typeof CompressionStream==='function'){
+            try{
+              const stream=new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+              const compressed=new Uint8Array(await new Response(stream).arrayBuffer());
+              Object.assign(file,{content:compressed,method:8,crc:crc32(raw),rawSize:raw.length});
+            }catch(_){/* Old browsers can always use uncompressed ZIP entries. */}
+          }
+          authorize();
+          files.push(file);
+        }
+        const date=['date','التاريخ',17,3], plate=['plate','اللوحة',14], driver=['driver','السائق',31], trip=['tripId','مرجع الرحلة',19];
+        const invoice=['invoiceNo','الفاتورة',19], entry=['entryNo','القيد',15], vendor=['vendor','المورد',22];
+        const money=(key,label,total=true)=>[key,label,22,2,total], count=(key,label)=>[key,label,17,1,true];
+        const ops='145E87',fuel='0E7369',finance='8F5922';
+        // Reserve sheet 1 for the directory, completed once the streamed GPS row count is known.
+        sheets.push('الملخص');
+        if(type==='full'||type==='operations'){
+          await sheet('الشاحنات','العداد والصيانة عند نهاية الفترة',history.trucks,[
+            ['fleetNo','رقم الأسطول',18],['plateNo','اللوحة',14],driver,['model','النوع',22],['status','الحالة',16],
+            ['odometerKm','العداد كم',19,1],['pmTask','الصيانة التالية',30],['nextPmKm','موعدها كم',20,1],
+            [t=>t.nextPmKm-t.odometerKm,'المتبقي كم',18,1]],ops);
+          await sheet('السائقون','توزيع السائقين على المركبات',history.drivers,[
+            ['id','رقم السائق',19],['name','اسم السائق',32],['truckCode','اللوحة',15],['score','التقييم',16,1],['aramcoWaitHrs','ساعات الانتظار',21,2],['unjustifiedRoadStopsMin','التوقف غير المبرر بالدقائق',30,1]],ops);
+          await sheet('الرحلات','تتضمن المسودات. الفواتير المعتمدة في تقرير الحسابات',history.trips,[
+            ['docNo','رقم المستند',19],date,plate,driver,['source','التحميل',18],['dest','التفريغ',18],['client','العميل',29],['cargo','الحمولة',20],
+            ['netQty','الكمية بالطن',17,2],money('unitPrice','سعر الطن',false),money('netRevenue','الصافي المقدر',false),
+            [t=>t.isDraft?'مسودة':t.billingStatus,'الحالة',33],['lockedByInvoiceNo','رقم الفاتورة',21],['id','مرجع الرحلة',19],['distanceKm','المسافة كم',18,1],
+            ['consumedLiters','الاستهلاك باللتر',21,2],['excessLiters','الزيادة باللتر',21,2],['idleMinutes','الخمول بالدقائق',21,1]],ops);
+        }
+        if(type==='full'||type==='fuel'){
+          await sheet('الديزل','سندات الوقود المسجلة',history.dieselPayments,[
+            ['refNo','رقم السند',18],date,plate,['driverName','السائق',31],trip,['station','المحطة',23],['method','طريقة الدفع',23],
+            ['liters','لتر',15,2,true],money('pricePerLiter','سعر اللتر',false),money('amountSar','المبلغ'),entry],fuel);
+          await sheet('التتبع','نقاط محاكاة للحمولات بتوقيت الرياض، يشمل العداد تقدير الانتقال فارغًا',history.gps(),[
+            ['timestamp','وقت الرصد',24,4],plate,driver,trip,['id','نقطة التتبع',22],['lat','خط العرض',17,5],['lng','خط الطول',17,5],['status','الحالة',24],
+            ['speedKph','السرعة كم/س',18,1],['odometerKm','العداد كم',18,1],['distanceKm','من الانطلاق كم',21,2],['consumedLiters','اللترات من الانطلاق',26,2]],fuel);
+          await sheet('الصيانة والقطع','مشتريات الورش قبل الضريبة',history.partsHistory,[
+            invoice,date,['truck','اللوحة',15],vendor,['branch','الفئة',19],['partNumber','رقم القطعة',20],['itemName','القطعة',25],
+            count('qty','العدد'),money('unitNetPrice','سعر الوحدة',false),money(x=>Math.round(x.qty*x.unitNetPrice*100)/100,'قيمة القطع')],fuel);
+          await sheet('الأحداث','إشارات تدريبية تستدعي التحقق',history.events,[
+            ['id','الحدث',20],date,plate,driver,trip,['type','الفئة',20],[e=>({high:'مرتفعة',warning:'تنبيه',info:'معلومة'})[e.severity]||e.severity,'الأولوية',19],['title','التنبيه',39],
+            ['detail','التفاصيل',85],['status','الحالة',22],['action','الإجراء',65]],fuel);
+        }
+        if(type==='full'||type==='finance'){
+          const client=['clientName','العميل',28], paid=money('paidAmount','المدفوع');
+          await sheet('فواتير العملاء','الفواتير المسجلة شاملة الضريبة',history.clientInvoices,[
+            invoice,date,client,count('tripsCount','الرحلات'),['totalTons','الأطنان',17,2,true],money('cargoValueNet','قبل الضريبة'),
+            money('vatAmount','الضريبة'),money('totalWithVat','بعد الضريبة'),paid,money('remainingBalance','المتبقي'),['paymentStatus','الحالة',23],entry],finance);
+          await sheet('فواتير الموردين','مشتريات الصيانة والورش',history.invoices,[
+            invoice,date,vendor,['truck','اللوحة',15],['description','البيان',35],money('netAmount','قبل الضريبة'),
+            money('vatAmount','الضريبة'),money('totalAmount','بعد الضريبة'),paid,money('remainingCredit','المتبقي'),entry],finance);
+          await sheet('التحصيل','مقبوضات العملاء',history.clientPayments,[
+            ['refNo','المرجع',22],date,client,['allocatedSummary','التخصيص',48],['method','طريقة السداد',25],
+            ['depositAccount','حساب الإيداع',23],money('amountSar','المبلغ'),entry],finance);
+          const drivers=new Map(history.drivers.map(d=>[d.id,d]));
+          await sheet('الرواتب','تقديرات الشهر الجاري حتى تاريخ التقرير قبل أي استقطاعات',history.employees,[
+            ['driverId','رقم السائق',18],['name','الاسم',32],['truckCode','اللوحة',14],['jobTitle','المسمى',20],
+            money('baseSalary','الأساسي الشهري'),money('housingAllowance','بدل السكن'),money('otherAllowances','بدلات أخرى'),
+            money(e=>drivers.get(e.driverId)?.earnedCommissionsSar,'العمولة حتى الآن'),
+            money(e=>Math.round((e.baseSalary+e.housingAllowance+e.otherAllowances+(drivers.get(e.driverId)?.earnedCommissionsSar||0))*100)/100,'الإجمالي التقديري')],finance);
+          await sheet('اليومية','أطراف القيود المحاسبية',history.journalEntries,[
+            entry,date,['vendor','الطرف',28],['statement','البيان',45],['accountCode','رمز الحساب',19],['accountName','الحساب',36],
+            money('debit','مدين'),money('credit','دائن'),['costCenter','مركز التكلفة',18],trip,['status','الحالة',19]],finance);
+          const matches=zimamCompareQoyod({ok:true,companyId:trainingId,invoices:history.qoyod},
+            {id:trainingId,clientInvoices:history.clientInvoices}).rows;
+          const sar=key=>x=>x[key]==null?'':x[key]/100;
+          await sheet('مطابقة قيود','محاكاة فقط. الفرق يساوي مبلغ قيود ناقص مبلغ زمام',matches,[
+            ['reference','المرجع',20],['issueDate','الإصدار',17,3],['id','معرّف المحاكاة',19],
+            money(sar('totalHalalas'),'قيود التجريبي',false),money(sar('localHalalas'),'زمام',false),
+            money(sar('deltaHalalas'),'الفرق',false),['label','نتيجة المطابقة',58]],finance);
+        }
+        const rows=summary.reduce((n,s)=>n+s.n,0);
+        await sheet('الملخص',titles[type]+' خلال '+history.days+' يوماً',summary,[
+          ['name','ورقة العمل',29],['caption','المحتوى',80],count('n','عدد السجلات')],'17334A');
+        const book='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+        const relationship=(id,part,path)=>'<Relationship Id="rId'+id+'" Type="'+rel+'/'+part+'" Target="'+path+'"/>';
+        const relationships=s=>xml+'<Relationships xmlns="'+pkg+'/relationships">'+s+'</Relationships>';
+        const override=(path,suffix)=>'<Override PartName="/xl/'+path+'.xml" ContentType="'+kind+suffix+'+xml"/>';
+        files.push(
+          {name:'[Content_Types].xml',content:xml+'<Types xmlns="'+pkg+'/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'+
+            override('workbook','sheet.main')+override('styles','styles')+sheets.map((_,i)=>override('worksheets/sheet'+(i+1),'worksheet')).join('')+'</Types>'},
+          {name:'_rels/.rels',content:relationships(relationship(1,'officeDocument','xl/workbook.xml'))},
+          {name:'xl/_rels/workbook.xml.rels',content:relationships(sheets.map((_,i)=>relationship(i+1,'worksheet','worksheets/sheet'+(i+1)+'.xml')).join('')+relationship(sheets.length+1,'styles','styles.xml'))},
+          {name:'xl/workbook.xml',content:xml+'<workbook xmlns="'+main+'" xmlns:r="'+rel+'"><bookViews><workbookView activeTab="0"/></bookViews><sheets>'+
+            sheets.map((v,i)=>'<sheet name="'+clean(v)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>').join('')+'</sheets><calcPr fullCalcOnLoad="1"/></workbook>'});
+        authorize();
+        const name='Zimam-demo-'+type+'-'+history.from+'-'+history.to+'.xlsx';
+        return {name,blob:new Blob([buildZip(files)],{type:book}),rows,sheets:sheets.length};
       }
 
       // Wire Command Palette Listeners

@@ -80,7 +80,7 @@ const time=new Date('2026-12-16T08:00:00.000Z');
     assert.equal(await demo.locator('#z-demo-exit').getAttribute('href').then(h=>new URL(h,demoUrl).href),pageUrl);
     assert.equal(digits(await demo.locator('#z-demo-trucks b').textContent()),'300');
     assert.equal(digits(await demo.locator('#z-demo-drivers b').textContent()),'300');
-    assert.equal(digits(await demo.locator('#z-demo-trips b').textContent()),'630');
+    assert.equal(digits(await demo.locator('#z-demo-trips b').textContent()),'6000');
     pass('Exactly 300 unique truck plates, 300 drivers, distinct draft and approved tickets, no company records.');
     for(const width of [320,360,390,430]){
       await demo.setViewportSize({width,height:844});
