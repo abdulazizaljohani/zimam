@@ -1,7 +1,9 @@
-# زِمام
+# زِمام للنقليات
 
-[Open the maintained public application](https://zimam-fleet-lab.almolam3gmail-com.chatgpt.site/)
+استمر في المستودع [abdulazizaljohani/zimam](https://github.com/abdulazizaljohani/zimam). مدخل الإنتاج المعتمد هو [زِمام](https://abdulazizaljohani.github.io/zimam/?v=9.0&ota=6ba90632). راجع أحدث main، واحتفظ بعمل الفروع المحلية عند الدمج. لا تنشئ موقعًا آخر أو نسخة مرقّمة من التطبيق. سجل التغييرات في Git.
 
-Make cumulative improvements on this repository and the existing linked site. Keep the canonical URL and the project identity. Compare incoming changes to the existing feature set, preserve working flows, and test the affected behavior. Do not create another standalone application for the same topic.
+## مسار العمل
 
-The system module in this release is sourced from the top-level index.html and docs/index.html on main. Preserve both entry points. Keep GitHub changes here, then review and import the new blob into the existing public system module with scripts/import-system.py in the linked site. Redeploy and verify both the lab and company flows. Do not copy private records, real credentials or personal data into a release.
+- اقرأ README.ar.md وqa/RESULTS.ar.md. حرّر index.html الأصلي ثم طابق docs/index.html بايتًا ببايت. اختبر عبر bash qa/verify.sh. طبّق تعديلات الخادم في server فقط. اعزل الاعتمادات على خادم خاص وامنع نشر بيانات الشركة وملفات الاختبار الناتجة.
+- احتفظ بمفاتيح التخزين ودفتر الشركة. أي ميزة جديدة تستخدم تفويض الجلسة وأداة معلومة النتيجة، وتعيد التحقق قبل الحفظ. لا ترحّل من نتيجة OCR أو اقتراح نموذج. راجع الفروقات، والمرجع المفقود، والأصفار الأولى، وعدم تكرار الحدث.
+- اختبر المايك العربي والرد على أندرويد والربط المصرح للتتبّع وقيود والجداول قبل الإطلاق. لا تساو نجاح المحاكاة بنجاح ميداني. لا تفتح اشتراكًا أو تشغّل مزوّدًا مدفوعًا تلقائيًا. استخدم مسار نشر المستودع المخوّل فقط بعد تحقق شروط الإطلاق. تحقّق من النسخة المخدومة ببصمتها.

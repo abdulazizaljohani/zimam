@@ -1,7 +1,7 @@
 {
   "name": "zimam-voice-verification",
   "private": true,
-  "version": "21.2.0",
+  "version": "22.0.0",
   "scripts": {
     "test": "cd .. && node qa/run.cjs",
     "audio": "cd .. && node qa/audio-smoke.cjs",

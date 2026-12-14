@@ -72,10 +72,10 @@ test(92,'سحب صلاحية الإدارة قبل تأكيد صوتي',
  await processDheebanUserCommand('أكد التنفيذ',null,true);
  return [db.employees.length,db.drivers.length];
 },[0,0]);
-test(93,'ديزل بكمية عشرية عربية مع تأكيدين متزامنين',
+test(93,'ديزل بكمية رقمية أو منطوقة مع تأكيدين متزامنين',
 'تنتج ١٠٫٥ لتر لشاحنة ١٢٣٤ بسعر ١٫٧٩ دفعة واحدة بـ١٨٫٨٠ وقيدًا متوازنًا من سطرين، رغم تكرار حدث نهاية الصوت.',
 'فصلت استخراج الكمية واللوحة عن الترحيل، وقربت بالهللة وسحبت التأكيد قبل أول انتظار.',async()=>{
- db.trucks=[{id:'A',plateNo:'1234'}];db.workSystem={...db.workSystem,dieselPrice:1.79};db.dieselPayments=[];db.journalEntries=[];
+ db.trucks=[{id:'A',plateNo:'1234'}];db.workSystem={...db.workSystem,dieselPrice:1.79};
  // Exercise the actual mic button, confirmation and journal through two recognition sessions.
  window.confirm=()=>true;
  window.webkitSpeechRecognition=window.SpeechRecognition=class {
@@ -89,23 +89,41 @@ test(93,'ديزل بكمية عشرية عربية مع تأكيدين متزا�
   r.onresult({resultIndex:0,results:[Object.assign([{transcript:text}],{isFinal:true})]});
   r.onend();r.onend();
  };
- say('سجل ديزل ١٠٫٥ لتر للشاحنة ١٢٣٤');
- await new Promise(r=>setTimeout(r,0));
- const shown=!!document.getElementById('voice-action-review')?.getClientRects().length;
- const n=db.dieselPayments.length;
- say('أكد التنفيذ');
- await processDheebanUserCommand('أكد التنفيذ',null,true);
- const j=db.journalEntries;
- return [shown,n,db.dieselPayments.map(x=>[x.liters,x.amountSar]),j.length,j.reduce((a,x)=>a+x.debit-x.credit,0)];
-},[true,0,[[10.5,18.8]],2,0]);
-test(94,'ديزل دون لوحة رغم وجود شاحنة افتراضية في السجل',
+ const record=async command=>{
+  db.dieselPayments=[];db.journalEntries=[];
+  say(command);
+  await new Promise(r=>setTimeout(r,0));
+  const review=document.getElementById('voice-action-review');
+  const shown=!!review?.getClientRects().length&&review.textContent.includes('10.5 لتر')&&review.textContent.includes('1234');
+  const n=db.dieselPayments.length;
+  say('أكد التنفيذ');
+  await processDheebanUserCommand('أكد التنفيذ',null,true);
+  const j=db.journalEntries;
+  return [shown,n,db.dieselPayments.map(x=>[x.truckCode,x.liters,x.amountSar]),j.length,j.reduce((a,x)=>a+x.debit-x.credit,0)];
+ };
+ return [await record('سجل ديزل ١٠٫٥ لتر للشاحنة ١٢٣٤'),await record('سجل ديزل عشرة فاصلة خمسة لتر للشاحنة ١٢٣٤')];
+},Array(2).fill([true,0,[['1234',10.5,18.8]],2,0]));
+test(94,'إلغاء ديزل منطوق ورفض النفي والكمية أو اللوحة الملتبسة',
 'لا تُربط التعبئة بأول شاحنة ولا يُنشأ سائق أو قيد أو دفعة حتى عند قول تأكيد.',
 'أشترط لوحة مرتبطة بشاحنة محددة قبل تجهيز قيد الديزل.',async()=>{
- db.trucks=[{plateNo:'1234'}];db.drivers=[];db.dieselPayments=[];db.journalEntries=[];
- await processDheebanUserCommand('سجل ديزل ١٠٠ لتر',null,true);
- await processDheebanUserCommand('أكد التنفيذ',null,true);
- return [db.dieselPayments.length,db.journalEntries.length,db.trucks.length,db.drivers.length];
-},[0,0,1,0]);
+ db.trucks=[{plateNo:'0012'}];db.drivers=[];db.dieselPayments=[];db.journalEntries=[];
+ const ask=q=>processDheebanUserCommand(q,null,true);
+ const spoken='سجل ديزل عشرة فاصلة خمسة لتر للشاحنة ١٢٣٤';
+ const preview=await ask('سجل ديزل عشرة لتر للشاحنة ٠٠١٢');
+ const plate=pendingAssistantAction?.intent.args.plate;
+ await ask('إلغاء');await ask('أكد التنفيذ');
+ db.trucks[0].plateNo='1234';
+ const unexpected=[];
+ for(const q of ['سجل ديزل ١٠٠ لتر','سجل ديزل عشرة لتر',spoken.replace('سجل','لا تسجل'),spoken+'؟',
+   'سجل ديزل عشرة أو عشرين لتر للشاحنة ١٢٣٤','سجل ديزل عشرة ٥ لتر للشاحنة ١٢٣٤',
+   'سجل ديزل عشرة فاصلة خمسة فاصلة اثنين لتر للشاحنة ١٢٣٤','سجل ديزل عشرة فاصلة عشرين لتر للشاحنة ١٢٣٤',
+   spoken+' أو ٠٠١٢',spoken.replace('١٢٣٤','١٢ ٣٤'),spoken+' بمبلغ ١٨٫٨٠ ريال']){
+  await ask(q);
+  if(pendingAssistantAction||document.getElementById('voice-action-review'))unexpected.push(q);
+  await ask('أكد التنفيذ');
+ }
+ return [!!preview.pendingAction,plate,unexpected,db.dieselPayments.length,db.journalEntries.length,db.trucks.length,db.drivers.length];
+},[true,'0012',[],0,0,1,0]);
 test(95,'صيانة عشرية مع إلغاء صوتي ثم إعادة الطلب',
 'الإلغاء يبطل التأكيد، ويترتب على طلب جديد وتأكيده ثلاثة أسطر مجموع كل طرف فيها ١١٥٫٥٠ ريالاً.',
 'أبطلت المعاينة الملغاة وفصلت الصافي والضريبة بالهللات.',async()=>{

@@ -1,10 +1,11 @@
 'use strict';
 
-// One fixed, read-only Qoyod sales invoice source per authenticated company.
+// Fixed, read-only Qoyod invoice and optional customer sources per authenticated company.
 // The gateway MUST authorize the role and replace the two trusted headers.
 const { timingSafeEqual } = require('node:crypto');
 const ROUTE = '/api/qoyod/snapshot';
-const ENDPOINT = 'https://api.qoyod.com/2.0/invoices';
+const CUSTOMERS = '/api/qoyod/customers';
+const BASE = 'https://api.qoyod.com/2.0/';
 const TYPES = {
   forbidden: 403, not_found: 404, method: 405, bad_feed: 502, limit: 502,
   upstream_auth: 502, upstream: 502, rate_limited: 503, timeout: 504
@@ -73,10 +74,28 @@ function state(value) {
   }
 }
 
-function invoice(raw) {
-  check(typeof raw.id === 'string' || Number.isSafeInteger(raw.id));
-  const id = String(raw.id);
+function providerID(value) {
+  check(typeof value === 'string' || Number.isSafeInteger(value));
+  const id = String(value);
   check(/^[1-9]\d{0,17}$/.test(id));
+  return id;
+}
+
+// The company grant is never a reason to send phone numbers, email,
+// tax IDs, addresses or the other fields on a customer record.
+function customer(raw) {
+  const id = providerID(raw.id);
+  check(typeof raw.name === 'string');
+  const name = raw.name.trim().normalize('NFC');
+  check(name.length > 0 && name.length <= 180 && !/[<>\p{Cc}\p{Cf}]/u.test(name));
+  check(raw.reference == null || typeof raw.reference === 'string' || Number.isSafeInteger(raw.reference));
+  const reference = String(raw.reference ?? '').trim().normalize('NFC') || null;
+  check(!reference || /^[\p{L}\p{N} .\/_#-]{1,80}$/u.test(reference));
+  return { id, name, reference };
+}
+
+function invoice(raw) {
+  const id = providerID(raw.id);
   check(raw.reference == null || (typeof raw.reference === 'string' && raw.reference.length <= 160));
   const reference = raw.reference?.trim().normalize('NFC') || null;
   check(!reference || /^[\p{L}\p{N} .\/_#-]{1,80}$/u.test(reference));
@@ -159,16 +178,20 @@ function createRelay(env, { fetchImpl = globalThis.fetch, now = Date.now, timeou
   const gateway = env.ZIMAM_QOYOD_PROXY_SECRET;
   const single = env.ZIMAM_QOYOD_SINGLE_COMPANY;
   const currency = env.ZIMAM_QOYOD_CURRENCY;
+  const customers = env.ZIMAM_QOYOD_CUSTOMERS === '1';
+  setting(!env.ZIMAM_QOYOD_CUSTOMERS || customers || env.ZIMAM_QOYOD_CUSTOMERS === '0');
   setting(companyKey(company) && companyKey(remote) && secret(apiKey));
   setting(secret(gateway) && gateway.length >= 32 && gateway !== apiKey);
   setting((!single || single === '1') && (!currency || currency === 'SAR'));
   setting(Number.isInteger(timeoutMs) && timeoutMs >= 1 && timeoutMs <= 8000);
   const expected = new TextEncoder().encode(gateway);
 
-  async function snapshot() {
+  async function snapshot(url) {
+    const contacts = url === CUSTOMERS;
+    const resource = contacts ? 'customers' : 'invoices';
     const signal = AbortSignal.timeout(timeoutMs);
     const limits = { bytes: 0 };
-    const invoices = [];
+    const items = [];
     let last = 0n, paging;
     try {
       for (let page = 1; page <= 50; page++) {
@@ -177,38 +200,39 @@ function createRelay(env, { fetchImpl = globalThis.fetch, now = Date.now, timeou
           if (paging) params.set('page', page);
           else params.set('q[id_gt]', last.toString());
         }
-        const res = await fetchImpl(ENDPOINT + '?' + params, {
+        const res = await fetchImpl(BASE + resource + '?' + params, {
           method: 'GET', credentials: 'omit', redirect: 'error', cache: 'no-store', signal,
           headers: { Accept: 'application/json', 'API-KEY': apiKey }
         });
         const doc = await readPage(res, limits);
         check(Array.isArray(doc) || (record(doc) && doc.ok !== false && doc.success !== false &&
           !doc.error && (!doc.errors || (Array.isArray(doc.errors) && !doc.errors.length))));
-        const rows = Array.isArray(doc) ? doc : doc.invoices;
+        const rows = Array.isArray(doc) ? doc : doc[resource];
         check(Array.isArray(rows));
         pagination(doc, res, page, limits);
         if (page === 1) paging = limits.total_pages != null || limits.total_count != null;
         else if (!paging) check(limits.total_pages == null && limits.total_count == null);
-        if (rows.length + invoices.length > 1000) fail('limit');
+        if (rows.length + items.length > 1000) fail('limit');
         const scoped = scope(doc, remote) || single === '1';
-        const inSar = sar(doc) || currency === 'SAR';
+        const inSar = contacts || sar(doc) || currency === 'SAR';
         check(scoped || rows.length || page > 1);
         for (const row of rows) {
-          check(record(row) && (scope(row, remote) || scoped) && (sar(row) || inSar));
-          const item = invoice(row);
+          check(record(row) && (scope(row, remote) || scoped) && (contacts || sar(row) || inSar));
+          const item = contacts ? customer(row) : invoice(row);
+          if (!contacts && customers && row.contact_id != null) item.contactId = providerID(row.contact_id);
           const next = BigInt(item.id);
           check(next > last);
           last = next;
-          invoices.push(item);
+          items.push(item);
         }
         if (signal.aborted) fail('timeout');
         const pages = limits.total_pages, total = limits.total_count;
         if (pages != null) check(page <= pages || (pages === 0 && page === 1 && !rows.length));
-        if (total != null) check(invoices.length <= total);
-        if (!rows.length || page === pages || invoices.length === total) {
+        if (total != null) check(items.length <= total);
+        if (!rows.length || page === pages || items.length === total) {
           if (pages != null) check(page === Math.max(1, pages) && (page === 1 || rows.length > 0));
-          if (total != null) check(invoices.length === total);
-          return { ok: true, companyId: company, fetchedAt: new Date(now()).toISOString(), invoices };
+          if (total != null) check(items.length === total);
+          return { ok: true, companyId: company, fetchedAt: new Date(now()).toISOString(), [resource]: items };
         }
       }
       fail('limit');
@@ -218,18 +242,18 @@ function createRelay(env, { fetchImpl = globalThis.fetch, now = Date.now, timeou
     }
   }
 
-  let pending;
+  const pending = new Map();
   return async function relay({ method, url, headers = {} }) {
     try {
-      if (url !== ROUTE) fail('not_found');
+      if (url !== ROUTE && !(url === CUSTOMERS && customers)) fail('not_found');
       if (method !== 'GET') fail('method');
       const supplied = headers['x-zimam-gateway'];
       if (typeof supplied !== 'string' || supplied.length !== gateway.length ||
           !/^[!-~]+$/.test(supplied) || !timingSafeEqual(expected, new TextEncoder().encode(supplied)) ||
           headers['x-zimam-authorized-company'] !== company || headers['x-zimam-company'] !== company ||
           (headers['sec-fetch-site'] && headers['sec-fetch-site'] !== 'same-origin')) fail('forbidden');
-      if (!pending) pending = snapshot().finally(() => { pending = undefined; });
-      return { status: 200, body: await pending };
+      if (!pending.has(url)) pending.set(url, snapshot(url).finally(() => pending.delete(url)));
+      return { status: 200, body: await pending.get(url) };
     } catch (error) {
       const code = error instanceof Fault ? error.message : 'upstream';
       return { status: TYPES[code], body: { ok: false, code } };

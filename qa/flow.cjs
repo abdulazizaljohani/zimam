@@ -9,7 +9,7 @@ const {chromium}=require('playwright'),fs=require('node:fs'),assert=require('nod
    await page.route('**/*',r=>r.request().isNavigationRequest()?r.fulfill({body:fs.readFileSync(process.argv[2]||'index.html'),contentType:'text/html; charset=utf-8'}):r.abort());
    page.setDefaultTimeout(5000);
    await page.goto('https://zimam.test/zimam/?v=9.0&ota=6ba90632');
-   assert.equal(await page.locator('meta[name=version]').getAttribute('content'),'21.2.0');
+   assert.equal(await page.locator('meta[name=version]').getAttribute('content'),'22.0.0');
    for(const width of [320,360,390,430,768,1280]){
      await page.setViewportSize({width,height:844});
      await page.waitForTimeout(240);

@@ -3,7 +3,7 @@
 const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict');
 const src=fs.readFileSync(process.argv[2]||'index.html','utf8');
 const context=vm.createContext({});
-for(const name of ['z21Command','z21WantsTransfer','z21Decision','z21Amount','z21TrialIntent']){
+for(const name of ['z21Command','z21WantsTransfer','z21Decision','z21Amount','z21SpokenAmount','z21TrialIntent']){
   const i=src.indexOf('      function '+name+'('),j=src.indexOf('\n      }',i);
   assert(i>0&&j>i,name);
   vm.runInContext(src.slice(i,j+8),context);

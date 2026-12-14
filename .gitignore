@@ -1,0 +1,10 @@
+node_modules/
+.env
+.env.*
+*.local
+*.log
+*.bundle
+artifacts/
+qa/results/
+server/private/
+server/intent-*.json

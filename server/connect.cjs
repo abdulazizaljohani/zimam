@@ -11,8 +11,20 @@ const MAX_LIFETIME = 12 * 60 * 60 * 1000;
 const STATUS = '/api/connect/status';
 const ROUTES = new Map([
   ['/api/qoyod/snapshot', 'qoyod'],
+  ['/api/qoyod/customers', 'customers'],
   ['/api/telematics/snapshot', 'tracking']
 ]);
+// Only explicitly enabled tools can be called. A bearer grant is a capability
+// for the selected tools, independent of the editable browser role.
+const ACTIONS = new Map([
+  ['/api/sheets', { name: 'sheets', bytes: 1000000, perMinute: 4, load: () => require('./sheets.cjs') }],
+  ['/api/scan', { name: 'scan', bytes: 2200000, perMinute: 6, load: () => require('./scan.cjs') }],
+  ['/api/assistant', { name: 'assistant', bytes: 32768, perMinute: 10, load: () => require('./assistant.cjs') }]
+]);
+const ACTION_ERRORS = {
+  invalid: 400, forbidden: 403, pending_review: 409, limit: 413, rate_limited: 429,
+  bad_feed: 502, upstream: 502, upstream_auth: 502, unavailable: 503, timeout: 504
+};
 const RESPONSE = {
   'Vary': 'Origin, Access-Control-Request-Method, Access-Control-Request-Headers',
   'Cache-Control': 'private, no-store',
@@ -48,7 +60,7 @@ function validate(env, started) {
   setting(until === expiresAt || until === expiresAt.replace('.000Z', 'Z'));
   const digest = Buffer.from(raw, 'hex');
   for (const [key, value] of Object.entries(env)) {
-    if (/^ZIMAM_(QOYOD|TRACKING)_/.test(key) && typeof value === 'string' && value) {
+    if (/^ZIMAM_(QOYOD|TRACKING|SHEETS|SCAN|ASSISTANT)_/.test(key) && typeof value === 'string' && value) {
       setting(!timingSafeEqual(hash(value), digest));
     }
   }
@@ -65,56 +77,107 @@ function perMinute(max) {
   };
 }
 
-function createGateway(env, { fetchImpl = globalThis.fetch, now = Date.now } = {}) {
+// Authenticate and check the declared size before consuming any bytes.
+// A company-bound JSON object is the only accepted request body.
+async function readPayload(req, bytes) {
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of req) {
+    size += chunk.byteLength;
+    if (size > bytes) throw Error();
+    chunks.push(chunk);
+  }
+  if (size !== bytes) throw Error();
+  const raw = new TextDecoder('utf-8', { fatal: true }).decode(Buffer.concat(chunks));
+  const data = JSON.parse(raw);
+  if (!data || typeof data !== 'object' || Array.isArray(data) ||
+      typeof data.operationId !== 'string' || !/^[\w-]{8,120}$/.test(data.operationId)) throw Error();
+  return { data, signature: hash(raw).toString('hex') };
+}
+
+function createGateway(env, { fetchImpl = globalThis.fetch, now = Date.now, actionFactories = {} } = {}) {
   const { companyId, origin, expires, expiresAt, digest } = validate(env, now());
   const services = { qoyod: false, tracking: false };
   const handlers = new Map();
-  for (const [url, service] of ROUTES) {
-    const prefix = 'ZIMAM_' + service.toUpperCase() + '_';
+  const configuration = prefix => {
     const cfg = Object.fromEntries(Object.entries(env).filter(([k, v]) => k.startsWith(prefix) && v));
-    if (!Object.keys(cfg).length) continue;
+    if (!Object.keys(cfg).length) return null;
     setting(!cfg[prefix + 'COMPANY'] || cfg[prefix + 'COMPANY'] === companyId);
     cfg[prefix + 'COMPANY'] = companyId;
+    return cfg;
+  };
+  for (const [url, service] of ROUTES) {
+    if (service === 'customers') continue;
+    const prefix = 'ZIMAM_' + service.toUpperCase() + '_';
+    const cfg = configuration(prefix);
+    if (!cfg) continue;
     const secret = randomBytes(32).toString('hex');
     cfg[prefix + 'PROXY_SECRET'] = secret;
     const module = service === 'tracking' ? require('./tracking.cjs') : require('./qoyod.cjs');
     const relay = module.createRelay(cfg, { fetchImpl, now });
     // None of the inbound headers, bearer grant or cookies reach the adapter.
-    handlers.set(url, () => relay({ method: 'GET', url, headers: {
+    const attach = path => handlers.set(path, () => relay({ method: 'GET', url: path, headers: {
       'x-zimam-gateway': secret, 'x-zimam-company': companyId, 'x-zimam-authorized-company': companyId
     }}));
+    attach(url);
     services[service] = true;
+    if (service === 'qoyod' && cfg.ZIMAM_QOYOD_CUSTOMERS === '1') {
+      attach('/api/qoyod/customers');
+      services.customers = true;
+    }
   }
-  setting(handlers.size > 0);
+
+  const enabled = new Set(env.ZIMAM_CONNECT_TOOLS ? env.ZIMAM_CONNECT_TOOLS.split(',').map(s => s.trim()) : []);
+  const actions = new Map();
+  for (const [url, spec] of ACTIONS) {
+    const { name } = spec;
+    if (!enabled.has(name)) continue;
+    const prefix = 'ZIMAM_' + name.toUpperCase() + '_';
+    const cfg = configuration(prefix) ?? { [prefix + 'COMPANY']: companyId };
+    const factory = actionFactories[name] ?? spec.load().createAction;
+    const run = factory(cfg, { fetchImpl, now, companyId });
+    setting(typeof run === 'function');
+    actions.set(url, { run, budget: perMinute(spec.perMinute), pending: new Map() });
+    services[name] = true;
+  }
+  setting(enabled.size === actions.size && handlers.size + actions.size > 0);
   Object.freeze(services);
   const preflight = perMinute(60), calls = perMinute(30), attempts = perMinute(60);
-  return async ({ method, url, headers = {}, headersDistinct }) => {
+  const audit = env.ZIMAM_CONNECT_AUDIT === '1';
+  return async req => {
+    const { method, url, headers = {}, headersDistinct } = req;
+    const spec = ACTIONS.get(url);
+    const verb = spec ? 'POST' : 'GET';
     const out = { ...RESPONSE };
     const fail = (status, code) => ({ status, headers: out, body: { ok: false, code } });
     const throttled = () => fail(429, 'rate_limited');
-    if (url !== STATUS && !ROUTES.has(url)) return fail(404, 'unavailable');
+    if (url !== STATUS && !ROUTES.has(url) && !spec) return fail(404, 'unavailable');
     if (headers.origin !== origin) return fail(403, 'forbidden');
     out['Access-Control-Allow-Origin'] = origin;
     if (headers.cookie != null || headers['transfer-encoding'] != null ||
-        (headers['content-length'] != null && headers['content-length'] !== '0') ||
-        ['origin', 'authorization', 'x-zimam-company'].some(k => (headersDistinct?.[k]?.length || 0) > 1)) {
+        headers['content-encoding'] != null ||
+        (method !== 'POST' && headers['content-length'] != null && headers['content-length'] !== '0') ||
+        ['origin', 'authorization', 'x-zimam-company', 'content-length', 'content-type'].some(k => (headersDistinct?.[k]?.length || 0) > 1)) {
       return fail(403, 'forbidden');
     }
     const time = now();
     if (method === 'OPTIONS') {
       if (!preflight(time)) return throttled();
       const names = (headers['access-control-request-headers'] || '').toLowerCase().split(',').map(s => s.trim());
-      if (headers['access-control-request-method'] !== 'GET' ||
+      const allowed = ['authorization', 'x-zimam-company', 'cache-control', 'pragma'];
+      if (spec) allowed.push('content-type');
+      if (headers['access-control-request-method'] !== verb ||
           !names.includes('authorization') || !names.includes('x-zimam-company') ||
-          names.some(s => !['authorization', 'x-zimam-company', 'cache-control', 'pragma'].includes(s))) {
+          names.some(s => !allowed.includes(s))) {
         return fail(403, 'forbidden');
       }
-      out['Access-Control-Allow-Methods'] = 'GET';
-      out['Access-Control-Allow-Headers'] = 'Authorization, X-Zimam-Company, Cache-Control, Pragma';
+      out['Access-Control-Allow-Methods'] = verb;
+      out['Access-Control-Allow-Headers'] = 'Authorization, X-Zimam-Company, Cache-Control, Pragma' +
+        (spec ? ', Content-Type' : '');
       out['Access-Control-Max-Age'] = '60';
       return { status: 204, headers: out, body: null };
     }
-    if (method !== 'GET') return fail(405, 'method');
+    if (method !== verb) return fail(405, 'method');
     const bearer = headers.authorization;
     if (typeof bearer !== 'string' || !/^Bearer zp1_[\w-]{43}$/.test(bearer) ||
         !timingSafeEqual(hash(bearer.slice(7)), digest) ||
@@ -125,6 +188,55 @@ function createGateway(env, { fetchImpl = globalThis.fetch, now = Date.now } = {
     if (url === STATUS) {
       return { status: 200, headers: out, body: { ok: true, companyId, expiresAt, services } };
     }
+    if (spec) {
+      const action = actions.get(url);
+      if (!action) return fail(503, 'unavailable');
+      if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/i.test(headers['content-type'] || '') ||
+          !/^[1-9]\d{0,8}$/.test(headers['content-length'] || '')) return fail(400, 'invalid');
+      const length = Number(headers['content-length']);
+      if (length > spec.bytes) return fail(413, 'limit');
+      let payload;
+      try { payload = await readPayload(req, length); }
+      catch { return fail(400, 'invalid'); }
+      const { data, signature } = payload;
+      if (data.companyId !== companyId || now() >= expires) return fail(403, 'forbidden');
+      // Merge concurrent retries only. The Sheets adapter owns durable
+      // replay protection for ambiguous or completed external writes.
+      const id = data.operationId;
+      let record = action.pending.get(id);
+      if (record && record.signature !== signature) return fail(400, 'invalid');
+      if (!record) {
+        if (action.pending.size >= 3 || !action.budget(now())) return throttled();
+        const promise = Promise.resolve().then(() => action.run(data))
+          .catch(() => ({ ok:false, code:'upstream' }))
+          .then(result => {
+            if (audit) {
+              // No customer, location, credentials, user text, file or original operation ID.
+              const status = result?.ok === true ? 'ok' :
+                typeof result?.code === 'string' && Object.hasOwn(ACTION_ERRORS, result.code) ? result.code : 'upstream';
+              process.stdout.write(JSON.stringify({
+                time: new Date(time).toISOString(), action: spec.name, id: hash(id).toString('hex').slice(0,24),
+                durationMs: Math.max(0, now()-time), bytes:length, status,
+                reused: result?.reused === true || result?.cached === true
+              }) + '\n');
+            }
+            return result;
+          })
+          .finally(() => action.pending.delete(id));
+        record = { signature, promise };
+        action.pending.set(id, record);
+      }
+      let result;
+      try { result = await record.promise; }
+      catch { return fail(502, 'upstream'); }
+      if (now() >= expires) return fail(403, 'forbidden');
+      if (result?.ok !== true) {
+        const code = typeof result?.code === 'string' && Object.hasOwn(ACTION_ERRORS, result.code) ? result.code : 'upstream';
+        return fail(ACTION_ERRORS[code], code);
+      }
+      if (result.companyId != null && result.companyId !== companyId) return fail(502, 'bad_feed');
+      return { status: 200, headers: out, body: { ...result, companyId } };
+    }
     const read = handlers.get(url);
     if (!read) return fail(503, 'unavailable');
     try {
@@ -134,7 +246,7 @@ function createGateway(env, { fetchImpl = globalThis.fetch, now = Date.now } = {
         return fail([403, 429, 502, 503, 504].includes(status) ? status : 502,
           PUBLIC_ERRORS.has(body?.code) ? body.code : 'upstream');
       }
-      const key = ROUTES.get(url) === 'tracking' ? 'vehicles' : 'invoices';
+      const key = { tracking: 'vehicles', qoyod: 'invoices', customers: 'customers' }[ROUTES.get(url)];
       if (body.companyId !== companyId || !Array.isArray(body[key])) return fail(502, 'bad_feed');
       return { status, headers: out, body: { ok: true, companyId, fetchedAt: body.fetchedAt, [key]: body[key] } };
     } catch { return fail(502, 'upstream'); }

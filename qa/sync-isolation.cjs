@@ -33,7 +33,7 @@ function setup() {
   const queued = new Set(), calls=[], cards=[], stores = new Map();
   const c = vm.createContext({
     saasStore:{activeTenantId:a.id, tenants:{A:a,B:b}, updatedAt:1}, db:a,
-    z21ExternalChange:false, z21TrialActive:false, confirmedAssistantAction:Symbol('test-only'), activeTurnId:1, authSession:{role:'super_admin',userName:'اختبار'},
+    zTraining:false, trainingId:"TRAINING-FLEET-300", z21ExternalChange:false, z21TrialActive:false, confirmedAssistantAction:Symbol('test-only'), activeTurnId:1, authSession:{role:'super_admin',userName:'اختبار'},
     cloudSyncTimer:null, location:{hostname:'example.github.io',protocol:'https:'},
     SAAS_STORE_KEY:'demo', SCHEMA_VERSION_KEY:'schema', SCHEMA_VERSION:'test',
     DEFAULT_DIESEL_PRICE_2026:1.79, nowDate:()=> '13/12/2026',
@@ -57,6 +57,14 @@ const journal = entryNo => [
 ];
 const tests = [];
 const check=(title,fn)=>tests.push({title,fn});
+check('التدريب يمنع جدولة الرفع ويرفض حفظ شركة غير تدريبية',async({c,calls,stores,runTimers})=>{
+  c.zTraining=true;
+  c.triggerBackgroundCloudSync();
+  await runTimers();
+  assert.equal(calls.length,0);
+  assert.equal(c.saveDB(true),false);
+  assert.equal(stores.size,0);
+});
 check('الاستضافة الخاصة دون إعداد مزامنة لا ترسل سجل الشركة تلقائياً', async ({c,a,calls})=>{
   a.syncConfig={};c.location.hostname='zimam.test';
   const result=await c.runLiveRecordSyncNow(true);
