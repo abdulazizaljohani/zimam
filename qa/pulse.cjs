@@ -65,6 +65,12 @@ const iso=ms=>new Date(ms).toISOString();
         return Response.json(status===200?{companyId:company,vehicles:empty?[]:[reading]}:{ok:false},{status});
       }});
     const advance=ms=>p.clock.fastForward(ms);
+    // All HTTP is intercepted above. Drive the browser's connectivity signal
+    // separately so this test also works on an offline test runner.
+    const connectivity=online=>p.evaluate(value=>{
+      Object.defineProperty(navigator,'onLine',{value,configurable:true});
+      window.dispatchEvent(new Event(value?'online':'offline'));
+    },online);
     async function poll(ms){
       const before=calls;
       await Promise.all([p.waitForResponse(r=>r.url()===host+'/api/telematics/snapshot'&&r.request().method()==='GET'),advance(ms)]);
@@ -81,6 +87,7 @@ const iso=ms=>new Date(ms).toISOString();
     assert.doesNotMatch((await alerts()).join(' '),/OTHER/);
     assert.match((await alerts()).join(' '),/إطار تجريبي/);
     step('Local service and parts estimates exclude foreign records and require three observations. No unpaired poll.');
+    await connectivity(true);
     await $('zl-open-t').click();
     await p.locator('#zl-advanced > summary').click();
     await $('zl-url').fill(host);await $('zl-code').fill(grant.code);
@@ -151,6 +158,18 @@ const iso=ms=>new Date(ms).toISOString();
     await run(()=>zFleetOps.ask('افتح التتبع'));
     assert.match(await $('zo-detail').textContent(),/26.35300/);
     step('Telemetry keeps updating while using another section without forcing navigation.');
+    const reads=calls;
+    await connectivity(false);
+    await advance(31000);
+    assert.equal(calls,reads);
+    assert.equal((await state()).offline,true);
+    await sample({},-2000);
+    await Promise.all([p.waitForResponse(r=>r.url()===host+'/api/telematics/snapshot'&&r.request().method()==='GET'),connectivity(true)]);
+    await p.waitForFunction(()=>!document.getElementById('btn-sts-sync-live').disabled);
+    assert.equal(calls,reads+1);
+    assert.equal((await state()).observedAt,reading.observedAt);
+    assert.equal((await state()).offline,false);
+    step('An offline tab suspends polling. Reconnection gets one new synthetic fix.');
     await $('zl-open-t').click();await $('zl-disconnect').click();
     const end=calls;await advance(65000);
     assert.equal(calls,end);assert.equal((await state()).active,false);assert.equal((await state()).count,0);

@@ -19,6 +19,7 @@ if [[ -n "${ZIMAM_BASE_HTML:-}" ]];then export ZIMAM_BASE_HTML="$(realpath "$ZIM
 cd "$out"
 A="$src/qa/invoice-audit"
 node "$A/proof.cjs" "$src/index.html"
+node "$A/ten-trips.cjs" "$src/index.html"
 if [[ -n "${ZIMAM_BASE_HTML:-}" ]] || git -C "$src" cat-file -e 9920b7e712bd1f25409f607dd4dd3e98daa22ecf:index.html 2>/dev/null;then
   node "$A/empty.cjs"
   for w in 320 390 430; do

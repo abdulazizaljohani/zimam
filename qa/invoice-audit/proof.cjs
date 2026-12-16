@@ -103,6 +103,39 @@ const base=(billed=29,net=2117,discount=0,ts=[trip()])=>{
  for(const stage of ['REVERSED','DEBIT_ADJUSTED','DRAFT','CANCELLED_BY_CN','DISPUTED','CREDITED_CANCELLED','CREDITED_ADJUSTED','PENDING'])
   await check(stage,altered(base,(b,t,i)=>i.lifecycleStage=stage));
  await check('فاتورة فردية دون حقل خصم',altered(base,(b,t,i)=>delete i.discount),'short',14600);
+ await check('قيمة الخصم مجهولة صراحة',altered(base,(b,t,i)=>i.discount=null));
+ await check('فاتورة مجمعة دون حقل خصم',altered(()=>base(38,2774,0,two),(b,t,i)=>delete i.discount));
+ for(const [msg,change] of [
+  ['معرّف فاتورة الرحلة يشير إلى سجل آخر',(b,t,i)=>{i.id='F-1';t.clientInvoiceId='F-2'}],
+  ['معرّف فاتورة مكرر برقم فاتورة مختلف',(b,t,i)=>{
+    i.id='F-1';b.clientInvoices.push({...i,id:'F-١',invoiceNo:'I-6',entryNo:72,tripIds:['other']});
+  }],
+  ['شطب برقم الفاتورة مع وجود معرّف داخلي',(b,t,i)=>{
+    i.id='F-1';b.deletedTombstones.push({table:'clientInvoices',recordId:i.invoiceNo});
+  }],
+  ['إلغاء مسجل في حالة السداد',(b,t,i)=>i.paymentStatus='cancelled'],
+  ['مرجع فاتورة مختلف في قيد الإيراد',(b,t,i,j)=>j[1].invoiceNo='I-6'],
+  ['عملة المنشأة تختلف عن الريال',b=>b.profile.currency='USD'],
+  ['سند لا يزال بحاجة للمراجعة',(b,t)=>t.needsReview=true],
+  ['سعر مقترح فقط دون سعر معتمد',(b,t)=>{t.suggestedRate=t.unitPrice;delete t.unitPrice}],
+  ['كسور كيلوغرام مع بقاء الصافي صحيحًا',(b,t)=>{t.grossWt=44.0001;t.tareWt=13.0001}],
+  ['وحدة وزن غير مدعومة',(b,t)=>t.unit='رطل']
+ ])await check(msg,altered(base,change));
+ // The reviewed image stores whole kilograms, while the trip stores tons.
+ const scanned=patch=>altered(base,(b,t)=>{
+   t.scanDocuments=[{id:'scan-1',tenantId:b.id,kind:'ticket',docNo:t.docNo,plate:t.plateNo,date:'2026-11-11',
+     grossKg:44000,tareKg:13000,calculatedKg:31000,printedKg:null,reviewedPrintedKg:31000,
+     status:'reviewed',reviewedBy:t.auditedBy,reviewedAt:'2026-11-12T10:00:00Z',...patch}];
+ });
+ await check('صافي صورة راجعه الموظف بالكيلوغرام يطابق السند بالطن',scanned(),'short',14600);
+ await check('رقم صورة السند المراجعة يختلف عن الأصل',scanned({docNo:'W-158'}));
+ await check('الصافي المطبوع بعد المراجعة يخالف الوزن المحسوب',scanned({reviewedPrintedKg:30999}));
+ await check('مراجع صورة مجهول',scanned({reviewedBy:''}));
+ await check('صورة مشطوبة',scanned({isDeleted:true}));
+ await check('صورة لشاحنة أخرى',scanned({plate:'OTHER'}));
+ await check('صورة ليوم آخر',scanned({date:'2026-11-10'}));
+ await check('قائمة مرفقات تالفة',altered(base,(b,t)=>t.scanDocuments={}));
+ await check('مرفق مفقود',altered(base,(b,t)=>t.scanDocuments=[null]));
  await check('اسم مصنع ونص سند غير موثوقين',altered(base,(b,t)=>{t.source='<img src=x>';t.docNo=t.sourceDocNo='<script>window.err=1</script>'}),'short',14600);
  await check('استبعاد مسودة غير مرتبطة',altered(base,(b,t)=>b.trips.unshift({...t,id:'other',auditStatus:'pending_audit',lockedByInvoiceNo:''})),'short',14600);
  const states=()=>p.locator('.zi-weight-audit').evaluateAll(nodes=>nodes.map(el=>el.dataset.state));
