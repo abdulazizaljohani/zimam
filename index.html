@@ -9954,8 +9954,10 @@ function editStructuredSheetRowsSmart(sheetObj, instructionText = '') {
   // 3. Remove column ("احذف عمود السلف", "شيل عمود الجوال", "بدون عمود ...")
   const delColMatch = instr.match(/(?:احذف|امسح|شيل|ازل|أزل|بدون)\s+عمود\s+([\u0600-\u06FFa-zA-Z0-9\s]{2,28})/);
   if (delColMatch) {
-    const targetColNorm = normSmartAr(delColMatch[1]);
-    const colIdx = headers.findIndex((h) => normSmartAr(h).includes(targetColNorm) || targetColNorm.includes(normSmartAr(h)));
+    const targetColNorm=normSmartAr(delColMatch[1].replace(/\s+(?:في|من) (?:الملف|الجدول)(?: الحالي)?$/,'').trim());
+    const exact=headers.map((h,i)=>normSmartAr(h)===targetColNorm?i:-1).filter(i=>i>=0);
+    if(exact.length!==1)return {ok:false,msg:'حدّد اسم عمود واحد كما هو في الملف.'};
+    const colIdx=exact[0];
     if (colIdx >= 0 && headers.length > 1) {
       const removedHeader = headers[colIdx];
       headers.splice(colIdx, 1);
@@ -9971,7 +9973,9 @@ function editStructuredSheetRowsSmart(sheetObj, instructionText = '') {
     const keyNorm = normSmartAr(delRowMatch[1].replace(/(?:من الملف|من الجدول|الحالي)$/g, '').trim());
     if (keyNorm.length >= 2) {
       const beforeLen = rows.length;
-      rows = rows.filter((r) => !r.some((c) => normSmartAr(String(c ?? '')).includes(keyNorm)));
+      const same=r=>r.some(c=>normSmartAr(String(c??''))===keyNorm);
+      if(rows.filter(same).length!==1)return {ok:false,msg:'الحذف يحتاج قيمة مطابقة لصف واحد فقط. راجع الاسم والرقم.'};
+      rows=rows.filter(r=>!same(r));
       if (rows.length < beforeLen) {
         const diff = beforeLen - rows.length;
         changedCount += diff;
@@ -10079,7 +10083,7 @@ function editStructuredSheetRowsSmart(sheetObj, instructionText = '') {
 
   return {
     ok: true,
-    changedCount: Math.max(1, changedCount),
+    changedCount,
     summaryAr: actionsDone.length ? actionsDone.join(' + ') : `تم تحديث وتنسيق جدول «${sheetName}» (${finalRows.length} صف)`,
     updatedSheet: {
       ...sheetObj,
@@ -45996,7 +46000,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
 
       function collectAvailableSheetsForEngineering(preferStagedBatchOnly = false) {
         const stagedList = [];
-        if (lastUniversalFileAnalysisBatch && Array.isArray(lastUniversalFileAnalysisBatch.allAnalyzedSheets)) {
+        if (lastUniversalFileAnalysisBatch && (!lastUniversalFileAnalysisBatch.reviewScope||voiceEditAllowed(lastUniversalFileAnalysisBatch.reviewScope))&&Array.isArray(lastUniversalFileAnalysisBatch.allAnalyzedSheets)) {
           const fNames = Array.isArray(lastUniversalFileAnalysisBatch.fileNames) ? lastUniversalFileAnalysisBatch.fileNames : [];
           lastUniversalFileAnalysisBatch.allAnalyzedSheets.forEach((sh, idx) => {
             if (Array.isArray(sh.dataRows) && sh.dataRows.length) {
@@ -46014,8 +46018,9 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
           return stagedList;
         }
         const savedList = [];
+        const gate=zimamLedgerGate(db);
         for (const cs of (db?.customSheets || [])) {
-          if (Array.isArray(cs.rows) && cs.rows.length) {
+          if (gate.live('customSheets',cs)&&Array.isArray(cs.rows) && cs.rows.length) {
             savedList.push({
               id: cs.id,
               sheetName: cs.sheetName,
@@ -46043,12 +46048,99 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         return list;
       }
 
-      async function executeProactiveFileEngineering(args = {}) {
+      const batchReviews=new WeakMap();
+      function zFileStamp(batch){
+        return JSON.stringify(Object.fromEntries(Object.entries(batch).filter(([key])=>
+          /^extracted|^(?:allAnalyzedSheets|fileNames|stagedQoyodSheets|combinedRows|combinedHeaders)$/.test(key))));
+      }
+      function zFileAllowed(batch){
+        const r=batch&&batchReviews.get(batch);
+        return !!(r&&batch===lastUniversalFileAnalysisBatch&&batch.awaitingUserProposalChoice&&
+          !document.hidden&&voiceEditAllowed(r.scope)&&r.version===saasStore.updatedAt&&
+          Date.now()>=r.scope.startedAt&&Date.now()-r.scope.startedAt<180000&&r.stamp===zFileStamp(batch));
+      }
+      function zFilePlan(args){
+        const batch=lastUniversalFileAnalysisBatch;
+        const invalid={ok:false,spokenReply:'أعد معاينة الملف. انتهت المراجعة أو تغيّرت البيانات.'};
+        if(!zFileAllowed(batch))return invalid;
+        const r=batchReviews.get(batch);
+        const targets={commit_matched_erp:'الحفظ في الأقسام المقترحة',create_dedicated_track:'جدول مستقل',
+          smart_hybrid_split:'التوزيع على الأقسام',open_new_workspace:'مساحة عمل مستقلة'};
+        const id=args.id||'commit_matched_erp';
+        if(args.token!==r.token||!Object.hasOwn(targets,id))return invalid;
+        const target=args.target?.labelAr||targets[id];
+        const summary='مراجعة '+r.summary+' • '+target;
+        return {ok:true,review:'file',summary,id,token:r.token,target:args.target,
+          async commit(){
+            if(!zFileAllowed(batch))return invalid;
+            clearDheebanResultStage();
+            const done=args.target?await commitBatchDirectlyToExplicitTarget(batch,args.target):await executeSmartFileProposalPlacement(id);
+            return {...done,spokenReply:done.spokenReply||done.msg||'راجع نتيجة استيراد الملف.'};
+          }};
+      }
+      function zProposeFile(id,target){
+        const args={id,target,token:batchReviews.get(lastUniversalFileAnalysisBatch)?.token};
+        return previewAssistantAction({name:'review_import',args},zFilePlan(args));
+      }
+      function zKeepWorkbook(snapshot){
+        if(!voiceEditAllowed(snapshot.scope)||!saveDB(true)){
+          if(snapshot.scope.tenant===db)restoreVoiceData(snapshot.before);
+          const spokenReply='تعذّر تثبيت الجدول. أعد المراجعة قبل المحاولة.';
+          updateLiveIngestProgress(0,spokenReply,'error');
+          return {ok:false,msg:spokenReply,spokenReply};
+        }
+        finishVoiceUndo(snapshot);
+        return null;
+      }
+      function zProposeTable(args){
+        const {operation,instructionText='',targetSheetName=''}=args;
+        const fail=spokenReply=>({ok:false,spokenReply});
+        if(!['edit','merge','create'].includes(operation))return fail('حدّد الإجراء المطلوب للملف.');
+        const sheets=collectAvailableSheetsForEngineering(operation==='merge');
+        const edit=operation==='edit',merge=operation==='merge';
+        if(merge&&sheets.length<2)return fail('أحتاج جدولين على الأقل للدمج. ارفع الجدول الثاني.');
+        const candidates=targetSheetName?sheets.filter(s=>s.sheetName===targetSheetName):sheets;
+        const selected=candidates[0];
+        if(edit&&!selected)return fail('اختر ملفًا موجودًا واذكر التغيير المطلوب.');
+        if(edit&&candidates.length>1&&!targetSheetName&&candidates[0]?.sheetName===candidates[1]?.sheetName)
+          return fail('يوجد أكثر من جدول بهذا الاسم. اختر الجدول من القسم قبل التعديل.');
+        const name=selected?.sheetName||'جديد';
+        let summary=merge?'دمج '+sheets.length+' جداول في نسخة مستقلة • '+sheets.map(x=>x.sheetName).join('، '):
+          'إنشاء نسخة محلية من «'+name+'»';
+        let preview;
+        if(edit){
+          const engine=globalThis.__ZIMAM_SMART_ENGINE__;
+          if(!engine?.editStructuredSheetRowsSmart)return fail('أداة تعديل الجدول غير جاهزة. احتفظ بالأصل.');
+          const changed=engine.editStructuredSheetRowsSmart({sheetName:name,headers:selected.headers,rows:selected.rows},instructionText);
+          const next=changed?.updatedSheet;
+          if(!changed.ok||!next||!changed.changedCount)return fail(changed?.msg||'لم يتضح التغيير. حدّد صفًا واحدًا أو اسم العمود كاملًا.');
+          if(!next.rows.length)return fail('سيؤدي هذا إلى حذف كل الصفوف. اختر صفًا بعينه.');
+          if(next.rows.length<selected.rows.length-1&&/(?:احذف|امسح|شيل|استبعد)/.test(voiceEditText(instructionText)))
+            return fail('أكثر من صف مطابق. حدّد قيمة فريدة للحذف.');
+          preview={headers:next.headers,rows:next.rows,sheetName:next.sheetName};
+          if(JSON.stringify(preview)===JSON.stringify({headers:selected.headers,rows:selected.rows,sheetName:name}))
+            return fail('لا توجد تغييرات مطابقة. اذكر العمود أو اسم الصف كاملًا.');
+          summary='تعديل «'+name+'» • '+String(changed.summaryAr||instructionText).slice(0,260)+' • الصفوف '+selected.rows.length+' ← '+next.rows.length+
+            ' • الأعمدة '+selected.headers.length+' ← '+next.headers.length;
+        }
+        const snapshot=(merge?sheets:selected?[selected]:[]).map(s=>[s.id,s.sheetName,s.headers,s.rows]);
+        return {ok:true,review:'worksheet',summary,snapshot,preview,
+          commit(){return executeProactiveFileEngineering(args,confirmedAssistantAction)}};
+      }
+
+      async function executeProactiveFileEngineering(args = {},permission) {
         const sEng = globalThis.__ZIMAM_SMART_ENGINE__;
         const op = String(args.operation || 'ask_edit_or_new').toLowerCase();
         const instruction = String(args.instructionText || '').trim();
         const targetHint = String(args.targetSheetName || '').trim();
-        db.customSheets = Array.isArray(db.customSheets) ? db.customSheets : [];
+        if(!voiceEditAllowed(voiceEditScope()))return {ok:false,spokenReply:'راجع حساب الشركة وحالة اليوم.'};
+        if(op!=='ask_edit_or_new'&&permission!==confirmedAssistantAction){
+          const intent={name:'review_table_change',args};
+          const result=previewAssistantAction(intent,zProposeTable(args));
+          updateDheebanCaption(null,result.spokenReply);
+          return result;
+        }
+        if(op!=='ask_edit_or_new')db.customSheets=Array.isArray(db.customSheets)?db.customSheets:[];
 
         // 1. Ambiguous Request on Existing File/Data -> Offer [✏️ تعديل الملف الحالي] vs [➕ إنشاء ملف جديد]
         if (op === 'ask_edit_or_new') {
@@ -46101,7 +46193,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
             );
             return { ok: false, msg: noFilesMsg, spokenReply: noFilesMsg };
           }
-          const editSnapshot = beginVoiceUndo(['customSheets']);
+          const editSnapshot = beginVoiceUndo(['customSheets','dheebanActionLog']);
           updateLiveIngestProgress(68, `🔄 جاري دمج ${sheets.length} ملف/جدول وحساب الإجماليات...`, 'running');
           const mergedName = sanitizeExcelHeaderAr(targetHint || `ملف_مدمج_${nowDate().replace(/\//g, '-')}`).slice(0, 31);
           const merged = (sEng && typeof sEng.mergeMultipleSheetsOrFilesSmart === 'function')
@@ -46128,8 +46220,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
           db.customSheets.unshift(newRec);
           if (lastUniversalFileAnalysisBatch) lastUniversalFileAnalysisBatch.awaitingUserProposalChoice = false;
           recordDheebanAction('merge_files', `دمج ${sheets.length} ملف في «${newRec.sheetName}» (${newRec.rowCount} صف)`, 'ساحة العمل');
-          finishVoiceUndo(editSnapshot);
-          saveDB();
+          const failed=zKeepWorkbook(editSnapshot);if(failed)return failed;
           renderAll();
           updateHomeSectionBadges();
           const doneMsg = `تم دمج ${sheets.length} ملف/جدول بنجاح في «${newRec.sheetName}» (${newRec.rowCount} صف موحد).`;
@@ -46158,14 +46249,14 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
             updateDheebanCaption(null, errNoFile);
             return { ok: false, msg: errNoFile, spokenReply: errNoFile };
           }
-          const editSnapshot = beginVoiceUndo(['customSheets']);
+          const editSnapshot = beginVoiceUndo(['customSheets','dheebanActionLog']);
           updateLiveIngestProgress(45, `✏️ جاري تعديل الملف «${target.sheetName}» مباشرة...`, 'running');
           const edited = (sEng && typeof sEng.editStructuredSheetRowsSmart === 'function')
             ? sEng.editStructuredSheetRowsSmart({ sheetName: target.sheetName, headers: target.headers, rows: target.rows }, instruction)
             : { ok: true, changedCount: 1, summaryAr: 'تم تحديث الملف', updatedSheet: { sheetName: target.sheetName, headers: target.headers, rows: target.rows, excelRowsWithTotal: target.rows } };
           const uSh = edited.updatedSheet || edited;
 
-          let savedRec = target.refObj || db.customSheets.find((s) => s.id === target.id || s.sheetName === target.sheetName);
+          let savedRec = target.refObj;
           if (savedRec) {
             savedRec.sheetName = sanitizeExcelHeaderAr(uSh.sheetName || savedRec.sheetName).slice(0, 31);
             savedRec.headers = Array.isArray(uSh.headers) ? uSh.headers : target.headers;
@@ -46191,8 +46282,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
           }
           const sumTxt = edited.summaryAr || (edited.changesAr || ['تم تطبيق التعديل']).join(' • ');
           recordDheebanAction('direct_file_edit', `تعديل مباشر على «${savedRec.sheetName}»: ${sumTxt}`, 'ساحة العمل');
-          finishVoiceUndo(editSnapshot);
-          saveDB();
+          const failed=zKeepWorkbook(editSnapshot);if(failed)return failed;
           renderAll();
           updateHomeSectionBadges();
           const editMsg = `تم تعديل الملف «${savedRec.sheetName}» مباشرة (${sumTxt}) — ${savedRec.rowCount} صف.`;
@@ -46249,7 +46339,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
           }
         }
 
-        const editSnapshot = beginVoiceUndo(['customSheets']);
+        const editSnapshot = beginVoiceUndo(['customSheets','dheebanActionLog']);
         const createdRec = {
           id: 'CUST-NEW-' + Date.now().toString(36),
           sheetName: newTitle,
@@ -46264,8 +46354,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         };
         db.customSheets.unshift(createdRec);
         recordDheebanAction('create_new_file', `إنشاء ملف جديد «${createdRec.sheetName}» (${createdRec.rowCount} صف)`, 'ساحة العمل');
-        finishVoiceUndo(editSnapshot);
-        saveDB();
+        const failed=zKeepWorkbook(editSnapshot);if(failed)return failed;
         renderAll();
         updateHomeSectionBadges();
         const createMsg = `تم إنشاء الملف الجديد «${createdRec.sheetName}» (${createdRec.rowCount} صف) وتجهيزه للتنزيل بصيغ الإكسل والـ PDF والـ CSV.`;
@@ -49620,7 +49709,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
               <button type="button" data-smart-file-proposal="commit_matched_erp"
                 class="zimam-touch-48 py-3 px-3.5 rounded-xl font-extrabold text-xs sm:text-sm text-white text-center cursor-pointer transition hover:opacity-95"
                 style="background:#059669;">
-                ✅ حفظ في القسم المناسب
+                أؤكّد الحفظ في القسم المقترح
               </button>
               <button type="button" data-uni-file-act="voice_edit_old_records"
                 class="zimam-touch-48 py-3 px-3.5 rounded-xl font-extrabold text-xs sm:text-sm border-2 border-emerald-600 text-emerald-900 dark:text-emerald-200 bg-emerald-50/70 dark:bg-emerald-950/35 text-center cursor-pointer transition hover:bg-emerald-100/70">
@@ -49628,12 +49717,19 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
               </button>
               <button type="button" data-smart-file-proposal="create_dedicated_track"
                 class="zimam-touch-48 py-3 px-3.5 rounded-xl font-extrabold text-xs sm:text-sm border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-emerald-500 text-center cursor-pointer transition">
-                📂 فتح في جدول مستقل
+                أؤكّد الحفظ في جدول مستقل
               </button>
             </div>
           </div>`,
           oneLineSummary
         );
+        const first=document.querySelector('#dheeban-result-stage [data-smart-file-proposal]');
+        if(first){
+          first.parentElement.insertAdjacentHTML('beforebegin',zReviewHtml('file'));
+          first.closest('.awn-action-stage-inner')?.scrollIntoView({block:'start',behavior:'instant'});
+          batchReviews.set(batch,{scope:voiceEditScope(),version:saasStore.updatedAt,token:crypto.randomUUID(),
+            summary:partsSummary.join('، ')||'بيانات الملف',stamp:zFileStamp(batch),root:first.parentElement});
+        }
       }
 
       async function executeSmartFileProposalPlacement(proposalId = '', customNameOverride = '') {
@@ -49750,7 +49846,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
 
         // Option 2: Create Dedicated Specialized Section Track & Custom Tables Inside Current Workspace (`create_dedicated_track`)
         if (targetId === 'create_dedicated_track') {
-          const editSnapshot = beginVoiceUndo(['customSheets', 'customPageSections']);
+          const editSnapshot = beginVoiceUndo(['customSheets','customPageSections','dheebanActionLog']);
           db.customSheets = Array.isArray(db.customSheets) ? db.customSheets : [];
           db.customPageSections = Array.isArray(db.customPageSections) ? db.customPageSections : [];
 
@@ -49795,8 +49891,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
             };
           }
 
-          finishVoiceUndo(editSnapshot);
-          saveDB();
+          const failed=zKeepWorkbook(editSnapshot);if(failed)return failed;
           if (typeof ZimamCoreDB !== 'undefined' && typeof ZimamCoreDB.saveTenantsVault === 'function') {
             try { await ZimamCoreDB.saveTenantsVault(saasStore); } catch (_) {}
           }
@@ -49871,7 +49966,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         return renderSmartFileComprehensionProposalCard(batch);
       }
 
-      // v21.0.0 Pillar #6: Direct Command Classification & Immediate Save Without Re-Asking!
+      // Destination selected from a previously reviewed batch.
       async function commitBatchDirectlyToExplicitTarget(batch, explicitSpec) {
         if(batch?.reviewScope&&!voiceEditAllowed(batch.reviewScope))return {ok:false,msg:'تغيّرت جلسة المراجعة. افتح الملف من جديد.'};
         if (!batch || !explicitSpec) return { ok: false, msg: 'لا توجد بيانات أو وجهة محددة.' };
@@ -51033,6 +51128,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
           advance:['يُنقل الاسم والمبلغ إلى نموذج السلفة فقط.','خطأ الاسم أو المبلغ ينتقل للنموذج. الصرف يحتاج اعتمادًا منفصلًا.','اتركها مسودة.'],
           sheets:['تحصل على جدول Google خاص في حساب الشركة.','تغادر الحقول الظاهرة جهازك وتخضع لصلاحيات حساب Google. الإلغاء بعد الإرسال لا يسترجع النسخة.','نزّل Excel محليًا.'],
           sync:['تتحدّث نسخة Google المرتبطة بالشركة.','تغادر البيانات الجهاز وقد تتغيّر النسخة المشتركة لدى الآخرين.','احتفظ بنسخة محلية وراجع وجهة الربط.'],
+          worksheet:['يُحفظ التغيير في جدول زمام المحلي.','قد تتغيّر الصفوف والإجماليات. لا يُعدّل الملف الأصلي على جهازك.','نزّل الأصل أو اعمل على نسخة جديدة.'],
           file:['تُضاف البيانات إلى المكان المحدد في زمام.','الوجهة الخطأ أو التكرار قد يغيّر تقاريرك. راجع الحقول المستخرجة.','احتفظ بالأصل واعرض المعاينة مرة أخرى.'],
           layout:['يتغيّر تنظيم الواجهة.','قد يصعب الوصول إلى القسم بعد التغيير.','اترك ترتيب الواجهة الحالي.']
         };
@@ -51070,7 +51166,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
           Date.now()<pending.scope.startedAt||Date.now()-pending.scope.startedAt>=180000)){
           clearDheebanResultStage();return 'انتهت المراجعة أو تغيّر السجل. أعد الطلب.';
         }
-        if(!pending&&!z21Session?.item?.draft&&!z21Session?.pending)return;
+        if(!pending&&!z21Session?.item?.draft&&!z21Session?.pending&&!zFileAllowed(lastUniversalFileAnalysisBatch))return;
         const r=zReviewImpact(card.dataset.review);
         card.scrollIntoView({block:'center',behavior:'instant'});
         return 'الفائدة '+r.benefit+' المخاطر '+r.risk+' البديل '+r.alternative+' لم أنفّذ شيئًا.';
@@ -51169,6 +51265,8 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
 
       function assistantActionPlan(intent) {
         const {name,args} = intent;
+        if(name==='review_import')return zFilePlan(args);
+        if(name==='review_table_change')return zProposeTable(args);
         if(name==='review_private_sheet')return zSheets.prepare(args);
         if (name === 'execute_sovereign_erp_mutation') return planRegistryChange(args);
         if (name === 'manage_drivers_and_employees_hub' && args.name)
@@ -51531,19 +51629,17 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         if (explicitTargetSpec && explicitTargetSpec.hasExplicitTarget && explicitTargetSpec.targetKey) {
           const isArmingNewUpload = /(?:ارفع|أرفع)\s+(?:لي\s+)?(?:الملف|ملف|الملفات|ملفات|الشيت|شيت)/u.test(cleanTxt);
           if (!isArmingNewUpload && lastUniversalFileAnalysisBatch && lastUniversalFileAnalysisBatch.awaitingUserProposalChoice) {
-            const directRes = await commitBatchDirectlyToExplicitTarget(lastUniversalFileAnalysisBatch, explicitTargetSpec);
-            inspectAndShowHonestSearchBar(cleanTxt, 'done', `حُفظ مباشرة في: ${explicitTargetSpec.labelAr}`);
-            return directRes;
+            return finish(zProposeFile('commit_matched_erp',explicitTargetSpec));
           }
           pendingDirectPlacementIntent = explicitTargetSpec;
           clearDheebanResultStage();
-          const waitFileMsg = `أبشر، جهّزت المسار المباشر إلى «${explicitTargetSpec.labelAr}» — اختر الملف الآن وسيُصنف ويُحفظ تلقائياً فور رفعه بدون إعادة سؤالك.`;
+          const waitFileMsg = `جهّزت المعاينة في «${explicitTargetSpec.labelAr}». اختر الملف الآن وراجع الصفوف قبل تأكيد الحفظ.`;
           renderDheebanStageCard(
-            `🎯 تصنيف وحفظ مباشر في «${explicitTargetSpec.labelAr}»`,
+            `مراجعة التصنيف في «${explicitTargetSpec.labelAr}»`,
             `<div class="space-y-2.5">
               <div class="text-xs sm:text-sm font-bold text-[var(--foreground)]">${esc(waitFileMsg)}</div>
               <button type="button" onclick="document.getElementById('dheeban-file-in')?.click()" class="w-full zimam-touch-48 py-3 px-4 rounded-xl font-extrabold text-sm text-white cursor-pointer" style="background:#059669;">
-                📎 اختر الملف الآن للحفظ المباشر في «${esc(explicitTargetSpec.labelAr)}»
+                اختر الملف لمعاينته في «${esc(explicitTargetSpec.labelAr)}»
               </button>
             </div>`,
             waitFileMsg
@@ -51552,28 +51648,16 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
           return { ok: true, armedDirectPlacement: true, targetSpec: explicitTargetSpec, spokenReply: spk };
         }
 
-        // 0.25) Voice / Text Approval & Placement Choice for Staged File Proposal (`موافق`, `افتح ملف جديد`, `مسار مستقل`, `وزعه`)
-        if (cleanTxt && lastUniversalFileAnalysisBatch && lastUniversalFileAnalysisBatch.awaitingUserProposalChoice) {
-          if (/^(موافق|نعم|ايه|أيه|ايوه|أيوه|اعتمد|اعتمده|احفظ|احفظه|تمام|نفذ|نفّذ|توكل على الله)[.!؟\s]*$/u.test(cleanTxt)) {
-            const placed = await executeSmartFileProposalPlacement('');
-            inspectAndShowHonestSearchBar(cleanTxt, 'done');
-            return placed;
-          }
-          if (/(افتح ملف جديد|ملف جديد|مشروع جديد|منشأه جديده|منشأة جديدة|شركه جديده|شركة جديدة)/u.test(cleanTxt)) {
-            const placed = await executeSmartFileProposalPlacement('open_new_workspace');
-            inspectAndShowHonestSearchBar(cleanTxt, 'done');
-            return placed;
-          }
-          if (/(مسار جديد|مسار مستقل|مسار متخصص|جدول متخصص|جدول مستقل|قسم جديد|قسم مستقل)/u.test(cleanTxt)) {
-            const placed = await executeSmartFileProposalPlacement('create_dedicated_track');
-            inspectAndShowHonestSearchBar(cleanTxt, 'done');
-            return placed;
-          }
-          if (/(وزع|وزعه|توزيع ذكي|على الاقسام|على الأقسام)/u.test(cleanTxt)) {
-            const placed = await executeSmartFileProposalPlacement('smart_hybrid_split');
-            inspectAndShowHonestSearchBar(cleanTxt, 'done');
-            return placed;
-          }
+        // Choosing a destination prepares the operation. Neither an ambiguous
+        // yes nor a file name is an authorisation to change stored data.
+        if(cleanTxt&&lastUniversalFileAnalysisBatch?.awaitingUserProposalChoice){
+          if(/^(?:موافق|نعم|ايه|ايوه|اعتمد|اعتمده|احفظ|احفظه|تمام|نفذ|احفظ الملف|اعتمد الملف)$/.test(q))
+            return finish(zProposeFile('commit_matched_erp'));
+          if(/^(?:افتح ملف جديد|ملف جديد|مشروع جديد|منشاه جديده|شركه جديده)$/.test(q))
+            return finish(zProposeFile('open_new_workspace'));
+          if(/^(?:مسار جديد|مسار مستقل|مسار متخصص|جدول متخصص|جدول مستقل|قسم جديد|قسم متخصص)$/.test(q))
+            return finish(zProposeFile('create_dedicated_track'));
+          if(/^(?:وزع|وزعه|توزيع ذكي|وزع علي الاقسام)$/.test(q))return finish(zProposeFile('smart_hybrid_split'));
         }
 
         // 0.5) Anti-Arbitrary Bulk Fabrication Guard: Rejects e.g. "أضف لي 70 سائق" with ZERO fake rows!
@@ -52757,6 +52841,9 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         const smartPropBtn = e.target.closest('[data-smart-file-proposal]');
         if (smartPropBtn) {
           const propId = smartPropBtn.getAttribute('data-smart-file-proposal') || '';
+          const b=lastUniversalFileAnalysisBatch;
+          if(!zFileAllowed(b)||editInterrupted()||!visibleEditButton(smartPropBtn)||!batchReviews.get(b).root.contains(smartPropBtn))
+            return toast('انتهت المراجعة أو تغيّر الملف. أعد اختياره.');
           executeSmartFileProposalPlacement(propId).catch((err) => {
             toast(`⚠️ ${err?.message || 'تعذّر تنفيذ الحفظ'}`);
           });
@@ -52764,17 +52851,8 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         }
         const oneTapBtn = e.target.closest('[data-uni-one-tap-commit]');
         if (oneTapBtn) {
-          const scope = oneTapBtn.dataset.uniOneTapCommit || 'auto';
-          if (lastUniversalFileAnalysisBatch) {
-            if (scope === 'custom_sheet') {
-              executeSmartFileProposalPlacement('create_dedicated_track').catch(() => {});
-            } else {
-              commitUniversalFileBatchToErp(lastUniversalFileAnalysisBatch, scope).then((res) => {
-                const spoken = res?.msg || 'تمت إضافة البيانات المستخرجة للبرنامج.';
-                updateDheebanCaption(null, spoken);
-              });
-            }
-          }
+          const action=oneTapBtn.dataset.uniOneTapCommit==='custom_sheet'?'create_dedicated_track':'commit_matched_erp';
+          updateDheebanCaption(null,zProposeFile(action).spokenReply);
           return;
         }
         const drvPortalWaBtn = e.target.closest('[data-awn-driver-portal-wa]');
@@ -52786,7 +52864,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         if (uniFileActBtn) {
           const uAct = uniFileActBtn.dataset.uniFileAct;
           if (uAct === 'commit_to_erp') {
-            executeSmartFileProposalPlacement('commit_matched_erp').catch(() => {});
+            updateDheebanCaption(null,zProposeFile('commit_matched_erp').spokenReply);
           } else if (uAct === 'voice_edit_old_records') {
             const b = lastUniversalFileAnalysisBatch;
             const topic = (b && ((b.extractedDrivers || []).length || (b.extractedAdvances || []).length)) ? 'hr' : 'trips';
@@ -52806,7 +52884,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
             const chosen = modes[b._overrideIdx];
             b.overrideDomainLabel = `التصنيف المحدد: ${chosen.label}`;
             if (chosen.code === 'custom_sheet') {
-              executeSmartFileProposalPlacement('create_dedicated_track').catch(() => {});
+              updateDheebanCaption(null,zProposeFile('create_dedicated_track').spokenReply);
               return;
             } else if (sEng && b.allAnalyzedSheets?.length) {
               const sh0 = b.allAnalyzedSheets[0];
