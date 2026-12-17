@@ -48,7 +48,8 @@ function save(){
     (fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined),
     args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']});
   report.browser=browser.version();
-  async function open({unit=false,width=360,height=800,suffix=route,demo=false,init,clock='2026-12-17T09:00:00Z',touch=width<=500}={}){
+  async function open({unit=false,privateGateway=false,width=360,height=800,suffix=route,demo=false,init,clock='2026-12-17T09:00:00Z',touch=width<=500}={}){
+    const origin=privateGateway?'https://zimam.test/zimam/':entry;
     const p=await browser.newPage({viewport:{width,height},isMobile:touch,hasTouch:touch,locale:'ar-SA',
       timezoneId:'Asia/Riyadh',serviceWorkers:'block',acceptDownloads:true});
     p.setDefaultTimeout(4200);
@@ -57,14 +58,14 @@ function save(){
     await p.context().routeWebSocket('**/*',ws=>ws.close());
     await p.context().route('**/*',r=>{
       const req=r.request(),u=new URL(req.url());
-      if(req.method()==='GET'&&u.origin+u.pathname===entry&&req.isNavigationRequest())
+      if(req.method()==='GET'&&u.origin+u.pathname===origin&&req.isNavigationRequest())
         return r.fulfill({contentType:'text/html; charset=utf-8',body:unit?probe:body});
       if(req.method()!=='GET')p.errors.push('Unexpected request '+req.method()+' '+u.pathname);
       return r.abort();
     });
     if(clock)await p.clock.setFixedTime(new Date(clock));
     if(init)await init(p);
-    const response=await p.goto(entry+suffix+(demo?'&demo=fleet':''),{timeout:30000});
+    const response=await p.goto(origin+suffix+(demo?'&demo=fleet':''),{timeout:30000});
     if(!unit)assert.equal(sha(await response.body()),report.sha256);
     else {
       p.run=(fn,arg)=>p.evaluate(([src,x])=>window.__fieldTest(src,x),[String(fn),arg]);
