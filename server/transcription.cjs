@@ -127,7 +127,7 @@ function createVoiceHandler({ env = process.env, fetchImpl = fetch, timeoutMs = 
   };
 }
 
-module.exports = { createVoiceHandler };
+module.exports = { createVoiceHandler, audioHeader, FORMATS };
 if (require.main === module) {
   const port = Number(process.env.ZIMAM_VOICE_PORT || 8788);
   if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('Invalid voice port.');

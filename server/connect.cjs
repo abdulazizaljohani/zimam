@@ -21,6 +21,7 @@ const ACTIONS = new Map([
   [trackingDevice.route, { name: 'trackdevice', bytes: 1024, perMinute: 4 }],
   ['/api/sheets', { name: 'sheets', bytes: 1000000, perMinute: 4, load: () => require('./sheets.cjs') }],
   ['/api/scan', { name: 'scan', bytes: 2200000, perMinute: 6, load: () => require('./scan.cjs') }],
+  ['/api/copilot', { name: 'copilot', bytes: 3000000, perMinute: 18, load: () => require('./copilot.cjs') }],
   ['/api/assistant', { name: 'assistant', bytes: 32768, perMinute: 10, load: () => require('./assistant.cjs') }]
 ]);
 const ACTION_ERRORS = {
@@ -62,7 +63,7 @@ function validate(env, started) {
   setting(until === expiresAt || until === expiresAt.replace('.000Z', 'Z'));
   const digest = Buffer.from(raw, 'hex');
   for (const [key, value] of Object.entries(env)) {
-    if (/^ZIMAM_(QOYOD|TRACKING|SHEETS|SCAN|ASSISTANT)_/.test(key) && typeof value === 'string' && value) {
+    if (/^ZIMAM_(QOYOD|TRACKING|SHEETS|SCAN|ASSISTANT|COPILOT)_/.test(key) && typeof value === 'string' && value) {
       setting(!timingSafeEqual(hash(value), digest));
     }
   }
@@ -210,6 +211,8 @@ function createGateway(env, { fetchImpl = globalThis.fetch, now = Date.now, acti
       try { payload = await readPayload(req, length); }
       catch { return fail(400, 'invalid'); }
       const { data, signature } = payload;
+      if (spec.name==='copilot' && typeof data.key==='string' && timingSafeEqual(hash(data.key.trim()), digest))
+        return fail(400, 'invalid');
       if (data.companyId !== companyId || now() >= expires) return fail(403, 'forbidden');
       // Merge concurrent retries only. The Sheets adapter owns durable
       // replay protection for ambiguous or completed external writes.
