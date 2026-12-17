@@ -24637,6 +24637,22 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
 #awn-action-stage .zc-impact p{border-inline-start:4px solid #0f9774;padding-inline-start:10px}
 #awn-action-stage .zc-impact p:nth-last-of-type(2){border-color:#e4952e}
 #awn-action-stage .zc-impact p:last-of-type{border-color:#6386af}
+
+#zc-local {display:grid;grid-template-columns:minmax(0,1fr);gap:12px;font-size:var(--zc-size,22px);line-height:1.55}
+#zc-local [hidden]{display:none!important}
+#zc-local-hint{background:var(--background);border-inline-start:5px solid #158676;border-radius:10px;padding:10px 12px;font-weight:750;font-size:clamp(19px,var(--zc-size,22px),23px)}
+#zc-local .zc-actions{align-items:center;justify-content:space-between;gap:10px}
+#zc-local .zc-actions button{flex:none}
+#zc-local button,#zc-local-filter{padding:.52em .75em;min-width:0;max-width:100%;min-height:48px;border:1px solid var(--border);font-weight:800;font-size:18px;line-height:1.45;background:var(--card);color:var(--foreground);border-radius:12px}
+#zc-local button{cursor:pointer}
+#zc-local button:disabled{opacity:.6}
+#zc-local #zc-local-xlsx{background:#006554;color:white}
+#zc-local-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(248px,100%),1fr));gap:10px;list-style:none;margin:0;padding:0}
+#zc-local-rows li{overflow-wrap:anywhere;background:var(--background);padding:12px;border:1px solid var(--border);border-radius:14px;line-height:1.6}
+#zc-local-rows li>strong{font-weight:900;display:block;padding-bottom:6px;border-bottom:1px solid var(--border);margin-bottom:6px}
+#zc-local-rows li>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:3px 10px}
+#zc-local-rows li>div>span{font-size:17px;font-weight:650;color:var(--muted-foreground)}
+#zc-local-rows li bdi{font-weight:800}
 #zc-advice-note{font-size:17px;line-height:1.6;font-weight:bold;color:var(--muted-foreground)}
   </style>
 </head>
@@ -45364,6 +45380,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
     <xf numFmtId="4" fontId="3" fillId="2" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
     <xf numFmtId="4" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
   </cellXfs>
+  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
 
         const colDefs = safeCols.map((h, ci) => {
@@ -51405,6 +51422,8 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         const hasAudioIn = Boolean(audioInput && audioInput.audioBase64);
         if (!cleanTxt && !hasAudioIn) return null;
         const originalCommandWords = cleanTxt;
+        if(!hasAudioIn&&!z21TrialActive&&typeof zimamWorkbench!=='undefined'&&zimamWorkbench)
+          cleanTxt=userText=zimamWorkbench.translate(cleanTxt);
         if(typeof zFuelContinuation==='function'){
           const next=zFuelContinuation(cleanTxt,hasAudioIn,source);
           if(next)cleanTxt=userText=next;
@@ -51515,6 +51534,8 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
 
 
         if(!mute&&!z21TrialActive){
+          const local=typeof zimamWorkbench!=='undefined'&&zimamWorkbench?.ask(cleanTxt,source);
+          if(local){awnVoiceEditContext=null;return finish(local)}
           const route=zTraining&&zArchiveOpen&&trainingRouteQuery(cleanTxt);
           if(route&&zArchiveOpen('trips',route,true))return finish({ok:true,spokenReply:'فتحت رحلات التدريب حسب الشاحنة والمسار والفترة. '+document.getElementById('zd-count').textContent});
           if(zTraining&&zArchiveOpen&&/(?:شهرين|الشهرين|ستين يوم|٦٠ يوم|60 يوم|سجل الأحداث|سجل الاحداث|ملفات اكسل|ملفات إكسل|ملفات excel)/i.test(cleanTxt)){
@@ -51560,6 +51581,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
             '<p><b>للتنقّل</b> · افتح الصيانة، افتح الرواتب، افتح الديزل.</p>' +
             '<p><b>لحساباتك</b> · دخول قيود، دخول التتبّع، افتح ربط الشركة. يتم التتبّع داخل زمام.</p>' +
             '<p><b>لقيود</b> · جرّب قيود، حدّث قيود، فروقات قيود.</p>' +
+            '<p><b>للكشوف</b> · اعرض العمال، عطني قطع الغيار للشاحنة ١٢٣٤، طلّعها إكسل.</p>' +
             '<p><b>للتتبّع</b> · جرّب التتبّع، وين السيارات، وش يحتاج تعبئة، مين أكثر انتظار، أعلى معدل استهلاك.</p>' +
             '<p><b>عند تعثّر الميكروفون</b> · افتح «الصوت والربط» لفحص الإذن واختيار التفريغ ثم جرّب «تسجيل بديل». لتجربة نطق الرد اضغط «جرّب الصوت».</p>' +
             '<p><b>للاستعلام</b> · ملخص اليوم، افتح السند ١٨٤١، اقرأ النتيجة.</p>' +
@@ -57591,6 +57613,7 @@ var zSheets=(()=>{
           if(link)serviceReady();
           zimamCopilot?.check();
           zSheets?.check();
+          if(typeof zimamWorkbench!=='undefined')zimamWorkbench?.check();
           if(typeof zFocus!=='undefined')zFocus?.check();
           if(dialogOwner&&!current(dialogOwner))dismiss();
           if(!current(owner)){
@@ -58169,6 +58192,251 @@ var zSheets=(()=>{
           scan:(image,signal)=>send('scan',{image},signal)};
       })();
 
+
+      // Names, plates and serial numbers stay in the current company's local
+      // workbook. Only an optional, separate numeric brief reaches the advisor.
+      var zimamWorkbench=(()=>{
+        const $=id=>document.getElementById(id);
+        const norm=x=>voiceEditText(x).replace(/[؟?.,،!]+$/,'').trim();
+        const cell=x=>typeof x==='string'||typeof x==='number'?String(x).normalize('NFC').trim():'';
+        const plate=x=>cell(x?.plateNo||x?.plate||x?.truckCode);
+        const matchPlate=(a,b)=>!!a&&!!b&&!!zimamFleetAnalytics.plateKey(a)&&
+          zimamFleetAnalytics.plateKey(a)===zimamFleetAnalytics.plateKey(b);
+        const list=(gate,table)=>(Array.isArray(db[table])?db[table]:[]).filter(x=>x&&gate.live(table,x));
+        const allowed=(s,type)=>z21Allowed(s)&&s.authTenant===authSession.tenantId&&saasStore.tenants[s.tenantId]===db&&
+          !z21TrialActive&&!document.hidden&&zimamConnections.permission('tracking');
+        let last,expiry;
+        function clear(){
+          clearTimeout(expiry);last=null;
+          if($('zc-local'))clearDheebanResultStage();
+        }
+        function current(){
+          return last&&allowed(last.scope,last.type)&&Date.now()>=last.scope.startedAt&&
+            Date.now()-last.scope.startedAt<300000&&last.element===$('zc-local');
+        }
+        function check(){if(last&&!current())clear()}
+        const englishTerms={
+          'open maintenance':'افتح الصيانة','open workshop':'افتح الصيانة','open fleet':'افتح الأسطول',
+          'open invoices':'افتح الفواتير','open payroll':'افتح الرواتب','open tracking':'افتح التتبع',
+          'open settings':'افتح الإعدادات','show trips':'اعرض الرحلات','today summary':'ملخص اليوم',
+          'show today summary':'ملخص اليوم','show priorities':'وش يحتاج مني اليوم','open home':'افتح الرئيسية',
+          'refresh tracking':'حدث التتبع','show me the map':'افتح خريطة التتبع','show trip report':'اعمل جدول الرحلات',
+          'what are the risks':'وش المخاطر','explain the risks':'وش المخاطر','what are the benefits':'وش الفائدة',
+          'فلیٹ کھولیں':'افتح الأسطول','ٹریکنگ کھولیں':'افتح التتبع','آج کا خلاصہ':'ملخص اليوم',
+          'ट्रैकिंग खोलो':'افتح التتبع','आज की रिपोर्ट':'ملخص اليوم','আজকের সারাংশ':'ملخص اليوم',
+          'buksan ang pagsubaybay':'افتح التتبع'
+        };
+        function translate(text){
+          const raw=toAsciiDigits(String(text||'')).normalize('NFKC').trim();
+          if(!raw||/[\n\r]/.test(raw))return text;
+          const t=raw.toLowerCase().replace(/[.!।۔]+$/,'').trim();
+          const decisions={'cancel':'إلغاء','cancel it':'إلغاء','no':'إلغاء','yes':'نعم','confirm execution':'أكد التنفيذ',
+            'confirm change':'أكد التعديل','confirm edit':'أكد التعديل','cancel edit':'إلغاء التعديل',
+            'منسوخ کریں':'إلغاء','نہیں':'إلغاء','रद्द करें':'إلغاء','नहीं':'إلغاء','বাতিল':'إلغاء'};
+          if(pendingAssistantAction||pendingVoiceEditProposal||z21Session?.pending){
+            const decision=t.replace(/[?؟？]+$/,'').trim();
+            if(Object.hasOwn(decisions,decision))return decisions[decision]+(t===decision?'':'؟');
+            if(/^(?:confirm|approve|yes|cancel|no|never|do not|don't)(?: |$)/.test(t))return 'إلغاء';
+          }
+          const key=t.replace(/^please /,'').replace(/[?؟]+$/,'');
+          if(Object.hasOwn(englishTerms,key))return englishTerms[key];
+          const fuel=t.match(/^(?:record|add|log) (\d{1,4}(?:\.\d{1,3})?) (?:litres?|liters?|l) (?:of )?diesel (?:for |to )?(?:truck )?([\d\p{L} -]{1,16})$/u);
+          if(fuel)return 'سجل ديزل '+fuel[1]+' لتر للشاحنة '+fuel[2];
+          const person=raw.match(/^(add|remove|delete) (?:an? )?(driver|employee|truck) (?:named )?([\p{L}\d -]{2,54})[.!]?$/iu);
+          if(person&&!/\b(?:and|then|please|or|without|not)\b/i.test(person[3])){
+            const isAdd=person[1].toLowerCase()==='add';
+            return (isAdd?'أضف ':'احذف ال')+({driver:'سائق',employee:'موظف',truck:'شاحنة'})[person[2].toLowerCase()]+' '+person[3].trim();
+          }
+          return text;
+        }
+        const foreign=[
+          ['drivers',/^(?:ڈرائیور دکھائیں|تمام ڈرائیور|ड्राइवर दिखाओ|ड्राइवरों की सूची|চালকদের তালিকা|mga driver|liste des chauffeurs|mostrar conductores)$/i],
+          ['staff',/^(?:ملازمین کی فہرست|کارکن دکھائیں|कर्मचारियों की सूची|कर्मचारी दिखाओ|কর্মীদের তালিকা|mga empleyado|liste des employés|mostrar empleados)$/i],
+          ['parts',/^(?:پرزے دکھائیں|پرزوں کی فہرست|पुर्जे दिखाओ|स्पेयर पार्ट्स|যন্ত্রাংশ দেখান|mga piyesa|pièces détachées|mostrar repuestos)$/i]
+        ];
+        function parse(text){
+          const q=norm(text).replace(/^(?:لو سمحت |من فضلك |please )/,'');
+          if(!q||/(?:^| )(?:لا|لازم|بدون|احذف|اضف|اسعار|اسجل|انصحني|كيف|لماذا|كم راتب|راتب|سلفه|تسويه|مبلغ|قيمه|صرف|ربحيه|مصروف|رحلات|فاتوره|تسجيل|تاكيد|مشكله|ابي اغير|ما ابي|ولا|او|ثم|رواتب|اعتمد|ارسل|جوجل|عد[لّ]|google|send|change|salary|add|delete|do not|don't|no|price|why|how can|and|or)(?: |$)/.test(q))return;
+          const download=/^(?:نزل|حمل|صدر|صدرلي|export|download) /.test(q)&&!/[?؟]/.test(text);
+          let s=q.replace(/^(?:(?:اعرض|ورني|وريني|اعطيني|عطيني|عطني|اعطني|طلع|هات|وضح|ابحث عن|سوي|سو|اعمل|جهز|ابي|ابغي|ابغا|نزل|حمل|صدر|صدرلي)(?: لي)? |(?:show|list|give|export|download)(?: me)? )/,'')
+            .replace(/^(?:كم (?:عندي |عدد |عدد ال)?|مين |من |من هو |وش |how many |who is |what are )/,'')
+            .replace(/^(?:(?:جدول|شيت|كشف|قائمه|تقرير|ملف|اكسل|بيانات|تفاصيل|سجل|بطاقه|كل|جميع|اسماء|list of|my|all|the|excel) )+/,'')
+            .replace(/^(?:ب|ل)ال/,'ال').replace(/ (?:عندنا|عندي|بالشركه|في الشركه|في النظام|كامله|كامل|الحين|بالاكسل|اكسل|في اكسل|as excel|to excel|in excel|in the company)$/,'');
+          for(const [type,re] of foreign)if(re.test(String(text).trim()))return {type,download};
+          const driver=s.match(/^(?:who drives|driver of|driver for|سواق|سائق|سائقين|السواق|السائق|سائقي|سواقين) (?:ال)?(?:truck|شاحنه|سياره|الشاحنه|لوحه) (?:رقم )?([\p{L}\d -]{1,22})$/u);
+          if(driver)return {type:'drivers',plate:driver[1],download};
+          const part=s.match(/^(?:ال)?(?:قطع (?:ال)?غيار|قطع|كفرات|اطارات|قطع الصيانه|spare parts|parts|tires|tyres)(?: (?:(?:ال|ل|لل|لـ|للال)?(?:شاحنه|سياره|لوحه) |(?:for |on )?(?:truck )?)?(?:رقم )?([\d\p{L} -]{1,40}))?$/u);
+          if(part){
+            const value=part[1]?.trim()||'';
+            if(value&&!/\d/.test(value)&&!/(?:اطار|فلتر|زيت|فرامل|بطاريه|كفر|filter|tire|brake|oil)/.test(value))return;
+            return {type:'parts',plate:/\d/.test(value)?value:'',word:!/\d/.test(value)?value:'',
+              tires:/كفرات|اطارات|tires|tyres/.test(s),download};
+          }
+          const roster=s.match(/^(?:ال)?(عمال|عماله|موظفين|موظفون|موظف|عامل|سواقين|سائقين|سائقون|سائق|سواق|drivers?|staff|employees?|workers?)(?: (?:اسمه |باسم |named )?([\p{L} -]{2,44}))?$/u);
+          if(!roster)return;
+          const name=roster[2]?.trim()||'';
+          if(name&&/^(?:اللي|الي|الذين|في |الاعلي|الاكثر|بدون|الاقل|حسب|من |الشهر|هذا|عند|for |with )/.test(name))return;
+          return {type:/^س|^driver/.test(roster[1])?'drivers':'staff',word:name,download};
+        }
+
+        function build(spec){
+          const gate=zimamLedgerGate(db);
+          const drivers=list(gate,'drivers'),trucks=list(gate,'trucks'),employees=list(gate,'employees');
+          // Ambiguous names, ids and plates are never resolved by list order.
+          function uniqueBy(rows,get){
+            const out=new Map();
+            for(const row of rows){
+              const k=get(row);
+              if(k)out.set(k,out.has(k)?null:row);
+            }
+            return out;
+          }
+          const plateKey=x=>zimamFleetAnalytics.plateKey(plate(x));
+          const byPlate=uniqueBy(trucks,plateKey),byName=uniqueBy(drivers,d=>norm(d.name)),byId=uniqueBy(drivers,d=>cell(d.id));
+          const trucksByDriver=uniqueBy(trucks,t=>cell(t.driverId));
+          const trucksByName=uniqueBy(trucks,t=>!t.driverId&&norm(t.driverName||t.driver));
+          const assigned=d=>{
+            const own=plate(d);
+            if(own)return own;
+            const id=cell(d.id),name=norm(d.name);
+            if(id&&byId.get(id)!==d)return '';
+            if(id&&trucksByDriver.has(id))return plate(trucksByDriver.get(id));
+            return byName.get(name)===d?plate(trucksByName.get(name)):'';
+          };
+          const isPart=spec.type==='parts',en=spec.en;
+          let title,headers,rows,tip,review=0;
+          if(isPart){
+            title=en?'Parts and tires':'قطع الغيار والإطارات';
+            headers=en?['Part','Plate','Serial','Installed','Status','Position']:['القطعة','اللوحة','التسلسل','تاريخ التركيب','الحالة','الموضع'];
+            const due=new Set();
+            const parts=list(gate,'tiresAndParts').filter(p=>
+              (!spec.plate||matchPlate(plate(p),spec.plate))&&(!spec.word||norm(p.partType).includes(spec.word))&&
+              (!spec.tires||/اطار|كفر|tire|tyre/.test(norm(p.partType))));
+            const time=p=>zimamRiyadhDay(p.installedDate||'')||'';
+            rows=parts.sort((a,b)=>time(b).localeCompare(time(a))).map(p=>{
+              const truck=byPlate.get(plateKey(p)),status=cell(p.status);
+              const retired=/retired|scrap|خرده|مستبعد|مستعمل|مستبدل/.test(norm(status));
+              const inUse=!retired&&/^(?:active|نشط|نشطه|نشط بالخدمه|مركب|مركبه)$/.test(norm(status));
+              if(!retired&&(!p.serialNo||!time(p)||!plate(p)||!p.partType||!status))review++;
+              if(inUse&&truck&&Number.isFinite(truck.nextPmKm)&&truck.nextPmKm>0&&Number.isFinite(truck.odometerKm)&&
+                 truck.odometerKm>=truck.nextPmKm)due.add(plate(truck));
+              const state=retired?(en?'Retired':'مستبعدة'):inUse?(en?'In use':'في الخدمة'):status;
+              return [cell(p.partType),plate(p),cell(p.serialNo),time(p),state,cell(p.position)];
+            });
+            tip=due.size?(en?'Review service due by odometer for ':'بحسب العداد، راجع موعد صيانة ')+[...due].slice(0,4).join('، ')+'. ':
+              en?'These records show installations. Check stock before ordering. ':'هذا سجل التركيب. راجع المخزون قبل طلب قطع جديدة. ';
+            if(review)tip+=en?review+' incomplete records.':'راجِع '+review+' سجلات ناقصة.';
+          }else{
+            title=spec.type==='drivers'?(en?'Drivers':'السائقون'):(en?'Staff':'العاملون');
+            headers=en?['Name','Job','Plate','Approved trips']:['الاسم','المهمة','اللوحة','رحلات معتمدة'];
+            const people=drivers.map(d=>({d,name:cell(d.name),role:en?'Driver':'سائق',plate:assigned(d)}));
+            if(spec.type==='staff'){
+              for(const e of employees){
+                const candidate=byName.get(norm(e.name));
+                const match=e.driverId?byId.get(cell(e.driverId)):
+                  e.roleType==='driver'&&candidate&&matchPlate(plate(e),assigned(candidate));
+                if(match)continue;
+                people.push({name:cell(e.name),role:cell(e.jobTitle||e.roleType),plate:plate(e)});
+              }
+            }
+            const counts=new Map();
+            const inc=(m,k)=>{if(k)m.set(k,(m.get(k)||0)+1)};
+            for(const t of gate.trips)inc(counts,t.driverId?'id/'+cell(t.driverId):'name/'+norm(t.driver||t.driverName));
+            rows=people.filter(p=>(!spec.plate||matchPlate(p.plate,spec.plate))&&(!spec.word||norm(p.name).includes(spec.word))).map(p=>{
+              if(p.d&&!p.plate)review++;
+              const id=cell(p.d?.id),key=norm(p.name);
+              const trusted=(!id||byId.get(id)===p.d)&&!!key&&byName.get(key)===p.d;
+              const total=p.d&&trusted?(counts.get('id/'+id)||0)+(counts.get('name/'+key)||0):'';
+              return [p.name,p.role,p.plate,total];
+            });
+            rows.sort((a,b)=>a[0].localeCompare(b[0],en?'en':'ar'));
+            tip=review?(en?'Check truck assignments for '+review+' drivers.':'راجع ربط اللوحة لدى '+review+' من السائقين.'):
+              en?'Only delivered and approved trips count. A dash means information is missing or ambiguous.':'الرحلات المعتمدة والمسلّمة فقط. الشرطة تعني أن المعلومة ناقصة أو ملتبسة.';
+          }
+          if(spec.plate)title+=(en?' · truck ':' · الشاحنة ')+spec.plate;
+          return {title,headers,rows,tip};
+        }
+        function exportReport(state){
+          if(state!==last||!current())return false;
+          const data=build(last);
+          if(JSON.stringify(data)!==state.stamp)return false;
+          const rows=data.rows.filter(r=>matches(r,state.search));
+          if(!rows.length)return false;
+          return downloadCustomSheetXlsx(data.title,data.headers,rows,data.tip)!==false;
+        }
+        const matches=(row,query)=>!query||row.some(x=>norm(x).includes(query));
+
+        function show(spec,scope,download){
+          const data=build(spec),{title,headers,rows,tip}=data,en=spec.en;
+          const empty=en?'No matching records. Check the full name or plate.':'ما لقيت تطابقًا في سجلك. جرّب الاسم أو اللوحة كاملة.';
+          const message=rows.length?title+' · '+rows.length+(en?' records. ':' سجل. ')+tip:empty;
+          const search=en?'Search this list':'ابحث في الكشف';
+          renderDheebanStageCard(title,
+            '<div id="zc-local" dir="'+(en?'ltr':'rtl')+'"><div id="zc-local-hint"></div>'+
+            '<input autocomplete="off" type="search" id="zc-local-filter" aria-label="'+search+'" placeholder="'+search+'">'+
+            '<div class="zc-actions"><output id="zc-local-count" aria-live="polite"></output>'+
+            '<button type="button" id="zc-local-xlsx">'+(en?'Excel download':'تنزيل Excel')+'</button></div>'+
+            '<ul id="zc-local-rows"></ul><button type="button" id="zc-local-more">'+(en?'More':'المزيد')+'</button></div>');
+          const element=$('zc-local');
+          if(!element)return {ok:false,spokenReply:empty};
+          const state=last={...spec,scope,stamp:JSON.stringify(data),element,search:''};
+          clearTimeout(expiry);expiry=setTimeout(()=>{if(state===last)clear()},300000);
+          const out=$('zc-local-rows'),filter=$('zc-local-filter'),more=$('zc-local-more'),xlsx=$('zc-local-xlsx');
+          const stale=en?'The list changed. Request it again before exporting.':'تغيّر الكشف أو انتهى وقته. اطلبه من جديد قبل التصدير.';
+          $('zc-local-hint').textContent=rows.length?tip:empty;
+          let limit=8;
+          function paint(){
+            if(state!==last||!current()){clear();return}
+            const subset=rows.filter(r=>matches(r,state.search));
+            $('zc-local-count').textContent=subset.length+(en?' records':' سجل');
+            xlsx.disabled=!subset.length;more.hidden=limit>=subset.length;filter.hidden=!rows.length;
+            out.replaceChildren();
+            for(const row of subset.slice(0,limit)){
+              const item=document.createElement('li');
+              row.forEach((x,i)=>{
+                const wrap=document.createElement(i?'div':'strong');
+                if(i){
+                  const label=document.createElement('span');label.textContent=headers[i];wrap.append(label);
+                }
+                const value=document.createElement('bdi');value.textContent=x===''?'—':String(x);
+                wrap.append(value);item.append(wrap);
+              });
+              out.append(item);
+            }
+          }
+          more.onclick=()=>{limit+=12;paint()};
+          filter.oninput=()=>{state.search=norm(filter.value);limit=8;paint()};
+          xlsx.onclick=()=>{if(!exportReport(state))toast(stale)};
+          paint();
+          requestAnimationFrame(()=>{if(last===state&&!document.hidden)element.scrollIntoView({block:'start',behavior:'instant'})});
+          if(download&&rows.length&&!exportReport(state))return {ok:false,spokenReply:stale};
+          return {ok:!!rows.length,localReport:true,spokenReply:message};
+        }
+        function ask(text,source){
+          check();
+          const scope=voiceEditScope(),q=norm(text);
+          const direct=['browser','text','button'].includes(source)&&!/[?؟]/.test(text);
+          if(/^(?:نزلها|نزله|حملها|حمله|صدرها|صدره|طلعها|طلعه|اعملها|حولها|حول الجدول)(?: لي)? (?:ك?ملف )?(?:ب?الاكسل|اكسل|excel)$|^(?:download|export)(?: it| this)? (?:as |to )?excel$/.test(q)){
+            if(!last||!current())return {ok:false,spokenReply:'اعرض كشف العمال أو القطع أولًا ثم اطلب تنزيله.'};
+            if(!direct)return {ok:false,spokenReply:'للتنزيل اضغط زر Excel في الكشف.'};
+            const success=exportReport(last);
+            return {ok:success,spokenReply:success?(last.en?'I prepared the Excel download.':'جهّزت تنزيل الكشف كما يظهر في البحث.'):'أعد عرض الكشف للتحقق من آخر البيانات.'};
+          }
+          let spec=parse(text);
+          if(!spec&&current()){
+            const plate=q.match(/^(?:طيب |و)?(?:ل?ل?شاحنه |للشاحنه |شاحنه |سياره |truck |for truck )([\p{L}\d -]{1,20})$/u);
+            if(plate&&/\d/.test(plate[1]))spec={type:last.type,plate:plate[1]};
+          }
+          if(!spec)return;
+          if(!allowed(scope,spec.type))return {ok:false,spokenReply:'افتح الكشف من حساب مخوّل في الشركة الحالية.'};
+          const locale=zimamCopilot.reply();
+          spec.en=locale==='auto'?/^[A-Za-z]/.test(text):/^en\b/.test(locale);
+          return show(spec,scope,direct&&spec.download);
+        }
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)clear()});
+        window.addEventListener('pagehide',clear);
+        return {ask,check,clear,translate};
+      })();
 
       // The front page never redirects on refresh. Provider sign-in is explicit in settings.
       var zimamTrackingHome = (()=>{
