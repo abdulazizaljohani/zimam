@@ -249,6 +249,25 @@ module.exports=async({open,test,assert,out,entry,route,sha})=>{
   }
   const mixed=[{},{cancelled:true},{isDraft:true},{unloadingDate:'',delivered:false},{companyId:'other',id:'QA-0'},
     {docNo:'00078'},{docNo:'٠٠٠٧٨'},{auditStatus:'pending_audit'},{tenantId:'other'}];
+  await check('ASSISTANT-POST','معاينة المساعد وتأكيد فاتورة واحدة لا يغيّران سجلًا مستبعدًا له المعرّف نفسه',async()=>{
+    await seed([{}, {id:'QA-0',companyId:'other'}, {id:'QA-0',status:'cancelled'}, {id:'QA-0',isDraft:true}]);
+    const before=await current();
+    await tap('btn-mic-tilt-to-text');await id('dheeban-text-in').fill('أصدر فاتورة للعميل '+client);await tap('btn-dheeban-send');
+    await id('voice-action-review').waitFor();const summary=dec(await id('voice-action-review').innerText());
+    assert.match(summary,/330\.05/);assert.deepEqual(await current(),before);
+    await p.locator('#voice-action-review button').first().tap();
+    await p.waitForFunction(()=>window.__ZIMAM_OS_V21__.getActiveDb().clientInvoices.length===1);
+    const after=await current();assert.deepEqual(after.invoices[0].tripIds,['QA-0']);
+    assert.equal(after.invoices[0].totalWithVat,330.05);
+    assert.deepEqual(after.trips.slice(1),before.trips.slice(1));return {summary,balances:balanced(after.journal)};
+  },'assistant-confirm');
+  await check('UI-DELIVERY','إعادة فتح المتصفح لا تقلب علامة عدم التسليم أو تزيل دليل انقلاب التوقيت',async()=>{
+    await seed([{}, {delivered:false}, {loadingDate:'2026-12-17T12:12:00+03:00',unloadingDate:'2026-12-17T10:12:00+03:00'}]);
+    const before=await current();await billing();await tap('btn-post-cinv');const after=await current();
+    assert.deepEqual(after.invoices[0].tripIds,['QA-0']);assert.deepEqual(after.trips.slice(1),before.trips.slice(1));
+    assert.equal(after.trips[1].delivered,false);return after.invoices[0].tripIds;
+  });
+
   await check('UI-FILTER','زر الإصدار يجمع المؤهل فقط مع بقاء الملغى والمسودة والمكرر وغير المسلّم والشركة الأخرى كما هي',async()=>{
     await seed(mixed);const before=await current();await billing();await tap('btn-post-cinv');const after=await current();
     assert.equal(after.invoices.length,1);const iv=after.invoices[0];assert.deepEqual(iv.tripIds,['QA-0']);assert.equal(iv.totalWithVat,330.05);

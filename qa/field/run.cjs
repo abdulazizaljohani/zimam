@@ -82,7 +82,7 @@ function save(){
     return p;
   }
   try {
-    for(const suite of ['finance','server','gps','interface','documents','journey','workbook']){
+    for(const suite of ['finance','server','gps','interface','speech','documents','journey','payroll','workbook']){
       if(only&&!only.includes(suite))continue;
       try{await require('./'+suite+'.cjs')({test,open,root,out,sha,route,entry,assert,blocked,browser})}
       catch(e){record('SETUP-'+suite,'تعذر إكمال المجموعة',suite,'FAIL',String(e.stack||e).slice(0,800))}

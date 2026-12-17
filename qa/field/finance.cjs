@@ -31,6 +31,30 @@ module.exports=async({open,test,assert})=>{
     if(expected instanceof RegExp)assert.match(v,expected);else assert.deepEqual(v,expected);
     return v;
   });
+  await p.run(()=>{
+    window.analytics=(queryType,month)=>{
+      const t=fixture({netRevenue:999},{
+        clientInvoices:[{invoiceNo:'I',tripIds:['T2']}],
+        dieselPayments:[{date:'01/12/2026',truckCode:'1234',amountSar:17},
+          {date:'01/12/2026',truckCode:'1234',amountSar:1800,cancelled:true}],
+        invoices:[{date:'01/12/2026',truck:'1234',net:383,companyId:'OTHER'}],
+        trucks:[{code:'1234'},{code:'7777',tenantId:'OTHER'}]
+      });
+      t.trips.push(...[{id:'T2',docNo:'00072'},{cancelled:true},{tenantId:'other'},{isDraft:true},
+        {auditStatus:'pending_audit'},{delivered:false},{docNo:'00553'},{docNo:'٠٠٥٥٣'}]
+        .map((patch,i)=>({...t.trips[0],id:'CASE'+i,docNo:'A-'+i,...patch})));
+      return window.__ZIMAM_MUTATION_ENGINE__.runLiveVoiceAnalyticsQuery(t,{queryType,month}).rows;
+    };
+  });
+  await check('VOICE-REV','التحليل الصوتي يعرض السند المتاح دون المفوتر وبقيمته المحسوبة لا المبلغ المخزّن القديم',
+    ()=>analytics('unbilled_revenue').map(r=>[r[0],r.at(-1)]),[['00071',287]]);
+  await check('VOICE-MONTH','تحليل العملاء في شهر التسليم يجمع السندين المؤهلين فقط',
+    ()=>analytics('top_clients','2026-12').map(r=>r.slice(1)),[[2,56,574]]);
+  await check('VOICE-MONTH-OLD','حساب شهر التحميل لا يكرر الرحلات المسلّمة في الشهر التالي',
+    ()=>analytics('top_clients','2026-11'),[]);
+  await check('VOICE-FLEET','ربحية اللوحة لا تجمع مصروف شركة أخرى أو ديزل ملغى',
+    ()=>analytics('truck_profitability').map(r=>r.slice(1)),[[2,574,17,0,557]]);
+
   await check(1,'تحويل أطنان عشرية وطرح الفارغ',()=>{
     const a=zimamScan.parse('سند ميزان\nالوزن القائم ٣٢٫٤٥٠ طن\nالفارغ ١٣٫٢٠٠ طن').data;
     return zimamScan.plan(a,'sample').item.calculatedKg;
@@ -176,6 +200,33 @@ module.exports=async({open,test,assert})=>{
     const result=window.__ZIMAM_MUTATION_ENGINE__.UniversalVoiceMutationPlanner.postMonthlyPayroll(t,{monthKey:'2026-12'});
     return [result.ok,t.journalEntries.length];
   },[false,0]);
+
+  await check('PAY16','اختيار الاستحقاق المحاسبي لا ينشئ حركة مصرف أو صندوق',()=>{
+    const t=fixture({},{employees:[{name:'أ',baseSalary:1000}]});
+    const r=window.__ZIMAM_MUTATION_ENGINE__.UniversalVoiceMutationPlanner.postMonthlyPayroll(t,{monthKey:'2026-12',settlementMode:'accrual'});
+    return [r.ok,t.journalEntries.some(j=>['11010001','11020004'].includes(j.accountCode)),t.journalEntries.some(j=>j.accountCode==='22020001'&&j.credit>=1000)];
+  },[true,false,true]);
+  await check('PAY17','المسير البرمجي يحترم رقم قيد موجود',()=>{
+    const t=fixture({},{employees:[{name:'أ',baseSalary:1000}],journalEntries:[{entryNo:1,debit:10,credit:0},{entryNo:1,credit:10,debit:0}]});
+    const r=window.__ZIMAM_MUTATION_ENGINE__.UniversalVoiceMutationPlanner.postMonthlyPayroll(t,{monthKey:'2026-12'});
+    return [r.ok,t.journalEntries.length,t.nextEntryNo];
+  },[false,2,1]);
+  await check('DIESEL-SCOPE','رفض اقتراح ديزل عندما لا توجد اللوحة إلا في شركة أخرى',()=>{
+    const t=fixture({},{trucks:[{plateNo:'1234',tenantId:'OTHER'}]});
+    const r=planVoicePosting('add_expense_or_diesel_by_voice',{recordType:'diesel',liters:10.5,plate:'1234'},t);
+    return r.ok;
+  },false);
+  await check('DIESEL-RETRY','الملغى لا يحجب التعبئة الصحيحة والشركة الأخرى لا تكرر اللوحة',()=>{
+    const t=fixture({},{trucks:[{plateNo:'1234'},{plateNo:'1234',tenantId:'OTHER'}],
+      dieselPayments:[{date:'17/12/2026',cancelled:true,amountSar:18.80,station:'محطة وقود',truckCode:'1234'}]});
+    const r=planVoicePosting('add_expense_or_diesel_by_voice',{recordType:'diesel',liters:10.5,plate:'1234'},t);
+    return [r.ok,r.total];
+  },[true,18.8]);
+  await check('TOTAL-DISCOUNT','الإيراد المجمع بعد خصم مرحّل وتوزيع ضريبي موثق',()=>{
+    const t=fixture({netQty:1,unitPrice:10.03,invoiceDiscountSar:.5,netRevenue:9.53,vatAmount:1.43,grossAmount:10.96,lockedByInvoiceNo:'I'});
+    t.trips.push({...t.trips[0],id:'II',docNo:'00072'});const m=getUnifiedCompanyMetrics(t);
+    return [m.grossRevenueExVat,m.totalVat15,m.grossRevenueWithVat,m.readyToInvoiceCount];
+  },[19.06,2.86,21.92,0]);
 
   await check('PAY1','قسط الشهر الحالي فقط',()=>{const r=pay();return [r.advancesDed,r.netPayable]},[250,750]);
   await check('PAY2','لا تكرار للقسط المسدد',()=>pay({},250,{paid:true}).netPayable,1000);

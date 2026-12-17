@@ -115,6 +115,16 @@ const zimamFinance = (() => {
     return {flat,qty,rate,amount,valid:amount>0&&rate>0&&qty>0};
   }
   const vat=net=>Math.round(net*15/100);
+  // A posted line carries its share of the document discount and cumulative tax.
+  // Keep these values when exporting instead of taxing a rounded line a second time.
+  function recognized(t) {
+    const c=charge(t),posted=!!(t.lockedByInvoiceNo||t.clientInvoiceId||t.invoiceNo);
+    const discount=posted?units(t.invoiceDiscountSar??0,2):0;
+    const net=c.valid&&discount<=c.amount?c.amount-discount:0;
+    const expected=vat(net),tax=units(t.vatAmount,2);
+    const allocated=posted&&c.valid&&Math.abs(tax-expected)<=1&&units(t.grossAmount,2)===net+tax;
+    return {...c,net,tax:allocated?tax:expected,allocated,discount};
+  }
   // Allocate a document discount and VAT by rounded cumulative value. The final
   // line absorbs only the remaining halalas, never a second rounded header tax.
   function allocate(amounts,discount=0) {
@@ -243,7 +253,7 @@ const zimamFinance = (() => {
       }};
   }
 
-  return Object.freeze({scope,units,charge,vat,allocate,csv,payroll});
+  return Object.freeze({scope,units,charge,recognized,vat,allocate,csv,payroll});
 })();
 // ZIMAM-FINANCIAL-INPUTS-END
 
@@ -16769,20 +16779,27 @@ class UniversalVoiceMutationPlanner {
       };
     }
 
+    const number=Number(tenant.nextEntryNo??1),{here}=zimamFinance.scope(tenant);
+    if(!Number.isSafeInteger(number+1)||number<1||
+       tenant.journalEntries?.some(j=>here(j)&&Number(j.entryNo)===number))
+      return {ok:false,msg:'تحقّق من تسلسل أرقام قيود المسير.'};
+    if(payload.settlementMode!=null&&!['cash_paid','bank_paid','accrual'].includes(payload.settlementMode))
+      return {ok:false,msg:'اختر طريقة التسوية.'};
     const payroll=zimamFinance.payroll(tenant,monthKey);
     if(payroll.reviewRequired)return {ok:false,reviewRequired:true,msg:'راجع هوية الموظف ومبلغ القسط وصافي الأجر قبل الترحيل.'};
-    return runWithAcidSafety(tenant, ['journalEntries', 'postedPeriods', 'driverAdvances'], () => {
+    return runWithAcidSafety(tenant, ['journalEntries', 'postedPeriods', 'driverAdvances', 'paymentVouchers'], () => {
       const t=payroll.totals;
       const totalExp=t.totalMonthlyCost;
       if (!(totalExp>0)) return {ok:false,msg:'لا توجد رواتب مسجلة للترحيل.'};
       const advDeduction=t.scheduledSar, netCashPay=t.netPayable;
       const sumStatutory=Number((totalExp-netCashPay-advDeduction).toFixed(2));
-      const payAcc = payload.settlementMode === 'cash_paid' ? '11010001' : '11020004';
+      const accrual=payload.settlementMode==='accrual';
+      const payAcc=accrual?'22020001':payload.settlementMode==='cash_paid'?'11010001':'11020004';
       /** @type {AnyRecord[]} */
       const jLines = [
         { accountCode: '53030002', debit: totalExp, credit: 0, statement: `مسير الرواتب والمخصصات النظامية لشهر (${monthKey})` }
       ];
-      if (netCashPay > 0) jLines.push({ accountCode: payAcc, debit: 0, credit: netCashPay, statement: `صرف صافي رواتب شهر (${monthKey})` });
+      if (netCashPay > 0) jLines.push({ accountCode: payAcc, debit: 0, credit: netCashPay, statement: (accrual?'استحقاق':'صرف')+` صافي رواتب شهر (${monthKey})` });
       if (advDeduction > 0) jLines.push({ accountCode: '11040001', debit: 0, credit: advDeduction, statement: `استقطاع أقساط سلف السائقين لشهر (${monthKey})` });
       if (sumStatutory > 0) jLines.push({ accountCode: '22020001', debit: 0, credit: sumStatutory, statement: `مخصصات GOSI ونهاية الخدمة والإجازات (${monthKey})` });
 
@@ -16993,10 +17010,17 @@ function runLiveVoiceAnalyticsQuery(tenant, queryOrSpec = '') {
     return monthFilter.length === 2 ? mk.endsWith(`-${monthFilter}`) : mk === monthFilter;
   };
 
-  const trips = (t.trips || []).filter((/** @type {AnyRecord} */ tr) => matchesMonth(tr.loadingDate || tr.date || ''));
-  const dieselLogs = (t.dieselPayments || []).filter((/** @type {AnyRecord} */ d) => matchesMonth(d.date || ''));
-  const maintInvoices = (t.invoices || []).filter((/** @type {AnyRecord} */ iv) => matchesMonth(iv.date || ''));
-  const trucks = Array.isArray(t.trucks) ? t.trucks : [];
+  const view=globalThis.__ZIMAM_OS_V21__?.analyticsView?.(t);
+  if(!view)return {ok:false,rows:[],spokenReply:'تعذّر تحضير دفتر الشركة.'};
+  const trips=view.eligible.filter(tr=>matchesMonth(view.day(tr))).map(tr=>{
+    const c=zimamFinance.recognized(tr);
+    return {...tr,netRevenue:c.net/100,unitPrice:c.valid?c.rate/10000:0,
+      netQty:zimamFinance.units(tr.netQty,3)/1000||0};
+  });
+  const liveRows=name=>(Array.isArray(t[name])?t[name]:[]).filter(row=>view.live(name,row));
+  const dieselLogs=liveRows('dieselPayments').filter(d=>matchesMonth(d.date||''));
+  const maintInvoices=liveRows('invoices').filter(iv=>matchesMonth(iv.date||''));
+  const trucks=liveRows('trucks');
 
   const qType = isObj && queryOrSpec.queryType
     ? queryOrSpec.queryType
@@ -17023,7 +17047,7 @@ function runLiveVoiceAnalyticsQuery(tenant, queryOrSpec = '') {
       const bTrucks = trucks.filter((/** @type {AnyRecord} */ trk) => matchBrand(trk, brandLabel));
       const plateKeys = new Set(bTrucks.map((/** @type {AnyRecord} */ trk) => plateComparisonKey(trk.plateNo || trk.plate || trk.code || '')));
       const bTrips = trips.filter((/** @type {AnyRecord} */ tr) => plateKeys.has(plateComparisonKey(tr.plateNo || tr.plate || '')));
-      const rev = bTrips.reduce((/** @type {number} */ s, /** @type {AnyRecord} */ tr) => s + Number(tr.netRevenue || (Number(tr.netQty || 0) * Number(tr.unitPrice || 0)) || 0), 0);
+      const rev = bTrips.reduce((/** @type {number} */ s, /** @type {AnyRecord} */ tr) => s + tr.netRevenue, 0);
       const tripDiesel = bTrips.reduce((/** @type {number} */ s, /** @type {AnyRecord} */ tr) => s + Number(tr.dieselTripCost || 0), 0);
       const directDiesel = dieselLogs
         .filter((/** @type {AnyRecord} */ d) => plateKeys.has(plateComparisonKey(d.truckCode || d.plate || '')))
@@ -17072,10 +17096,9 @@ function runLiveVoiceAnalyticsQuery(tenant, queryOrSpec = '') {
   }
 
   if (qType === 'unbilled_revenue') {
-    const unbilled = trips.filter((/** @type {AnyRecord} */ tr) => !tr.lockedByInvoiceNo && Number(tr.unitPrice || 0) > 0);
-    const netSum = Number(unbilled.reduce((/** @type {number} */ s, /** @type {AnyRecord} */ tr) => s + Number(tr.netRevenue || (Number(tr.netQty || 0) * Number(tr.unitPrice || 0))), 0).toFixed(2));
-    const vatSum = Number((netSum * 0.15).toFixed(2));
-    const grossSum = Number((netSum + vatSum).toFixed(2));
+    const unbilled=trips.filter(tr=>!view.billed(tr)&&tr.unitPrice>0&&view.day(tr)<=view.today);
+    const cents=unbilled.reduce((sum,tr)=>sum+zimamFinance.units(tr.netRevenue,2),0);
+    const netSum=cents/100,grossSum=(cents+zimamFinance.vat(cents))/100;
     const summaryText = `لديك ${unbilled.length} رد مسعّر غير مفوتر بإجمالي ${formatSar(netSum)} ر.س قبل الضريبة (${formatSar(grossSum)} ر.س شامل الضريبة).`;
     return {
       ok: true,
@@ -17101,7 +17124,7 @@ function runLiveVoiceAnalyticsQuery(tenant, queryOrSpec = '') {
       const cur = byCli.get(cli) || { client: cli, trips: 0, tons: 0, rev: 0 };
       cur.trips += 1;
       cur.tons = Number((cur.tons + Number(tr.netQty || 0)).toFixed(3));
-      cur.rev = Number((cur.rev + Number(tr.netRevenue || (Number(tr.netQty || 0) * Number(tr.unitPrice || 0)) || 0)).toFixed(2));
+      cur.rev = Number((cur.rev + tr.netRevenue).toFixed(2));
       byCli.set(cli, cur);
     }
     const sorted = [...byCli.values()].sort((a, b) => b.rev - a.rev);
@@ -17129,7 +17152,7 @@ function runLiveVoiceAnalyticsQuery(tenant, queryOrSpec = '') {
   const truckStats = [...allPlates].map((pl) => {
     const pk = plateComparisonKey(pl);
     const pTrips = trips.filter((/** @type {AnyRecord} */ tr) => plateComparisonKey(tr.plateNo || tr.plate || '') === pk);
-    const rev = pTrips.reduce((/** @type {number} */ s, /** @type {AnyRecord} */ tr) => s + Number(tr.netRevenue || (Number(tr.netQty || 0) * Number(tr.unitPrice || 0)) || 0), 0);
+    const rev = pTrips.reduce((/** @type {number} */ s, /** @type {AnyRecord} */ tr) => s + tr.netRevenue, 0);
     const dsl = Math.max(
       pTrips.reduce((/** @type {number} */ s, /** @type {AnyRecord} */ tr) => s + Number(tr.dieselTripCost || 0), 0),
       dieselLogs.filter((/** @type {AnyRecord} */ d) => plateComparisonKey(d.truckCode || d.plate || '') === pk).reduce((/** @type {number} */ s, /** @type {AnyRecord} */ d) => s + Number(d.amountSar || 0), 0)
@@ -28396,10 +28419,7 @@ html[data-training] body{overflow-x:clip}
         const todayDay=zimamRiyadhDay(todayStr);
         const readyToInvoiceVouchers = pricedVouchers.filter(tr=>!invoiced(tr)&&zimamDeliveryDay(tr)<=todayDay);
         const invoicedVouchers = trips.filter(invoiced);
-        const calcTripRev = tr => {
-          const c=zimamFinance.charge(tr);
-          return c.valid?c.amount/100:0;
-        };
+        const calcTripRev = tr => zimamFinance.recognized(tr).net/100;
         const todayTrips = trips.filter(tr=>zimamDeliveryDay(tr)===todayDay);
         const todayTons = Number(todayTrips.reduce((s, tr) => s + Number(tr.netQty || 0), 0).toFixed(3));
         const todayRev = Number(todayTrips.reduce((s, tr) => s + calcTripRev(tr), 0).toFixed(2));
@@ -28410,7 +28430,10 @@ html[data-training] body{overflow-x:clip}
         const tripsRevExVat = Number(pricedVouchers.reduce((s, tr) => s + calcTripRev(tr), 0).toFixed(2));
         const invRevExVat = Number((t.clientInvoices || []).filter((iv) => !['CANCELLED_BY_CN', 'CREDITED_CANCELLED', 'REVERSED'].includes(iv.lifecycleStage) && iv.status !== 'ملغاة').reduce((s, iv) => s + Number(iv.cargoValueNet || 0), 0).toFixed(2));
         const grossRevenueExVat = Math.max(0, tripsRevExVat > 0 ? tripsRevExVat : (invRevExVat > 0 ? invRevExVat : Math.max(0, Number(is.netRevenue || 0))));
-        const totalVat15 = zimamFinance.vat(Math.round(grossRevenueExVat*100))/100;
+        const allocated=pricedVouchers.map(zimamFinance.recognized).filter(line=>line.allocated);
+        const postedTax=allocated.reduce((sum,c)=>sum+c.tax,0);
+        const unallocated=Math.max(0,Math.round(grossRevenueExVat*100)-allocated.reduce((sum,c)=>sum+c.net,0));
+        const totalVat15=(postedTax+zimamFinance.vat(unallocated))/100;
         const grossRevenueWithVat = Number((grossRevenueExVat + totalVat15).toFixed(2));
 
         // Expenses STRICTLY exclude 601010002 (Revenue) and are clamped >= 0 so netProfit can NEVER exceed grossRevenueExVat!
@@ -28746,14 +28769,13 @@ html[data-training] body{overflow-x:clip}
           let sTare = 0, sGross = 0, sQty = 0, sDiff = 0, sNet = 0, sVat = 0, sTot = 0;
           const rows = trips.map((tr, idx) => {
             const r = dataStart + idx;
-            const isL = String(tr.unit || '').includes('لتر') || String(tr.pricingBasis || '').includes('رد');
+            const amounts=zimamFinance.recognized(tr),isL=amounts.flat;
             const tare = Number(tr.tareWt || 0);
             const gross = Number(tr.grossWt || 0);
             const q = Number(tr.netQty || (gross > tare ? (gross - tare).toFixed(3) : 0));
             const rate = zimamFinance.units(tr.unitPrice,4)/10000||0;
             const d45 = calcDefect45(gross, rate);
-            const net = isL ? Number(rate.toFixed(2)) : Number((q * rate).toFixed(2));
-            const vat = Number((net * 0.15).toFixed(2)), gr = Number((net + vat).toFixed(2));
+            const net=amounts.net/100,vat=amounts.tax/100,gr=(amounts.net+amounts.tax)/100;
             const cargoTons = q;
             sTare += tare; sGross += gross; sQty += cargoTons; sDiff += d45.diff; sNet += net; sVat += vat; sTot += gr;
             const fleetNum = tr.fleetNo || '-';
@@ -28778,8 +28800,8 @@ html[data-training] body{overflow-x:clip}
               { f: `ROUND(M${r}-L${r},3)`, v: cargoTons, k: 'qty' },
               { f: `IF(M${r}>0,ROUND(M${r}-45,3),0)`, v: d45.diff, k: d45.xlKind },
               rate,
-              isL ? net : { f: `ROUND(N${r}*P${r},2)`, v: net, k: 'cur' },
-              { f: `ROUND(Q${r}*0.15,2)`, v: vat, k: 'cur' },
+              isL||amounts.discount||!amounts.valid ? net : { f: `ROUND(N${r}*P${r},2)`, v: net, k: 'cur' },
+              amounts.allocated ? vat : { f: `ROUND(Q${r}*0.15,2)`, v: vat, k: 'cur' },
               { f: `Q${r}+R${r}`, v: gr, k: 'cur' },
               `${tr.source || 'غير محدد'} - ${destTxt}`,
               `${d45.statusAr}${tr.notes ? ' | ' + tr.notes : ''}`
@@ -28816,14 +28838,14 @@ html[data-training] body{overflow-x:clip}
           let dQty = 0, dNet = 0, dLit = 0, dDsl = 0;
           const dRows = zimamDailyTrips(t, day).map((tr, idx) => {
             const r = sRow + idx;
-            const isL = String(tr.unit || '').includes('لتر') || String(tr.pricingBasis || '').includes('رد');
+            const amounts=zimamFinance.recognized(tr),isL=amounts.flat;
             const tare = Number(tr.tareWt || 0);
             const gross = Number(tr.grossWt || 0);
             const q = Number(tr.netQty || (gross > tare ? (gross - tare).toFixed(3) : 0));
             const rate = zimamFinance.units(tr.unitPrice,4)/10000||0;
             const d45 = calcDefect45(gross, rate);
             const cargoTons = q;
-            const net = isL ? Number(rate.toFixed(2)) : Number((cargoTons * rate).toFixed(2));
+            const net=amounts.net/100;
             const dPr = Number(tr.dieselPricePerLiter || DEFAULT_DIESEL_PRICE_2026);
             const dLt = Number(tr.dieselLiters || 0);
             const dCt = zimamFuelEstimate(tr);
@@ -28845,7 +28867,7 @@ html[data-training] body{overflow-x:clip}
               { f: `IF(K${r}>0,ROUND(K${r}-45,3),0)`, v: d45.diff, k: d45.xlKind },
               cargoTons,
               rate,
-              isL ? net : { f: `ROUND(M${r}*N${r},2)`, v: net, k: 'cur' },
+              isL||amounts.discount||!amounts.valid ? net : { f: `ROUND(M${r}*N${r},2)`, v: net, k: 'cur' },
               dPr,
               dLt,
               { f: `ROUND(P${r}*Q${r},2)`, v: dCt, k: 'cur' },
@@ -30116,13 +30138,21 @@ html[data-training] body{overflow-x:clip}
 
         data.trips.forEach((tr) => {
           if (tr.client) tr.client = cleanClient(tr.client) || tr.client;
-          tr.tareWt = Number(tr.tareWt || 0);
-          tr.grossWt = Number(tr.grossWt || 0);
-          tr.netQty = Number(tr.netQty || (tr.grossWt > tr.tareWt ? (tr.grossWt - tr.tareWt).toFixed(3) : 0));
+          // Reopening a file must not turn Arabic amounts into NaN or infer
+          // delivery against an explicit status. Retain full timestamps for ordering.
+          const measure=(value,places)=>{
+            const n=zimamFinance.units(value??0,places);
+            return Number.isSafeInteger(n)?n/(10**places):value;
+          };
+          tr.tareWt=measure(tr.tareWt,3);
+          tr.grossWt=measure(tr.grossWt,3);
+          const inferred=tr.grossWt>tr.tareWt?(tr.grossWt-tr.tareWt).toFixed(3):0;
+          tr.netQty=measure(tr.netQty==null||tr.netQty===''?inferred:tr.netQty,3);
           tr.dest = normalizeDestinationCity(tr.dest || '');
-          tr.delivered = Boolean(tr.dest && tr.dest !== 'غير محدد' && tr.unloadingDate);
-          tr.loadingDate = normalizeDdMmYyyy(tr.loadingDate || tr.date || '');
-          tr.unloadingDate = normalizeDdMmYyyy(tr.unloadingDate || '');
+          if(tr.delivered==null)tr.delivered=Boolean(tr.dest&&tr.dest!=='غير محدد'&&tr.unloadingDate);
+          const storedDate=v=>/T/i.test(String(v))?v:normalizeDdMmYyyy(v);
+          tr.loadingDate=storedDate(tr.loadingDate||tr.date||'');
+          tr.unloadingDate=storedDate(tr.unloadingDate||'');
           tr.loadingTime = String(tr.loadingTime || '').trim();
           tr.customerCode = String(tr.customerCode || '').trim();
           tr.salesOrderNo = String(tr.salesOrderNo || '').trim();
@@ -30130,11 +30160,11 @@ html[data-training] body{overflow-x:clip}
           tr.cargo = tr.cementType;
           tr.pairedReceiptUrl = String(tr.pairedReceiptUrl || '');
           tr.autoPricedByContract = Boolean(tr.autoPricedByContract);
-          tr.unitPrice = Number(tr.unitPrice || 0);
+          tr.unitPrice=measure(tr.unitPrice??0,4);
           tr.suggestedRate = Number(tr.suggestedRate || tr.unitPrice || 0);
-          const curDPr = Number(tr.dieselPricePerLiter || 0);
+          const curDPr=measure(tr.dieselPricePerLiter||0,4);
           tr.dieselPricePerLiter = (curDPr <= 0 || (curDPr === 1.15 && Number(tr.dieselLiters || 0) === 0)) ? Number(data.workSystem?.dieselPrice || DEFAULT_DIESEL_PRICE_2026) : curDPr;
-          tr.dieselLiters = Number(tr.dieselLiters || 0);
+          tr.dieselLiters=measure(tr.dieselLiters,3);
           tr.dieselTripCost = Number(tr.dieselTripCost || Number((tr.dieselPricePerLiter * tr.dieselLiters).toFixed(2)));
           if (typeof tr.notes !== 'string') tr.notes = '';
           tr.auditStatus = tr.auditStatus === 'approved' ? 'approved' : 'pending_audit';
@@ -34332,7 +34362,7 @@ html[data-training] body{overflow-x:clip}
           </div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 pt-1">
             ${groups.map((g) => {
-              const vat = Number((g.net * 0.15).toFixed(2));
+              const vat=zimamFinance.vat(Math.round(g.net*100))/100;
               const tot = Number((g.net + vat).toFixed(2));
               return `
                 <div class="p-3 rounded-xl border border-[var(--border)] bg-[var(--card)] space-y-2">
@@ -35433,6 +35463,7 @@ html[data-training] body{overflow-x:clip}
           return toast('راجع نسبة العمولة وتسلسل القيود والفواتير.');
         const before={...db};
         // Copy affected collections before writing so storage rejection leaves the original book intact.
+        const driverScope=zimamFinance.scope(db);
         const changed=new Map(unbilled.map((tr,i)=>[tr,i]));
         db.trips=db.trips.map(tr=>changed.has(tr)?{...tr}:tr);
         db.drivers=(db.drivers||[]).map(d=>({...d}));
@@ -35454,7 +35485,7 @@ html[data-training] body{overflow-x:clip}
           tr.unitPrice = rate; tr.netRevenue = net; tr.vatAmount = vat; tr.grossAmount = gr; tr.driverCommission = cm;
           tr.lockedByInvoiceNo = invCode;
           tr.billingStatus = `مفوترة وممرحلة (${invCode})`;
-          const matches=db.drivers.filter(d=>tr.driverId?String(d.id)===String(tr.driverId):tr.driver&&d.name===tr.driver);
+          const matches=db.drivers.filter(d=>driverScope.live('drivers',d)&&(tr.driverId?String(d.id)===String(tr.driverId):tr.driver&&d.name===tr.driver));
           const drv=matches.length===1?matches[0]:null;
           if (drv) drv.earnedCommissionsSar = Number((Number(drv.earnedCommissionsSar || 0) + cm).toFixed(2));
           sumComm = Number((sumComm + cm).toFixed(2));
@@ -35971,7 +36002,10 @@ html[data-training] body{overflow-x:clip}
           toast('🔒 قيد مسير الرواتب لشهر (' + monthKey + ') مرحّل مسبقاً برقم #' + db.postedPeriods[lockKey].entryNo + ' — منع التكرار!'); return;
         }
         if(!payrollAccess())return toast('تحقق من صلاحية الجلسة الحالية للمسير.');
-        const hr = computePayrollSummary(db,monthKey);
+        // The payment voucher can share an object with the new advance.
+        // Apply settlement to its own copy, leaving the original voucher intact.
+        const advances=structuredClone(db.driverAdvances);
+        const hr=computePayrollSummary({...db,driverAdvances:advances},monthKey);
         if(hr.reviewRequired)return toast('راجع بيانات السلف والخصومات وصافي الراتب قبل الترحيل.');
         const t = hr.totals;
         if (t.totalMonthlyCost <= 0) { toast('أضف الموظفين والرواتب في الجدول أولاً قبل ترحيل قيد المسير'); return; }
@@ -35988,7 +36022,8 @@ html[data-training] body{overflow-x:clip}
         const cashPayout=t.netPayable;
         const provisions=Number((costs+t.advancesDed-t.scheduledSar).toFixed(2));
         const entryNo=db.nextEntryNo;
-        if(!['ACCRUAL_ONLY','11010001','11020004'].includes(payMode)||!Number.isSafeInteger(entryNo)||entryNo<1)
+        if(!['ACCRUAL_ONLY','11010001','11020004'].includes(payMode)||!Number.isSafeInteger(entryNo)||
+          !Number.isSafeInteger(entryNo+1)||entryNo<1||db.journalEntries.some(j=>here(j)&&Number(j.entryNo)===entryNo))
           return toast('راجع وسيلة الدفع ورقم القيد.');
         const rows = [];
         if (salaryAndBenefitsExp > 0) rows.push({ entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '53030002', accountName: 'مصروف الرواتب والأجور والمخصصات العمالية', statement: `مسير رواتب ومخصصات شهر (${monthKey})`, costCenter: '0', debit: salaryAndBenefitsExp, credit: 0, vendor: 'الموظفون والسائقون', status: 'معتمد ✓' });
@@ -36007,10 +36042,12 @@ html[data-training] body{overflow-x:clip}
         if(rows.reduce((s,r)=>s+zimamFinance.units(r.debit,2)-zimamFinance.units(r.credit,2),0)!==0)
           return toast('قيد المسير غير متوازن. لم يحفظ أي قسط.');
         const before={journalEntries:db.journalEntries,postedPeriods:db.postedPeriods,nextEntryNo:db.nextEntryNo,
-          bookBankBalance:db.bookBankBalance,driverAdvances:structuredClone(db.driverAdvances),auditLogs:structuredClone(db.auditLogs)};
+          bookBankBalance:db.bookBankBalance,driverAdvances:db.driverAdvances,auditLogs:structuredClone(db.auditLogs)};
         try{
           if(payMode==='11020004'&&cashPayout>0)db.bookBankBalance=Number((Number(db.bookBankBalance||0)-cashPayout).toFixed(2));
           hr.settle(entryNo);
+          db.driverAdvances=advances;
+          for(const row of rows)row.docUrl='';
           db.nextEntryNo++;
           db.journalEntries=rows.concat(db.journalEntries);
           db.postedPeriods={...db.postedPeriods,[lockKey]:{entryNo,date:nowDate(),totalCost:t.totalMonthlyCost,advDeduction:t.scheduledSar}};
@@ -47136,7 +47173,8 @@ html[data-training] body{overflow-x:clip}
         if (!day || tenant.dailyJournals?.[day]?.closed) return fail('اليوم المالي مقفل. لا يمكن تسجيل قيد.');
         const norm = value => toAsciiDigits(value).normalize('NFKC').replace(/[\u0640\u064B-\u065F]/g,'')
           .replace(/[أإآٱ]/g,'ا').replace(/\s+/g,' ').trim().toLowerCase();
-        const entries = new Set((tenant.journalEntries || []).map(j => Number(j.entryNo)));
+        const {live,here}=zimamFinance.scope(tenant);
+        const entries = new Set((tenant.journalEntries || []).filter(here).map(j => Number(j.entryNo)));
         let entryNo = Number(tenant.nextEntryNo ?? 1001);
         while (Number.isSafeInteger(entryNo) && entries.has(entryNo)) entryNo++;
         if (!Number.isSafeInteger(entryNo + 1) || entryNo <= 0) return fail('راجع ترقيم قيود اليومية.');
@@ -47148,7 +47186,7 @@ html[data-training] body{overflow-x:clip}
           const key = x => norm(x).replace(/[\s-]/g,'');
           const wanted = key(args.plate);
           const plateFor = t => t.plateNo || t.plate || t.code || t.fleetNo;
-          const found = (tenant.trucks || []).filter(t => wanted && key(plateFor(t)) === wanted);
+          const found = (tenant.trucks || []).filter(t => live('trucks',t) && wanted && key(plateFor(t)) === wanted);
           if (found.length !== 1) return fail('اذكر لوحة شاحنة واحدة مطابقة لسجل الأسطول، بالحروف والأرقام.');
           const tr = found[0], plate = String(plateFor(tr));
           const driverName = String(tr.driverName || tr.driver || '').trim();
@@ -47174,7 +47212,8 @@ html[data-training] body{overflow-x:clip}
           const vendor = String(args.vendor || (diesel ? 'محطة وقود' : 'ورشة / مورد صيانة')).trim();
           const desc = diesel ? 'ديزل' : String(args.description || 'صيانة وقطع غيار').trim();
           const prior = diesel ? tenant.dieselPayments : tenant.invoices;
-          if ((prior || []).some(p => zimamRiyadhDay(p.date || '') === day && key(diesel ? p.truckCode : p.truck) === wanted &&
+          if ((prior || []).some(p => live(diesel?'dieselPayments':'invoices',p) &&
+            zimamRiyadhDay(p.date || '') === day && key(diesel ? p.truckCode : p.truck) === wanted &&
             postingUnits(diesel ? p.amountSar : p.total,2) === gross && norm(diesel ? p.station : p.vendor) === norm(vendor))) {
             return fail('يوجد سجل مماثل لهذه الشاحنة اليوم. راجع السجل قبل تكرار العملية.');
           }
@@ -48503,20 +48542,26 @@ html[data-training] body{overflow-x:clip}
           const patch = {nextEntryNo:entryNo + 1};
           const {lines, invCode, displayClient, sumNet, sumVat, sumGross, sumTons, sumComm} = plan;
           const byId = new Map(lines.map(l => [l.id,l]));
+          const eligible=new Set(zimamLedgerGate(db).trips);
           const matchedTrips = [];
           patch.trips = db.trips.map(t => {
-            const line = byId.get(t.id);
+            const line = eligible.has(t)&&byId.get(t.id);
             if (!line) return t;
             const updated = {...t, netRevenue:line.netRevenue, vatAmount:line.vatAmount, grossAmount:line.grossAmount,
               lockedByInvoiceNo:invCode, billingStatus:'مفوترة وممرحلة ('+invCode+')'};
             matchedTrips.push(updated);
             return updated;
           });
+          if(matchedTrips.length!==lines.length)return {ok:false,spokenReply:'تغيّرت السندات المؤهلة. راجع الفاتورة من جديد.'};
           const destParts = matchedTrips.map(t => t.dest);
           patch.nextInvoiceNo = plan.number + 1;
           patch.clientInvoices = [{
             invoiceNo: invCode, clientId:plan.clientId, entryNo, date, clientName: displayClient, clientVat: '',
             tripsCount: matchedTrips.length, tripIds: matchedTrips.map((t) => t.id), totalTons: sumTons, discount: 0,
+            ...(lines.length>1?{lines:matchedTrips.map(t=>{
+              const c=zimamFinance.charge(t);
+              return {ref:t.docNo,qty:c.qty/1000,unitPrice:c.rate/10000,netAmount:c.amount/100,vatAmount:t.vatAmount,grossAmount:t.grossAmount};
+            })}:{}),
             cargoValueNet: sumNet, vatAmount: sumVat, totalWithVat: sumGross, driverCommissionTotal: sumComm,
             paidAmount: 0, creditNotesTotal: 0, remainingBalance: sumGross, paymentStatus: 'غير مسددة',
             lifecycleStage: 'POSTED', sentAt: '', disputeReason: '', convertedFromProforma: '',
@@ -52641,6 +52686,11 @@ html[data-training] body{overflow-x:clip}
         VALID_ZERO_404_GEMINI_MODELS,
         smartEngine: globalThis.__ZIMAM_SMART_ENGINE__ || null,
         getActiveDb: () => db,
+        // Keep the legacy voice engine on the same eligibility and recognition rules.
+        analyticsView:tenant=>{
+          const gate=zimamLedgerGate(tenant);
+          return {eligible:gate.trips,billed:gate.billed,day:zimamDeliveryDay,today:zimamRiyadhDay(),live:gate.live};
+        },
         resolveInvoiceLockSmartly,
         applyStagedInvoiceLockFix,
         dheebanSessionHistory,
@@ -53034,7 +53084,7 @@ html[data-training] body{overflow-x:clip}
         const answer=(title,items,tip,station=null,draft=null)=>({title,items,tip,station,draft});
         if(/^(?:ملخص اليوم|ملخص التشغيل|وش عندي اليوم|اقفال اليوم|تقرير اليوم|الرحلات)$/.test(q)){
           const items=zimamDailyTrips(t,day);
-          const sum=items.reduce((a,x)=>a+(zimamFinance.charge(x).amount||0),0);
+          const sum=items.reduce((a,x)=>a+zimamFinance.recognized(x).net,0);
           const gate=zimamLedgerGate(t);
           const ready=items.filter(x=>zimamFinance.charge(x).valid&&!gate.billed(x)).length;
           return answer('متابعة التسليم · '+day,[['تسليم معتمد',items.length],['قبل الضريبة',cash(sum/100)],['جاهز مبدئياً للمطالبة',ready],['غير مؤهل بكامل السجل',trips.filter(x=>gate.here(x)&&!gate.approved(x)).length]],'المسودة والرحلة بلا تسليم معتمد لا تدخل في إيراد اليوم. هذه مراجعة وليست إقفالاً.','scan');
