@@ -6,13 +6,14 @@ const src = fs.readFileSync(process.argv[2] || path.join(__dirname,'..','index.h
 const fixture = require('./zimam-fixture.json');
 const b = {console, TextEncoder, nowDate:()=> '12/12/2026', db:{}, DEFAULT_DIESEL_PRICE_2026:1.79};
 vm.createContext(b);
+vm.runInContext(src.split('// ZIMAM-FINANCIAL-INPUTS-BEGIN')[1].split('// ZIMAM-FINANCIAL-INPUTS-END')[0],b);
 function part(name) {
  const i=src.indexOf('      function '+name+'(');
  assert(i>=0,name);
  const start=src.indexOf('\n      }',i)+8;
  vm.runInContext(src.slice(i,start),b,{filename:name+'.js'});
 }
-for(const name of ['calcDefect45','computePayrollSummary','computeGovSummary','zimamRiyadhDay','zimamDeliveryDay','zimamApprovedTrip','zimamDailyTrips','zimamDailyDate','zimamFuelEstimate','computeDieselRec','parseAnyDateMsLocal','computeTrialBalanceAndIncomeStatementLocal','getUnifiedCompanyMetrics','computeTruePL','normalizeDdMmYyyy','normalizeArabicLogisticsEntity','cleanClient','computeClientStmt','validateTripsHardLockLocal','submitQuickStudioToSheet','ingestDoc'])part(name);
+for(const name of ['calcDefect45','computePayrollSummary','computeGovSummary','zimamRiyadhDay','zimamDeliveryDay','normalizePlantNameAr','zimamLedgerGate','zimamLedgerSnapshot','zimamApprovedTrip','zimamDailyTrips','zimamDailyDate','zimamFuelEstimate','computeDieselRec','parseAnyDateMsLocal','computeTrialBalanceAndIncomeStatementLocal','getUnifiedCompanyMetrics','computeTruePL','normalizeDdMmYyyy','normalizeArabicLogisticsEntity','cleanClient','computeClientStmt','validateTripsHardLockLocal','submitQuickStudioToSheet','ingestDoc'])part(name);
 const start=src.indexOf('      const CRC_TABLE =');
 const end=src.indexOf('      function getExcelFilename',start);
 vm.runInContext(src.slice(start,end),b,{filename:'xlsx-engine.js'});

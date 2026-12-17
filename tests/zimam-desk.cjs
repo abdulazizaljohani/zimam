@@ -7,12 +7,13 @@ for(const m of src.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi))if(!m[1].in
 const mock=new Map();
 const c={window:{},console,TextEncoder,Date,Intl,SCHEMA_VERSION:'18.0.0',SCHEMA_VERSION_KEY:'schema',SAAS_STORE_KEY:'store',PREV_SAAS_STORE_KEY:'previous',LEGACY_STORE_KEY:'legacy',CLOUD_SYNC_URL_KEY:'sync',AUTH_SESSION_STORAGE_KEY:'auth',DEFAULT_DIESEL_PRICE_2026:1.79,writeIdbVault:()=>{},localStorage:{getItem:k=>mock.get(k)??null,setItem:(k,v)=>mock.set(k,String(v)),removeItem:k=>mock.delete(k)},toAsciiDigits:x=>String(x??'').replace(/[٠-٩]/g,v=>'٠١٢٣٤٥٦٧٨٩'.indexOf(v)),money:v=>Number(v).toFixed(2),toNum:v=>Number(v)||0,nowDate:()=> '13/12/2026'};
 vm.createContext(c);
+vm.runInContext(src.split('// ZIMAM-FINANCIAL-INPUTS-BEGIN')[1].split('// ZIMAM-FINANCIAL-INPUTS-END')[0],c);
 function load(name,pad='      '){
  const i=src.indexOf(pad+'function '+name+'(');assert(i>=0,name);
  const end=src.indexOf('\n'+pad+'}',i)+2+pad.length;
  vm.runInContext(src.slice(i,end),c,{filename:name+'.js'});
 }
-for(const n of ['z21DeskAccess','z21DeskSample','z21Amount','z21DeskQuery','zimamRiyadhDay','zimamDeliveryDay','zimamApprovedTrip','zimamDailyTrips','zimamFuelEstimate','computeDieselRec','computeTrialBalanceAndIncomeStatementLocal','computePayrollSummary','normalizeArabicLogisticsEntity','cleanClient','computeClientStmt','getCleanSeed','createSecondaryBranchSeed','normalizeDB','normalizeDdMmYyyy','isGarbageXmlOrBinaryString','purgeXmlGarbageFromTenantLocal','deduplicateCompanyEntitiesAndContracts','loadSaasStore','loadAuthSession','getDefaultOwnerSession','getV17Modules','parseAnyDateMsLocal'])load(n);
+for(const n of ['z21DeskAccess','z21DeskSample','z21Amount','z21DeskQuery','zimamRiyadhDay','zimamDeliveryDay','normalizePlantNameAr','zimamLedgerGate','zimamLedgerSnapshot','zimamApprovedTrip','zimamDailyTrips','zimamFuelEstimate','computeDieselRec','computeTrialBalanceAndIncomeStatementLocal','computePayrollSummary','normalizeArabicLogisticsEntity','cleanClient','computeClientStmt','getCleanSeed','createSecondaryBranchSeed','normalizeDB','normalizeDdMmYyyy','isGarbageXmlOrBinaryString','purgeXmlGarbageFromTenantLocal','deduplicateCompanyEntitiesAndContracts','loadSaasStore','loadAuthSession','getDefaultOwnerSession','getV17Modules','parseAnyDateMsLocal'])load(n);
 for(const n of ['_ldgRound2','_ldgComputeAccountMap','computeOwnerCashVsProfitBridge'])load(n,'');
 const a=src.indexOf('const ACCOUNT_CODES = {');
 vm.runInContext(src.slice(a,src.indexOf('\n};',a)+3)+'\nconst ZIMAM_CHART_OF_ACCOUNTS=[];globalThis.__ZIMAM_LEDGER__={computeOwnerCashVsProfitBridge};',c);
