@@ -25188,15 +25188,16 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
               <input id="zc-key" type="password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" dir="ltr"
                 maxlength="4096" placeholder="API key" aria-describedby="zc-key-note">
               <p id="zc-key-note"></p>
+              <button type="button" id="zc-match" hidden></button>
             </div>
             <label class="zc-option"><input type="checkbox" id="zc-brief">أرفق ملخّصًا بالأعداد من الشركة</label>
+            <label class="zc-option"><input type="checkbox" id="zc-history" checked>أرفق آخر ٣ أسئلة وردود من هذه الجلسة</label>
             <details id="zc-more">
               <summary>ماذا يعرف عن شغلي؟</summary>
               <p id="zc-preview"></p>
               <label for="zc-pref">كيف تحب أن ينصحك؟</label>
               <textarea id="zc-pref" dir="auto" maxlength="320" rows="3" autocomplete="off" placeholder="مثال • نعمل في نقل الحبوب. أعطني جدولًا وخطوة عملية."></textarea>
               <p>يحفظ هذا التفضيل على جهازك لكل حساب ونموذج. يُرسل مع سؤالك عند التشغيل. لا تكتب فيه أسماء أو أسرارًا.</p>
-              <label class="zc-option"><input type="checkbox" id="zc-history" checked>تذكّر آخر ٣ أسئلة وردود في الجلسة</label>
               <button id="zc-forget" type="button">امسح سياق المحادثة</button>
             </details>
             <button type="button" id="zc-activate" class="zc-main">استخدام النموذج</button>
@@ -44914,12 +44915,15 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         const field = document.getElementById('dheeban-text-in');
         if (field) field.value = '';
       }
+      function privateCommand(text){
+        return /(?:\b(?:AIza|zp1_|sk-|Bearer\s)[\w.-]{8,}|(?:كلمة المرور|كلمه المرور|كلمة السر|passw(?:or)?d|api[_ -]?key)\s*[=:])/i.test(String(text||''));
+      }
       function updateDheebanCaption(userTxt, agentTxt, phase = 'final') {
         const capWrap = document.getElementById('dheeban-live-caption');
         const uEl = document.getElementById('dheeban-user-transcript');
         const aEl = document.getElementById('dheeban-agent-transcript');
         if (uEl && userTxt !== null && userTxt !== undefined) {
-          showCommandWords(uEl, String(userTxt || ''), phase);
+          showCommandWords(uEl, privateCommand(userTxt)?'':String(userTxt || ''), phase);
         }
         if (aEl && agentTxt !== null && agentTxt !== undefined) {
           stopCaptionSyncLoop();
@@ -51439,6 +51443,13 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         setAwnSpotlightActive(true);
         setWorkspaceControlState('dock');
         bargeInStopDheebanAudio();
+        if(privateCommand(originalCommandWords)){
+          const spokenReply='يبدو أن النص يحتوي على مفتاح أو كلمة مرور. لم أرسله. ضع مفتاح النموذج في الصوت والربط فقط.';
+          clearDheebanResultStage();awnVoiceEditContext=null;
+          updateDheebanCaption('',spokenReply);
+          setDheebanVisualState('idle','ساحة العمل جاهزة');
+          return {ok:false,spokenReply};
+        }
         const explain=!hasAudioIn&&zExplainPending(cleanTxt);
         if(explain){
           updateDheebanCaption(originalCommandWords,explain);
@@ -51542,6 +51553,11 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
             const view=/ملف|أكسل|إكسل|اكسل|excel/i.test(cleanTxt)?'files':/رحل/.test(cleanTxt)?'trips':/تتبع|تتبّع/.test(cleanTxt)?'gps':/حدث|حداث|سجل/.test(cleanTxt)?'history':'';
             const plate=cleanTxt.replace(/[٠-٩۰-۹]/g,v=>v.charCodeAt(0)&15).match(/(?:^|\s)(1[2-5][0-9]{2})(?!\d)/);
             if(view&&zArchiveOpen(view,plate?.[1]||'',true))return finish({ok:true,spokenReply:'فتحت لك '+({files:'ملفات إكسل',trips:'سجل الرحلات',gps:'نقاط التتبع',history:'الأحداث'})[view]+' لشهرين من التدريب.'});
+          }
+          if(!kind&&typeof zimamCopilot!=='undefined'&&zimamCopilot?.enabled()&&
+             /^(?:استشيرك|ابي استشيرك|عطني رايك|وش رايك|اقترح علي|انصحني|ابي نصيحه|what do you think|do you recommend|can you advise|please advise)(?:[ ،,]|$)/i.test(q)){
+            const advice=await zimamCopilot.ask(originalCommandWords,myTurnId,source);
+            if(advice)return finish(advice);
           }
           let response;
           if(/(شيت|sheets?|جدول|اكسل|تقرير|تذكر|تذكّر)/i.test(q))response=await zSheets.ask(cleanTxt,myTurnId,source);
@@ -52123,7 +52139,9 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         if (blocked) return micUseText(capture, blocked);
         capture.audioTarget = typeof zimamVoiceTarget === 'function' ? zimamVoiceTarget() : 'gemini';
         const destination = zimamVoiceDestination();
-        if (!window.confirm('هل تسمح بتسجيل أمر واحد وإرساله إلى ' + destination + '؟ تكلّم بعد بدء التسجيل. يُرسل المقطع عند الصمت أو عند ضغط الميكروفون. يمكنك إلغاء الاستماع قبل الإرسال. تجنّب المعلومات الحساسة.')) {
+        const usage=capture.audioTarget==='copilot'?
+          ' سيُحتسب طلب للتفريغ. إذا احتاج النص إلى استشارة فقد يُرسل في طلب ثانٍ للنموذج المختار. لا يعتمد التسجيل أي إجراء.':'';
+        if (!window.confirm('هل تسمح بتسجيل أمر واحد وإرساله إلى ' + destination + '؟'+usage+' تكلّم بعد بدء التسجيل. يُرسل المقطع عند الصمت أو عند ضغط الميكروفون. يمكنك إلغاء الاستماع قبل الإرسال. تجنّب المعلومات الحساسة.')) {
           return micUseText(capture, 'لم يُرسل صوت. اكتب أمرك من هنا.');
         }
         if (!micIsCurrent(capture)) return false;
@@ -57107,6 +57125,8 @@ var zSheets=(()=>{
       if(recall)return reply(pref?'تفضيل الجدول هو '+summary(pref):'لا يوجد تفضيل جدول محفوظ لهذا الحساب.',true);
       if(!direct&&!(save&&source==='shortcut'))return reply('استخدم الأمر المباشر لحفظ تفضيل الجدول أو نسيانه.');
       try{
+        if(forget&&pref&&(!confirm('هل أنت متأكد من حذف تفضيل الجدول؟ ستعود الأعمدة والفترة إلى الإعداد الافتراضي. ستحتاج لاختيارهما من جديد، وتبقى ملفاتك ورحلاتك محفوظة. يمكنك الاحتفاظ بالتفضيل وطلب تقرير مختلف مرة واحدة.')||!allowed(scope)))
+          return reply('بقي تفضيل الجدول كما كان.');
         if(forget){localStorage.removeItem(storage);last=null;if(document.getElementById('zs-trip-preview'))clearDheebanResultStage();return reply('مسحت تفضيل الجدول لحسابك في هذه الشركة.',true)}
         if(!last||!allowed(last.scope)||Date.now()-last.scope.startedAt>300000)
           return reply('اطلب جدول رحلات أولًا ثم قل تذكّر هذا.');
@@ -57854,9 +57874,17 @@ var zSheets=(()=>{
         const current=()=>menu?.profiles.find(p=>p.id===el('profile').value);
         const note=(s,error=false)=>{el('state').textContent=s;el('state').dataset.error=String(error)};
         const profileSlot=p=>'zimam.assistant.style.v1/'+JSON.stringify([slot(),session?.host,p.provider,p.model,p.id,p.origin]);
+        function interrupt(){
+          if(!controller)return;
+          controller.abort();controller=null;
+          updateDheebanCaption('','');
+          setDheebanVisualState('idle','ساحة العمل جاهزة');
+        }
         function clear(){
-          history=[];controller?.abort();controller=null;
-          if($('zc-advice'))clearDheebanResultStage();
+          history=[];interrupt();
+          if($('zc-advice')||$('zc-reopen')){
+            clearDheebanResultStage();updateDheebanCaption('','');
+          }
         }
         function discard(){
           epoch++;clear();active=menu=session=busy=null;
@@ -57880,10 +57908,20 @@ var zSheets=(()=>{
         }
         function check(){
           if(user!==slot()||owner?.auth!==authSession||owner?.tenant!==db){
-            if(user){closeDheebanConnectModal();returnToChat=false}
+            if(user){
+              closeDheebanConnectModal();returnToChat=false;
+              if(user!==slot()){
+                updateDheebanCaption('','');
+                if($('dheeban-text-in'))$('dheeban-text-in').value='';
+              }
+            }
             discard();user=slot();owner=voiceEditScope();config();
             if(runtimeGeminiOwner!==geminiSlot())hydrateAesRuntimeVault();
-          }else if(session&&session!==gateway())discard();
+          }else if(session&&session!==gateway()){
+            const pending=!!controller;
+            discard();
+            if(pending&&!document.hidden&&scopeAllowed())updateDheebanCaption(null,error({code:'forbidden'}));
+          }
         }
         function storePrefs(){
           if(!save(storage(),prefs))note('لم يمكن حفظ التفضيلات على الجهاز. تسري في هذه الصفحة فقط.',true);
@@ -57932,13 +57970,16 @@ var zSheets=(()=>{
         el('brief').onchange=preview;
         function controls(){
           const p=current(),locked=!!busy;
-          for(const id of ['profile','key','activate','probe','remove','retry','pref','brief','history'])el(id).disabled=locked;
+          for(const id of ['profile','key','activate','match','probe','remove','retry','pref','brief','history'])el(id).disabled=locked;
           if(p){
             const fixed=p.source==='server';
             el('key-area').hidden=fixed;
             el('key-note').textContent=(p.ready?'المفتاح موجود. اترك الحقل فارغًا لاستخدامه. ':'')+
               (p.source==='vault'?'يُحفظ مشفّرًا على الخادم.':'يبقى في ذاكرة الخادم حتى إعادة تشغيله.')+
               ' لا تضع كلمة مرور أو رمز الاقتران.';
+            const match=matchingProfile();
+            el('match').hidden=!match;
+            el('match').textContent=match?'اختر '+title(match)+' لهذا المفتاح':'';
             el('remove').hidden=fixed||!p.ready;
             el('probe').disabled=locked||!p.ready||!!el('key').value.trim()||!menu.remaining;
             el('activate').textContent=el('key').value.trim()?(p.ready?'تغيير المفتاح والتشغيل':'حفظ المفتاح والتشغيل'):'تشغيل هذا النموذج';
@@ -57957,6 +57998,20 @@ var zSheets=(()=>{
           note(active?'المستخدم الآن • '+title(active):'');
           limit();controls();preview();
         }
+        function matchingProfile(){
+          const k=el('key').value.trim();
+          if(!menu||!current()||matching(k,current())||!/^(?:AIza|sk-ant-|sk-(?:proj|svcacct)-)/.test(k))return;
+          const options=menu.profiles.filter(p=>p.source!=='server'&&matching(k,p));
+          if(options.length===1)return options[0];
+        }
+        el('match').onclick=()=>{
+          const match=matchingProfile();
+          if(!match||!visible()||busy||session!==gateway())return;
+          const k=el('key').value.trim();
+          el('profile').value=match.id;select();
+          el('key').value=k;controls();
+          note('تأكّد من اسم النموذج والجهة قبل الحفظ. لم يُرسل المفتاح بعد.');
+        };
         el('profile').onchange=select;el('key').oninput=controls;
         const safeProfile=p=>p&&Object.hasOwn(names,p.provider)&&/^[a-z][a-z0-9_]{0,30}$/.test(p.id)&&
           /^[\w.:/-]{1,120}$/.test(p.model)&&/^https:\/\/[a-zA-Z\d.-]+(?::\d{1,5})?$/.test(p.origin)&&
@@ -58121,7 +58176,7 @@ var zSheets=(()=>{
         }
         document.addEventListener('visibilitychange',()=>{
           if(document.hidden){
-            controller?.abort();controller=null;
+            interrupt();
             if(visible()||!$('dheeban-connect-modal').classList.contains('hidden'))closeDheebanConnectModal();
             const input=$('ai-local-key');if(input){input.value='';input.type='password'}
           }else check();
@@ -58187,7 +58242,7 @@ var zSheets=(()=>{
           mic:()=>prefs.mic||'ar-SA',reply:()=>prefs.reply||'auto',
           voice:()=>enabled()&&active.voice,vision:()=>enabled()&&active.vision,
           name:()=>enabled()?title(active):'نموذج الاستشارة',
-          cancel(){controller?.abort();controller=null},
+          cancel:interrupt,
           voiceText:(audio,type,signal)=>send('voice',{audio,type,language:prefs.mic},signal),
           scan:(image,signal)=>send('scan',{image},signal)};
       })();
@@ -58568,6 +58623,9 @@ var zSheets=(()=>{
           if(/^(?:(?:تذكر )?(?:اختصر الردود|اختصر ردودك|رد مختصر|خلك مختصر|فصل الردود|فصل ردودك)|انس تفضيل الرد)$/.test(q)){
             if(!ok(voiceEditScope())||!['text','button','browser'].includes(source)||/[؟?]/.test(raw))return {ok:false,spokenReply:'أعطني أمرًا مباشرًا لحفظ التفضيل.'};
             const short=/اختصر|مختصر/.test(q);
+            const scope=voiceEditScope();
+            if(q==='انس تفضيل الرد'&&brief()&&(!confirm('هل أنت متأكد من حذف تفضيل الرد؟ ستقرأ التفاصيل المتاحة من جديد، وقد يستغرق ذلك وقتًا أطول. يمكنك إبقاء الاختصار وفتح التفاصيل عند الحاجة.')||!ok(scope)))
+              return {ok:false,spokenReply:'بقي تفضيل الرد كما كان.'};
             try{
               if(short)localStorage.setItem(key(),'1');else localStorage.removeItem(key());
               return {ok:true,spokenReply:short?'سأقرأ الأولوية الأولى فقط لهذا الحساب. تبقى التفاصيل ظاهرة.':'سأقرأ الأولويات الثلاث عند توفّرها.'};

@@ -64,6 +64,11 @@ test('mobile trip report: Riyadh dates, isolation, provenance, Excel, preference
   await ask('جدول الرحلات');
   assert.equal(await preview.locator('tbody tr').count(),1);
   assert.equal(await preview.locator('thead th').first().textContent(),'اللوحة');
+  await run(()=>{window.confirm=q=>{window.forgetPrompt=q;return false}});
+  assert.match((await ask('انس تفضيل الجدول')).spokenReply,/بقي/);
+  assert.match(await run(()=>window.forgetPrompt),/هل أنت متأكد/);
+  assert.match((await ask('وش تفضيل الجدول')).spokenReply,/اليوم.*اللوحة.*السائق/);
+  await run(()=>{window.confirm=()=>true});
   assert.match((await ask('انس تفضيل الجدول')).spokenReply,/مسحت/);
   assert.match((await ask('وش تفضيل الجدول')).spokenReply,/لا يوجد/);
   await run(()=>{window.paired=true});
