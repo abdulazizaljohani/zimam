@@ -14,7 +14,9 @@ node --test qa/{qoyod-file,qoyod-match,qoyod-relay,connect-gateway,tracking-rela
 for f in tests/zimam-{p0,desk}.cjs qa/{policy,flow,static-host,voice-input,voice-output,voice-journey,trial-flow,operations,account-access,fleet-demo,home-map,speech-top,history-data,history-excel,archive-ui,pulse,trip-extra,connections,map-watch,map-refresh,fleet-analysis,fleet-import,audio-smoke,portal-mobile,sync-isolation,voice-service}.cjs; do
   node "$f" index.html
 done
-node qa/assistant/tracking-mobile.cjs index.html
+for f in qa/assistant/{tracking-mobile,advice-mobile}.cjs; do
+  node "$f" index.html
+done
 src="$PWD"
 if [[ -n "${ZIMAM_BASE_HTML:-}" ]];then export ZIMAM_BASE_HTML="$(realpath "$ZIMAM_BASE_HTML")";fi
 cd "$out"

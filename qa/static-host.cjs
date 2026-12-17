@@ -57,6 +57,7 @@ const {randomUUID}=require('node:crypto');
     assert.equal(await page.evaluate(()=>window.__mic),0);
     console.log('PASS permission diagnosis from original controls does not open the microphone');
     const notGoogle='sk-'+randomUUID();
+    await page.locator('#zc-legacy summary').tap();
     await el('dheeban-key-vault-in').fill(notGoogle);
     await el('btn-save-dheeban-conn').tap();
     await el('dheeban-conn-test-msg').getByText(/Gemini فقط/).waitFor();

@@ -21412,7 +21412,7 @@ class GeminiLiveAudioSession {
     if (SR) {
       try {
         const rec = new SR();
-        rec.lang = 'ar-SA';
+        rec.lang = document.documentElement.dataset.zimamMic||'ar-SA';
         rec.interimResults = true;
         rec.continuous = true;
         rec.onresult = (/** @type {any} */ ev) => {
@@ -24515,7 +24515,7 @@ html[data-training] body{overflow-x:clip}
 #zimam-controls-center-wrap { min-width:0; }
 #dheeban-user-transcript {
   width:100%; max-width:850px; min-width:0; box-sizing:border-box; flex:none;
-  font-size:clamp(24px,3.3vw,34px); font-weight:800; line-height:1.58;
+  font-size:clamp(max(24px,var(--zc-size,22px)),3.3vw,34px); font-weight:800; line-height:1.58;
   color:var(--foreground,#103733); text-align:center; white-space:pre-line; text-wrap:balance;
   overflow-wrap:anywhere; overflow-y:auto; max-height:calc(6.32em + 10px);
   padding:8px 12px; border-radius:17px; background:var(--background,#f9fbfa);
@@ -24575,6 +24575,52 @@ html[data-training] body{overflow-x:clip}
     #zimam-driver-inbox h3 {font-size:16px;font-weight:800}
     #zimam-driver-inbox p {line-height:1.6;font-size:13px;color:var(--muted-foreground);margin:4px 0}
     #zimam-driver-inbox button {width:100%;text-align:right;margin-top:6px;border-radius:10px;padding:10px 12px;background:#006b53;color:white;overflow-wrap:anywhere;line-height:1.6;font-size:14px;font-weight:750}
+
+/* Readable, touch-sized assistant. Keep document, map and ledger typography independent. */
+#zc-panel,#zc-cloud,#zc-profiles:not([hidden]),#zc-key-area:not([hidden]){display:grid;min-width:0;gap:10px}
+#zc-panel [hidden]{display:none!important}
+#zc-panel{--zc-ink:var(--foreground);color:var(--zc-ink);font-size:clamp(18px,var(--zc-size,22px),22px);line-height:1.58;overflow-wrap:anywhere}
+#zc-panel p{font-size:17px;line-height:1.62;margin:0;color:var(--foreground)}
+#zc-panel p:empty{display:none}
+#zc-panel strong{font-size:1.04em;font-weight:900}
+#zc-panel .zc-head,#zc-panel .zc-buttons{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}
+#zc-panel .zc-buttons button{flex:1 0 120px}
+#zc-panel .zc-form{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:8px 12px}
+#zc-panel .zc-form input{grid-column:2}
+#zc-panel :is(button,select,textarea,input:not([type=checkbox])),#zc-settings{width:100%;min-width:0;max-width:100%;min-height:48px;line-height:1.45;border:1px solid var(--border);
+  border-radius:13px;color:var(--foreground);background:var(--card);font-size:18px;font-weight:750;padding:9px 10px}
+#zc-panel #zc-size{width:auto;max-width:48%;padding-inline:5px}
+#zc-panel :is(button,select,summary),#zc-settings{cursor:pointer}
+#zc-panel :is(button,input,select,summary,textarea):focus-visible,#zc-settings:focus-visible{outline:3px solid #0e9e92;outline-offset:2px}
+#zc-panel :disabled{cursor:wait;opacity:.64}
+#zc-panel label{font-size:18px;font-weight:800}
+#zc-panel .zc-option{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px}
+#zc-panel [type=checkbox]{width:24px;height:24px;flex:none;accent-color:#036656}
+#zc-panel button.zc-main,#zc-settings{background:#006554;color:white;border-color:#006554}
+#zc-cloud{background:var(--background);border:1px solid var(--border);border-radius:18px;padding:13px}
+#zc-panel #zc-quota,#zc-panel #zc-state{border-inline-start:5px solid #208571;padding:8px 10px;border-radius:9px;background:var(--card);white-space:pre-line}
+#zc-panel #zc-state[data-error=true]{border-color:#d97706}
+#zc-more[open]>*{margin-block:9px}
+#zc-panel summary{font-size:18px;font-weight:800;padding-block:8px}
+#zc-panel #zc-pref{font-size:18px;font-weight:550}
+#zc-legacy{line-height:1.6}
+#zc-legacy>summary{padding:10px 0;cursor:pointer;font-size:16px;font-weight:800}
+#zc-legacy[open]>*+*{margin-top:10px}
+#dheeban-connect-modal>div{max-height:91dvh;overscroll-behavior:contain;scroll-padding:12px}
+#dheeban-connect-modal>div>div:first-child{position:sticky;top:-1rem;background:var(--card);z-index:3;padding-block:10px}
+#btn-close-dheeban-conn{min-width:46px;min-height:46px}
+@media (max-width:600px){#awn-action-stage .awn-action-stage-inner{padding-inline-start:12px}}
+html body #dheeban-live-caption #dheeban-agent-transcript,
+html body #awn-action-stage :is(p,li,h3,h4,.zc-answer,#voice-action-review),html body #zc-review{
+  font-size:var(--zc-size,22px)!important;line-height:1.7!important;overflow-wrap:anywhere;white-space:pre-line}
+html body #awn-action-stage button{font-size:clamp(17px,var(--zc-size,22px),21px)!important;white-space:normal;min-height:48px}
+html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-size,22px),22px)!important;line-height:1.5}
+#zc-advice{font-size:var(--zc-size,22px);line-height:1.68;white-space:pre-line;overflow-wrap:anywhere;unicode-bidi:plaintext}
+#zc-endpoint{white-space:pre-line;unicode-bidi:plaintext;text-align:start}
+#awn-spotlight-panel:has(#zc-advice) #z-demo-launch{display:none}
+#awn-action-stage .zc-actions{display:flex;gap:8px;flex-wrap:wrap}
+#awn-action-stage .zc-actions button{flex:1 0 115px}
+#zc-advice-note{font-size:17px;line-height:1.6;font-weight:bold;color:var(--muted-foreground)}
   </style>
 </head>
 <body data-os-mode="unified" data-active-view="home" class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 pb-10 xl:pb-8 min-h-screen">
@@ -24721,6 +24767,7 @@ html[data-training] body{overflow-x:clip}
         <div class="flex items-center gap-1.5 shrink-0" style="margin-inline-start:auto">
           <select id="zimam-speech-output" aria-label="قراءة ردود المساعد بصوت مسموع" title="متى تُقرأ الردود؟"
             class="h-10 px-2 rounded-2xl border bg-[var(--secondary)] border-[var(--border)] text-xs font-bold cursor-pointer">
+            <option value="written">كتابة فقط</option>
             <option value="auto">🔉 مع المايك</option>
             <option value="instant">🔊 دائمًا</option>
             <option value="text_only">🔇 صامت</option>
@@ -25079,18 +25126,74 @@ html[data-training] body{overflow-x:clip}
       <select id="dheeban-voice-sel" class="hidden" aria-hidden="true"><option value="muted" selected>muted</option></select>
       <select id="dheeban-engine-mode-sel" class="hidden" aria-hidden="true"><option value="fast_text" selected>fast_text</option></select>
 
+      <section id="zc-panel" aria-labelledby="zc-title" dir="rtl">
+        <div class="zc-head"><strong id="zc-title">المساعد واللغة</strong>
+          <select id="zc-size" aria-label="حجم خط المساعد">
+            <option value="19">خط واضح</option><option value="22" selected>خط كبير</option><option value="26">أكبر</option>
+          </select>
+        </div>
+        <div class="zc-form">
+          <label for="zc-mic">أتكلم</label><select id="zc-mic"></select>
+          <input id="zc-mic-tag" aria-label="رمز لغة الميكروفون" type="text" dir="ltr" hidden placeholder="fr-FR" maxlength="32" autocomplete="off" spellcheck="false">
+          <label for="zc-reply">يردّ عليّ</label><select id="zc-reply"></select>
+          <input id="zc-reply-tag" aria-label="رمز لغة الرد" type="text" dir="ltr" hidden placeholder="fr-FR" maxlength="32" autocomplete="off" spellcheck="false">
+        </div>
+        <label class="zc-option"><input type="checkbox" id="zc-written" checked>اكتب لي الردّ دون نطق تلقائي</label>
+        <p id="zc-language-note">تعرّف الصوت حسب دعم جهازك. يمكنك الكتابة بأي لغة.</p>
+        <section id="zc-cloud" aria-label="نموذج الاستشارة">
+          <strong>النموذج ومفتاح API</strong>
+          <p id="zc-note"></p>
+          <button type="button" id="zc-pair" class="zc-main">ربط بوابة الشركة</button>
+          <button type="button" id="zc-retry" hidden>إعادة قراءة النماذج</button>
+          <div id="zc-profiles" hidden>
+            <label for="zc-profile">اختر النموذج</label>
+            <select id="zc-profile" dir="ltr"></select>
+            <p id="zc-endpoint" dir="auto"></p>
+            <p id="zc-quota"></p>
+            <div id="zc-key-area">
+              <label for="zc-key">مفتاح هذا النموذج</label>
+              <input id="zc-key" type="password" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" dir="ltr"
+                maxlength="4096" placeholder="API key" aria-describedby="zc-key-note">
+              <p id="zc-key-note"></p>
+            </div>
+            <label class="zc-option"><input type="checkbox" id="zc-brief">أرفق ملخّصًا بالأعداد من الشركة</label>
+            <details id="zc-more">
+              <summary>ماذا يعرف عن شغلي؟</summary>
+              <p id="zc-preview"></p>
+              <label for="zc-pref">كيف تحب أن ينصحك؟</label>
+              <textarea id="zc-pref" dir="auto" maxlength="320" rows="3" autocomplete="off" placeholder="مثال • نعمل في نقل الحبوب. أعطني جدولًا وخطوة عملية."></textarea>
+              <p>يحفظ هذا التفضيل على جهازك لكل حساب ونموذج. يُرسل مع سؤالك عند التشغيل. لا تكتب فيه أسماء أو أسرارًا.</p>
+              <label class="zc-option"><input type="checkbox" id="zc-history" checked>تذكّر آخر ٣ أسئلة وردود في الجلسة</label>
+              <button id="zc-forget" type="button">امسح سياق المحادثة</button>
+            </details>
+            <button type="button" id="zc-activate" class="zc-main">استخدام النموذج</button>
+            <div class="zc-buttons">
+              <button type="button" id="zc-probe">اختبار الاتصال</button>
+              <button type="button" id="zc-remove" hidden>حذف المفتاح</button>
+            </div>
+          </div>
+          <p id="zc-state" role="status" aria-live="polite"></p>
+          <button type="button" id="zc-stop" hidden>العودة للأوامر المحلية</button>
+        </section>
+        <p>أوامر زمام المحلية تعمل بلا مفتاح. للاعتماد أو الحذف ستراجع الفائدة والمخاطر قبل التأكيد.</p>
+      </section>
+
       <div id="zo-voice-setup">
         <label for="zimam-voice-route">تفريغ التسجيل البديل</label>
         <select id="zimam-voice-route">
           <option value="gemini">Gemini أو الجسر المضبوط</option>
           <option value="private">OpenAI عبر خادم الشركة الخاص</option>
+          <option value="copilot">نموذج الاستشارة المختار</option>
         </select>
-        <p class="zimam-keep-text">يحاول زر الميكروفون تعرّف المتصفح بالعربية أولًا. لا يمنح المفتاح إذن الميكروفون. لاستخدام الخدمة المحددة اختر «تسجيل بديل» ووافق لكل مقطع.</p>
+        <p class="zimam-keep-text">يحاول زر الميكروفون تعرّف المتصفح باللغة المختارة أولًا. لا يمنح المفتاح إذن الميكروفون. لاستخدام الخدمة المحددة اختر «تسجيل بديل» ووافق لكل مقطع.</p>
         <p id="zo-route-info"></p>
         <button id="zo-mic-check" type="button">فحص جاهزية الصوت</button>
         <div id="zo-mic-status" role="status" aria-live="polite"></div>
       </div>
 
+      <details id="zc-legacy"><summary>إعداد Gemini المحلي أو الجسر القديم</summary>
+      <p>المفتاح هنا على هذا الجهاز. المفاتيح القديمة غير المرتبطة بحساب تحتاج إعادة إدخال. اختر بوابة الشركة أعلاه للمفاتيح الأخرى.</p>
+      <button type="button" id="zc-reactivate" class="zimam-touch-48" hidden>التبديل إلى الربط القديم</button>
       <div class="space-y-1.5 text-sm">
         <label for="dheeban-key-vault-in" class="block font-extrabold">مفتاح Google Gemini فقط (اختياري)</label>
         <input id="dheeban-key-vault-in" type="password" autocomplete="off" dir="ltr"
@@ -25110,6 +25213,7 @@ html[data-training] body{overflow-x:clip}
       </button>
       <div id="dheeban-conn-test-msg" class="hidden text-sm font-bold p-2.5 rounded-xl border border-[var(--border)] bg-[var(--background)]"></div>
 
+      </details>
       <button type="button" id="zl-open-header" aria-haspopup="dialog" hidden>إعدادات الربط</button>
 
       <!-- Built-In Updated v21.0 External Cloud Bridge Add-ons -->
@@ -27060,7 +27164,7 @@ html[data-training] body{overflow-x:clip}
             <div class="flex items-center gap-2.5">
               <span class="text-2xl">🔑</span>
               <div>
-                <h2 class="text-base sm:text-lg font-extrabold m-0">تفعيل مفتاح الذكاء السحابي (API Key)</h2>
+                <h2 class="text-base sm:text-lg font-extrabold m-0">إعداد نماذج الذكاء ومفاتيح API</h2>
                 <div id="gemini-vault-live-badge" class="text-xs font-bold text-[var(--muted-foreground)] mt-0.5">يُحفظ مشفراً على جهازك فقط (AES-GCM) ولا يظهر في الكود أو الروابط.</div>
               </div>
             </div>
@@ -27069,10 +27173,12 @@ html[data-training] body{overflow-x:clip}
             </span>
           </div>
 
+          <button id="zc-settings" type="button">إعداد ChatGPT وGemini والنماذج الأخرى</button>
+          <label for="ai-local-key" class="text-sm font-bold">Gemini المحلي القديم فقط</label>
           <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <div class="flex flex-1 items-center gap-1.5">
               <input id="ai-local-key" type="password" autocomplete="off" dir="ltr"
-                placeholder="الصق مفتاح API هنا مباشرة..."
+                placeholder="Google Gemini"
                 class="flex-1 px-3.5 py-3 rounded-xl border-2 border-emerald-500/60 bg-[var(--background)] font-mono text-xs sm:text-sm font-bold focus:outline-none">
               <button type="button" id="btn-toggle-key-eye" title="إظهار / إخفاء المفتاح" class="px-3.5 py-3 rounded-xl border border-[var(--border)] bg-[var(--secondary)] font-bold cursor-pointer">👁️</button>
             </div>
@@ -27882,43 +27988,32 @@ html[data-training] body{overflow-x:clip}
         document.documentElement.setAttribute('data-scale', savedScale);
       } catch (_) {}
 
-      // AES-GCM 256-bit WebCrypto + IndexedDB Dual Key Vault (Never lost on iPhone Safari!)
-      let runtimeGeminiKeyCache = '';
-      try { runtimeGeminiKeyCache = (localStorage.getItem(LOCAL_GEMINI_KEY_STORAGE) || '').trim(); } catch (_) {}
-
-      async function deriveDeviceAesKey() {
-        const seedText = `ZIMAM-OS-V7-VAULT|${location.origin || 'local'}|AES-256-GCM`;
-        const raw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(seedText));
-        return crypto.subtle.importKey('raw', raw, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+      // Legacy Google-only settings. Never adopt an old, unowned device-wide
+      // credential automatically. New non-Google keys belong on the gateway.
+      let runtimeGeminiKeyCache='',runtimeGeminiOwner='',vaultSequence=0;
+      function geminiSlot(){
+        try{
+          if(zTraining||!authSession||!db?.id||!['super_admin','company_admin'].includes(authSession.role)||
+            authSession.focusedAccountant||authSession.portalRole==='driver'||authSession.portalRole==='client'||
+            (authSession.role==='company_admin'&&authSession.tenantId!==db.id))return '';
+          return AES_VAULT_STORAGE_KEY+'/scoped/'+JSON.stringify([db.id,authSession.userName,authSession.role,authSession.tenantId]);
+        }catch{return ''}
       }
-
-      async function saveEncryptedKeyToIdb(rawPayloadStr) {
-        try {
-          if (typeof openZimamIdb !== 'function') return;
-          const idb = await openZimamIdb();
-          if (!idb) return;
-          const tx = idb.transaction(IDB_STORE, 'readwrite');
-          if (rawPayloadStr) tx.objectStore(IDB_STORE).put(rawPayloadStr, AES_VAULT_STORAGE_KEY);
-          else tx.objectStore(IDB_STORE).delete(AES_VAULT_STORAGE_KEY);
-        } catch (_) {}
+      async function localGoogleVault(slot,action,record){
+        const idb=await openZimamIdb();
+        if(!idb||!slot||slot!==geminiSlot())throw Error('no_vault');
+        return new Promise((resolve,reject)=>{
+          const tx=idb.transaction(IDB_STORE,action==='get'?'readonly':'readwrite');
+          const table=tx.objectStore(IDB_STORE);
+          const r=action==='put'?table.put(record,slot):action==='get'?table.get(slot):table.delete(slot);
+          tx.oncomplete=()=>resolve(r.result);
+          tx.onabort=tx.onerror=()=>reject(Error('no_vault'));
+        });
       }
-
-      async function readEncryptedKeyFromIdb() {
-        try {
-          if (typeof openZimamIdb !== 'function') return null;
-          const idb = await openZimamIdb();
-          if (!idb) return null;
-          return await new Promise((resolve) => {
-            try {
-              const tx = idb.transaction(IDB_STORE, 'readonly');
-              const req = tx.objectStore(IDB_STORE).get(AES_VAULT_STORAGE_KEY);
-              req.onsuccess = () => resolve(req.result || null);
-              req.onerror = () => resolve(null);
-            } catch (_) { resolve(null); }
-          });
-        } catch (_) { return null; }
+      function googleOnly(raw){
+        const token=sanitizeGeminiApiKey(raw);
+        return /^(?:AIza[\w-]{24,160}|AQ\.[\w.-]{20,512})$/.test(token)?token:'';
       }
-
       function sanitizeGeminiApiKey(rawKey) {
         const value=String(rawKey || '')
           .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '')
@@ -27929,73 +28024,32 @@ html[data-training] body{overflow-x:clip}
       }
 
       async function saveGeminiKeyToAesVault(plainKey) {
-        const clean = sanitizeGeminiApiKey(plainKey);
-        runtimeGeminiKeyCache = clean;
-        try {
-          if (!clean) {
-            localStorage.removeItem(AES_VAULT_STORAGE_KEY);
-            localStorage.removeItem(LOCAL_GEMINI_KEY_STORAGE);
-            await saveEncryptedKeyToIdb('');
-            return;
-          }
-          if (window.crypto && crypto.subtle) {
-            const iv = crypto.getRandomValues(new Uint8Array(12));
-            const key = await deriveDeviceAesKey();
-            const ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(clean)));
-            const payloadStr = JSON.stringify({
-              iv: btoa(String.fromCharCode(...iv)),
-              ct: btoa(String.fromCharCode(...ct))
-            });
-            localStorage.setItem(AES_VAULT_STORAGE_KEY, payloadStr);
-            localStorage.removeItem(LOCAL_GEMINI_KEY_STORAGE);
-            await saveEncryptedKeyToIdb(payloadStr);
-          } else {
-            return false;
-          }
-          return true;
-        } catch (_) {
-          return false; // Keep a temporary runtime value only. Never fall back to a plaintext write.
-        }
+        const clean=googleOnly(plainKey),slot=geminiSlot();
+        if(!slot||plainKey&&!clean)return false;
+        const attempt=++vaultSequence;
+        runtimeGeminiOwner=slot;runtimeGeminiKeyCache=clean;
+        try{
+          if(!clean){await localGoogleVault(slot,'delete');return true}
+          const iv=crypto.getRandomValues(new Uint8Array(12));
+          const key=await crypto.subtle.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+          const ct=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:new TextEncoder().encode(slot)},key,new TextEncoder().encode(clean));
+          if(slot!==geminiSlot()||attempt!==vaultSequence)return false;
+          await localGoogleVault(slot,'put',{iv,key,ct});
+          return attempt===vaultSequence&&slot===geminiSlot();
+        }catch{return false}
       }
       const encryptAndPersistKeyVault = saveGeminiKeyToAesVault;
-
       async function hydrateAesRuntimeVault() {
-        try {
-          // Rescue any newer plain key saved via Assistant Connect modal so stale AES vault never overwrites it!
-          const pendingPlain = sanitizeGeminiApiKey(localStorage.getItem(LOCAL_GEMINI_KEY_STORAGE) || '');
-          if (pendingPlain) {
-            await saveGeminiKeyToAesVault(pendingPlain);
-          } else {
-            let encRaw = localStorage.getItem(AES_VAULT_STORAGE_KEY);
-            if (!encRaw) {
-              encRaw = await readEncryptedKeyFromIdb();
-              if (encRaw) { try { localStorage.setItem(AES_VAULT_STORAGE_KEY, encRaw); } catch (_) {} }
-            }
-            if (encRaw) {
-              const parsed = JSON.parse(encRaw);
-              if (parsed.plain) {
-                runtimeGeminiKeyCache = sanitizeGeminiApiKey(parsed.plain);
-              } else if (parsed.iv && parsed.ct && window.crypto && crypto.subtle) {
-                const iv = Uint8Array.from(atob(parsed.iv), (c) => c.charCodeAt(0));
-                const ct = Uint8Array.from(atob(parsed.ct), (c) => c.charCodeAt(0));
-                const key = await deriveDeviceAesKey();
-                const ptBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
-                const dec = sanitizeGeminiApiKey(new TextDecoder().decode(ptBuf));
-                if (dec) runtimeGeminiKeyCache = dec;
-              }
-            } else if (runtimeGeminiKeyCache) {
-              await saveGeminiKeyToAesVault(runtimeGeminiKeyCache);
-            }
-          }
-          const kIn = document.getElementById('ai-local-key');
-          if (kIn && runtimeGeminiKeyCache && !kIn.value) kIn.value = runtimeGeminiKeyCache;
-          const dIn = document.getElementById('dheeban-key-vault-in');
-          if (dIn && runtimeGeminiKeyCache && !dIn.value) dIn.value = runtimeGeminiKeyCache;
-          if (typeof updateAiAndVaultBadges === 'function') updateAiAndVaultBadges();
-          if (typeof syncDheebanHeaderIdentity === 'function') syncDheebanHeaderIdentity();
-        } catch (_) {}
+        const slot=geminiSlot(),attempt=++vaultSequence;
+        runtimeGeminiKeyCache='';runtimeGeminiOwner=slot;
+        if(!slot)return;
+        try{
+          const data=await localGoogleVault(slot,'get');
+          if(!data?.key||data.key.extractable||slot!==geminiSlot()||attempt!==vaultSequence)return;
+          const buf=await crypto.subtle.decrypt({name:'AES-GCM',iv:data.iv,additionalData:new TextEncoder().encode(slot)},data.key,data.ct);
+          if(slot===geminiSlot()&&attempt===vaultSequence)runtimeGeminiKeyCache=googleOnly(new TextDecoder().decode(buf));
+        }catch{}
       }
-      if(!zTraining)hydrateAesRuntimeVault();
 
       // Immediate v20.0.0 Service Worker & Cache Buster + purge any dead trycloudflare URL saved earlier
       (function purgeStaleServiceWorkersAndCaches() {
@@ -32658,7 +32712,7 @@ html[data-training] body{overflow-x:clip}
           setVal('owner-pin-in', saasStore.masterSecurity?.ownerPin || '0000');
 
           setVal('ai-relay-url', getConfiguredRelayUrl());
-          try { setVal('ai-local-key', runtimeGeminiKeyCache || localStorage.getItem(LOCAL_GEMINI_KEY_STORAGE) || ''); } catch (_) {}
+
         }
 
         const cards = document.getElementById('tenants-cards-list');
@@ -37885,14 +37939,14 @@ html[data-training] body{overflow-x:clip}
 
       async function purgeAllLocalGeminiKeys() {
         runtimeGeminiKeyCache = '';
-        await saveGeminiKeyToAesVault('');
+        const done=await saveGeminiKeyToAesVault('');
         const locIn = document.getElementById('ai-local-key');
         if (locIn) locIn.value = '';
         const dIn = document.getElementById('dheeban-key-vault-in');
         if (dIn && !/^https?:\/\//i.test(dIn.value || '')) dIn.value = '';
         const depIn = document.getElementById('ext-vault-deposit-key');
         if (depIn) depIn.value = '';
-        updateAiAndVaultBadges();
+        updateAiAndVaultBadges();return done;
       }
 
       function updateSettingsDirectKeyStatusBadge(state = 'auto', customMsg = '') {
@@ -37918,7 +37972,12 @@ html[data-training] body{overflow-x:clip}
       async function saveAndActivateDirectApiKey(explicitRawKey = null) {
         const inp = document.getElementById('ai-local-key');
         const rawVal = explicitRawKey !== null ? explicitRawKey : (inp?.value || '');
-        const cleanKey = sanitizeGeminiApiKey(rawVal);
+        if(zimamCopilot?.exclusive()){
+          if(inp)inp.value='';
+          openDheebanConnectModal();
+          return {ok:false,error:'CHOOSE_PROVIDER'};
+        }
+        const cleanKey = googleOnly(rawVal);
         const pill = document.getElementById('ai-test-result-pill');
         if (!cleanKey || cleanKey.length < 16) {
           updateSettingsDirectKeyStatusBadge('error', '🔴 الصق مفتاح API الصحيح أولاً');
@@ -37926,10 +37985,11 @@ html[data-training] body{overflow-x:clip}
           return { ok: false, error: 'MISSING_KEY' };
         }
         updateSettingsDirectKeyStatusBadge('checking', '⏳ جاري الحفظ المشفر وفحص الاتصال...');
-        await saveGeminiKeyToAesVault(cleanKey);
-        if (inp) inp.value = cleanKey;
+        const stored=await saveGeminiKeyToAesVault(cleanKey);
+        if (inp) inp.value = '';
+        if(!stored){updateSettingsDirectKeyStatusBadge('error','تعذّر حفظ مفتاح Gemini على الجهاز.');return {ok:false,error:'STORAGE'}}
         const modalIn = document.getElementById('dheeban-key-vault-in');
-        if (modalIn) modalIn.value = cleanKey;
+        if (modalIn) modalIn.value = '';
         dheebanDiscoveredCatalog = null;
         dheebanWorkingChatModel = '';
         updateAiAndVaultBadges();
@@ -38001,19 +38061,21 @@ html[data-training] body{overflow-x:clip}
       });
 
       document.getElementById('btn-purge-local-keys')?.addEventListener('click', async () => {
-        await purgeAllLocalGeminiKeys();
+        if(!confirm('هل أنت متأكد من مسح مفتاح Gemini المحلي لهذا الحساب؟ يحمي من استخدامه على هذا الجهاز، وتحتاج لإدخاله مجددًا. لا يشمل مفاتيح الشركة على الخادم.'))return;
+        if(!await purgeAllLocalGeminiKeys())return toast('تعذّر تأكيد مسح المفتاح من تخزين الحساب.');
         updateSettingsDirectKeyStatusBadge('auto');
         const pill = document.getElementById('ai-test-result-pill');
         if (pill) {
           pill.className = 'px-3 py-2 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-400';
-          pill.textContent = '🧹 تم مسح المفتاح المحفوظ من الجهاز ✓';
+          pill.textContent = 'تم مسح مفتاح Gemini المحلي للحساب.';
         }
-        toast('🧹 تم مسح المفتاح المحفوظ من المتصفح والذاكرة نهائياً ✓');
+        toast('مُسح مفتاح Gemini لهذا الحساب.');
       });
 
       document.getElementById('btn-deposit-ext-google-key')?.addEventListener('click', async () => {
         const relayUrl = getConfiguredRelayUrl();
-        const rawSecret = sanitizeGeminiApiKey(document.getElementById('ext-vault-deposit-key')?.value || '');
+        const rawSecret = googleOnly(document.getElementById('ext-vault-deposit-key')?.value || '');
+        if(zimamCopilot?.exclusive())return openDheebanConnectModal();
         const pill = document.getElementById('ai-test-result-pill');
         const card = document.getElementById('ai-sub-diag-card');
         if (!relayUrl || !/script\.google\.com/i.test(relayUrl)) {
@@ -38065,7 +38127,8 @@ html[data-training] body{overflow-x:clip}
 
       document.getElementById('btn-save-ai-cfg')?.addEventListener('click', async () => {
         const u = (document.getElementById('ai-relay-url')?.value || '').trim().replace(/\/+$/, '');
-        const k = sanitizeGeminiApiKey(document.getElementById('ai-local-key')?.value || '');
+        const k = googleOnly(document.getElementById('ai-local-key')?.value || '');
+        if(zimamCopilot?.exclusive())return openDheebanConnectModal();
         try {
           if (u && !u.includes('trycloudflare.com')) {
             localStorage.setItem(CLOUD_RELAY_STORAGE_KEY, u);
@@ -38077,7 +38140,7 @@ html[data-training] body{overflow-x:clip}
             localStorage.removeItem(CLOUD_RELAY_STORAGE_KEY);
           }
         } catch (_) {}
-        if (k) await saveGeminiKeyToAesVault(k);
+        if (k) {await saveGeminiKeyToAesVault(k);document.getElementById('ai-local-key').value=''}
         updateAiAndVaultBadges();
         const pill = document.getElementById('ai-test-result-pill');
         if (pill) {
@@ -38111,7 +38174,8 @@ html[data-training] body{overflow-x:clip}
         if (/^https?:\/\//i.test(rawInputVal)) {
           try { localStorage.setItem(CLOUD_RELAY_STORAGE_KEY, rawInputVal.replace(/\/+$/, '')); } catch (_) {}
         }
-        const key = (/^https?:\/\//i.test(rawInputVal) ? '' : sanitizeGeminiApiKey(rawInputVal)) || getActiveGeminiKey();
+        const key = (/^https?:\/\//i.test(rawInputVal) ? '' : googleOnly(rawInputVal)) || getActiveGeminiKey();
+        if(zimamCopilot?.exclusive())return openDheebanConnectModal();
         const relayUrl = getConfiguredRelayUrl();
         const card = document.getElementById(targetCardId);
         const pill = document.getElementById('ai-test-result-pill');
@@ -39176,8 +39240,8 @@ html[data-training] body{overflow-x:clip}
 
       // ================= ZIMAM v7.0 AUTONOMOUS BRAIN, AES-GCM VAULT, GLOBAL SEARCH & SELF-UPDATE =================
       function getActiveGeminiKey() {
-        if (runtimeGeminiKeyCache) return sanitizeGeminiApiKey(runtimeGeminiKeyCache);
-        try { return sanitizeGeminiApiKey(localStorage.getItem(LOCAL_GEMINI_KEY_STORAGE) || ''); } catch (_) { return ''; }
+        if(typeof zimamCopilot!=='undefined'&&zimamCopilot?.exclusive())return '';
+        return runtimeGeminiOwner&&runtimeGeminiOwner===geminiSlot()?sanitizeGeminiApiKey(runtimeGeminiKeyCache):'';
       }
 
       function updateAiAndVaultBadges() {
@@ -39186,8 +39250,7 @@ html[data-training] body{overflow-x:clip}
         const activeK = getActiveGeminiKey();
         const hasKey = Boolean(activeK);
         const ready = hasAddon || hasRelay || hasKey;
-        const locKeyIn = document.getElementById('ai-local-key');
-        if (locKeyIn && activeK && !locKeyIn.value) locKeyIn.value = activeK;
+
         if (typeof updateSettingsDirectKeyStatusBadge === 'function') {
           updateSettingsDirectKeyStatusBadge('auto');
         }
@@ -40242,7 +40305,7 @@ html[data-training] body{overflow-x:clip}
           const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
           if (SR) {
             voiceSpeechRec = new SR();
-            voiceSpeechRec.lang = 'ar-SA';
+            voiceSpeechRec.lang = zimamCopilot?.mic()||'ar-SA';
             voiceSpeechRec.continuous = true;
             voiceSpeechRec.interimResults = true;
             voiceSpeechRec.onresult = (ev) => {
@@ -41549,8 +41612,8 @@ html[data-training] body{overflow-x:clip}
         const gvEl = document.getElementById('gemini-vault-live-badge');
         if (gvEl) {
           gvEl.textContent = getActiveGeminiKey()
-            ? '🟢 مفتاحك محفوظ ومشفّر في خزنة الجهاز ويعمل تلقائياً ✓'
-            : 'الصق مفتاح الـ API بالأسفل واضغط «حفظ وتفعيل المفتاح» لتشغيل المحرك الذكي فوراً.';
+            ? 'مفتاح Gemini المحلي متاح لهذا الحساب.'
+            : 'افتح إعداد النماذج لمفتاح OpenAI أو مزوّدك المفضل. الحقل القديم خاص بـ Gemini.';
         }
 
         // 7.1 GPS & Diesel Theft KPIs + List
@@ -44118,6 +44181,7 @@ html[data-training] body{overflow-x:clip}
       let awnVoiceOutputEngine = 'instant'; // 'instant' (Chrome Web Speech ar-SA) | 'text_only'
       let awnVoiceVolumePct = DEFAULT_UNMUTED_VOL_PCT;
       let speechAfterMicOnly = true;
+      let speechUponRequestOnly = true;
       let activeSpeech = null;
 
       function resetWorkspaceToInitialHeroState() {
@@ -44182,15 +44246,16 @@ html[data-training] body{overflow-x:clip}
       function setVoiceEngine(engineInput, persist = true) {
         const raw = String(engineInput || '').trim().toLowerCase();
         const muted = ['text_only','silent_text','silent','mute','muted'].includes(raw);
-        if (!muted && !['instant','auto','loud','live_voice','soft','low','fast_brief'].includes(raw)) return awnVoiceOutputEngine;
+        if (!muted && !['instant','auto','written','loud','live_voice','soft','low','fast_brief'].includes(raw)) return awnVoiceOutputEngine;
         if (['soft','low','fast_brief'].includes(raw)) awnVoiceVolumePct = 45;
         if (['loud','live_voice'].includes(raw)) awnVoiceVolumePct = DEFAULT_UNMUTED_VOL_PCT;
-        speechAfterMicOnly = raw === 'auto';
+        speechUponRequestOnly = raw === 'written';
+        speechAfterMicOnly = raw === 'auto'||speechUponRequestOnly;
         awnVoiceOutputEngine = muted ? 'text_only' : 'instant';
         if (muted || speechAfterMicOnly) bargeInStopDheebanAudio();
         if (persist) try {
           localStorage.setItem(voicePreferenceKey(ZIMAM_VOICE_ENGINE_KEY), awnVoiceOutputEngine);
-          localStorage.setItem(voicePreferenceKey(ZIMAM_VOICE_MODE_KEY), speechAfterMicOnly ? 'auto' : getAssistantVoiceMode());
+          localStorage.setItem(voicePreferenceKey(ZIMAM_VOICE_MODE_KEY), speechUponRequestOnly ? 'written' : speechAfterMicOnly ? 'auto' : getAssistantVoiceMode());
           localStorage.setItem(voicePreferenceKey(AWN_VOLUME_PREF_KEY), String(awnVoiceVolumePct));
         } catch (_) {}
         syncAssistantVolumeUI();
@@ -44209,7 +44274,7 @@ html[data-training] body{overflow-x:clip}
         if (Number.isFinite(pct) && pct > 0 && pct <= 100) awnVoiceVolumePct = Math.max(1,Math.round(pct));
         else if (mode === 'soft' || mode === 'fast_brief') awnVoiceVolumePct = 45;
         const muted = pct === 0 || [mode, engine].some(v => ['silent_text','text_only','muted','silent','mute'].includes(v));
-        const output = mode === 'auto' ? 'auto' : (engine === 'instant' || ['loud','soft','live_voice','fast_brief'].includes(mode)) ? 'instant' : 'auto';
+        const output = mode==='written'?'written':mode === 'auto' ? 'auto' : (engine === 'instant' || ['loud','soft','live_voice','fast_brief'].includes(mode)) ? 'instant' : 'written';
         setVoiceEngine(muted ? 'text_only' : output, false);
       }
 
@@ -44372,7 +44437,9 @@ html[data-training] body{overflow-x:clip}
         const isTextOnly = eng === 'text_only';
         applyAssistantVolumeToAudioNodes(isTextOnly ? 0 : awnVoiceVolumePct);
         const select = document.getElementById('zimam-speech-output');
-        if (select) select.value = speechAfterMicOnly ? 'auto' : eng;
+        if (select) select.value = speechUponRequestOnly?'written':speechAfterMicOnly ? 'auto' : eng;
+        const written=document.getElementById('zc-written');
+        if(written)written.checked=speechUponRequestOnly||isTextOnly;
       }
 
       function setAssistantVoiceMode(modeInput) {
@@ -44549,6 +44616,7 @@ html[data-training] body{overflow-x:clip}
         bargeInStopDheebanAudio();
         updateDheebanCaption(null, cleanReply);
         setDheebanVisualState('idle', isDheebanGeminiConnected() ? 'متصل وجاهز' : 'ساحة العمل جاهزة');
+        if (!forceRepeat && typeof speechUponRequestOnly!=='undefined'&&speechUponRequestOnly)return false;
         if (!forceRepeat && speechAfterMicOnly && !dheebanLastTurnWasVoice) return false;
         return speakViaBrowserSpeechSynthesisAr(cleanReply);
       }
@@ -44592,6 +44660,7 @@ html[data-training] body{overflow-x:clip}
       }
 
       function isDheebanGeminiConnected() {
+        if(typeof zimamCopilot!=='undefined'&&zimamCopilot?.exclusive())return false;
         return Boolean(hasExternalBrowserAddon() || getConfiguredRelayUrl() || getActiveGeminiKey());
       }
 
@@ -45422,9 +45491,9 @@ html[data-training] body{overflow-x:clip}
         const txtIn = document.getElementById('dheeban-text-in');
         if (titleEl) titleEl.textContent = db?.profile?.name || db?.name || 'شركة زِمَام للنقليات والخدمات اللوجستية';
         if (nameEl) nameEl.textContent = getAssistantName();
-        if (txtIn) txtIn.placeholder = 'اكتب سؤالك أو طلبك';
+        if (txtIn) txtIn.placeholder = 'سؤالك';
         const hasExt = hasExternalBrowserAddon() || Boolean(getConfiguredRelayUrl());
-        const hasKey = Boolean(getActiveGeminiKey());
+        const hasKey = Boolean(getActiveGeminiKey())||!!zimamCopilot?.enabled();
         if (connDot) connDot.className = `inline-block w-2.5 h-2.5 rounded-full shrink-0 ${(hasExt || hasKey) ? 'bg-emerald-500' : 'bg-amber-500'}`;
         if (connLbl) {
           connLbl.textContent = 'الصوت والربط';
@@ -45549,6 +45618,7 @@ html[data-training] body{overflow-x:clip}
       }
 
       function abortCurrentTurn(closeOverlay = true) {
+        if(typeof zimamCopilot!=='undefined')zimamCopilot?.cancel();
         stopZimamTranscription();
         clearPeekingIdleRetreatTimer();
         activeTurnId += 1;
@@ -51076,7 +51146,8 @@ html[data-training] body{overflow-x:clip}
         let out,err;
         try {
           if(!valid())return {aborted:true};
-          const job=target==='private'?zimamPrivateTranscribe(data,mimeType,scope,ctrl.signal):
+          const job=target==='copilot'?zimamCopilot.voiceText(data,mimeType,ctrl.signal):
+            target==='private'?zimamPrivateTranscribe(data,mimeType,scope,ctrl.signal):
             callGeminiConversationalTurn([{role:'user',parts:[{inlineData:{mimeType,data}}]}],sys,false,
               {disableTools:true,transcription:true,signal:ctrl.signal,stillValid:valid});
           out=await Promise.race([job,new Promise((_,reject)=>ctrl.signal.addEventListener('abort',()=>reject(Error('timeout')),{once:true}))]);
@@ -51141,6 +51212,7 @@ html[data-training] body{overflow-x:clip}
         if(typeof stopZimamTranscription==='function')stopZimamTranscription();
 
         clearPeekingIdleRetreatTimer();
+        if(typeof zimamCopilot!=='undefined')zimamCopilot?.cancel();
         const myTurnId = ++activeTurnId;
         const commandStarted=typeof performance!=='undefined'?performance.now():0;
         dheebanLastTurnWasVoice = Boolean(fromVoice || hasAudioIn);
@@ -51180,6 +51252,12 @@ html[data-training] body{overflow-x:clip}
           if(typeof zFocus!=='undefined'){
             zFocus?.measure(/شيت|جدول|sheets/i.test(cleanTxt)?'الجداول':fromVoice?'بعد التعرّف الصوتي':'معالجة الطلب',commandStarted);
             zFocus?.check();
+          }
+          if(result.advice){
+            inspectAndShowHonestSearchBar(cleanTxt,'done');
+            updateDheebanCaption(null,'');
+            setDheebanVisualState('idle','ساحة العمل جاهزة');
+            return result;
           }
           return {...result,spokenReply:await deliverReplySynchronized(result.spokenReply)};
         };
@@ -51462,6 +51540,13 @@ html[data-training] body{overflow-x:clip}
           return { ...toolRes, spokenReply: replyTxt };
         }
 
+        // Advice requires a separate explicit selection for this session. No
+        // generated text is passed back to the command parser or tools.
+        if(typeof zimamCopilot!=='undefined'&&zimamCopilot?.exclusive()){
+          const advice=await zimamCopilot.ask(originalCommandWords,myTurnId,source);
+          if(advice)return finish(advice);
+          return refuse('اختر أمرًا محليًا مثل «افتح الصيانة» أو «اعرض قطع الغيار».');
+        }
         // Consent to transcription does not authorize forwarding the text to a chat model.
         // A remote classifier can select a read-only action, never supply tool arguments.
         if(!localIntent&&['text','browser'].includes(source)&&zimamConnections.available('assistant')&&
@@ -51959,7 +52044,7 @@ html[data-training] body{overflow-x:clip}
         };
         try {
           const stt = new SR();
-          stt.lang = 'ar-SA';
+          stt.lang = typeof zimamCopilot!=='undefined'&&zimamCopilot?.mic()||'ar-SA';
           stt.interimResults = true;
           stt.continuous = false;
           stt.maxAlternatives = 1;
@@ -52070,12 +52155,14 @@ html[data-training] body{overflow-x:clip}
         zimamRouteUi();
         const kIn = document.getElementById('dheeban-key-vault-in');
         const rIn = document.getElementById('dheeban-relay-url-in');
-        if (kIn) kIn.value = getActiveGeminiKey() || '';
+        if (kIn) kIn.value = '';
         if (rIn) rIn.value = (localStorage.getItem(CLOUD_RELAY_STORAGE_KEY) || '').trim() || getConfiguredRelayUrl() || '';
         mdl.classList.remove('hidden');
+        zimamCopilot?.open();
       }
 
       function closeDheebanConnectModal() {
+        zimamCopilot?.close();
         document.getElementById('dheeban-connect-modal')?.classList.add('hidden');
       }
 
@@ -52171,18 +52258,22 @@ html[data-training] body{overflow-x:clip}
 
       // Clean Fast Cloud Connection Save (Zero TTS Calls, Zero Model Names!)
       document.getElementById('btn-save-dheeban-conn')?.addEventListener('click', async () => {
-        const kVal = sanitizeGeminiApiKey(document.getElementById('dheeban-key-vault-in')?.value || '');
+        const kVal = googleOnly(document.getElementById('dheeban-key-vault-in')?.value || '');
         const rVal = String(document.getElementById('dheeban-relay-url-in')?.value || '').trim();
         const msgEl = document.getElementById('dheeban-conn-test-msg');
+        if(zimamCopilot?.exclusive()){
+          msgEl.classList.remove('hidden');msgEl.textContent='مزوّد الاستشارة المختار مستقل. تفعيل Gemini القديم يحتاج اختيارًا منفصلًا.';return;
+        }
         if(!kVal&&document.getElementById('dheeban-key-vault-in').value.trim()){
           msgEl.classList.remove('hidden');msgEl.textContent='هذا الحقل لمفتاح Gemini فقط. لا تحفظ مفتاح OpenAI على الجهاز.';return;
         }
         cancelActiveMic();
         let persisted=true;
         try {
-          persisted=(await saveGeminiKeyToAesVault(kVal))!==false;
+          if(kVal)persisted=(await saveGeminiKeyToAesVault(kVal))!==false;
+          document.getElementById('dheeban-key-vault-in').value='';
           const kMain = document.getElementById('ai-local-key');
-          if (kMain) kMain.value = kVal;
+          if (kMain) kMain.value = '';
           if (rVal) {
             localStorage.setItem(CLOUD_RELAY_STORAGE_KEY, rVal);
           } else {
@@ -53314,6 +53405,7 @@ html[data-training] body{overflow-x:clip}
 
       // Sensitive values are read only with a local Arabic voice, including late-loaded voices.
       function z21Read(scope,item,auto=false){
+        if(auto&&typeof speechUponRequestOnly!=='undefined'&&speechUponRequestOnly)return;
         if(z21Session!==scope||!z21Allowed(scope)||!item)return;
         if (document.hidden || dheebanIsListening) return;
         bargeInStopDheebanAudio();
@@ -55460,9 +55552,14 @@ html[data-training] body{overflow-x:clip}
       var zimamTranscription;
       function zimamRoutePref(){return 'zimam.voice.route.v1/'+JSON.stringify([db?.id,authSession?.userName,authSession?.role])}
       function zimamVoiceRoute(){
-        try{return localStorage.getItem(zimamRoutePref())==='private'?'private':'gemini'}catch{return 'gemini'}
+        const exclusive=typeof zimamCopilot!=='undefined'&&zimamCopilot?.exclusive();
+        try{
+          const route=localStorage.getItem(zimamRoutePref());
+          return route==='private'?'private':route==='copilot'||exclusive?'copilot':'gemini';
+        }catch{return exclusive?'copilot':'gemini'}
       }
       function zimamVoiceTarget(){
+        if(zimamVoiceRoute()==='copilot')return 'copilot';
         if(zimamVoiceRoute()==='private')return 'private';
         if(getActiveGeminiKey())return 'gemini';
         if(hasExternalBrowserAddon())return 'addon';
@@ -55470,6 +55567,7 @@ html[data-training] body{overflow-x:clip}
       }
       function zimamVoiceDestination(){
         const t=zimamVoiceTarget();
+        if(t==='copilot')return zimamCopilot?.name()||'نموذج الاستشارة';
         if(t==='private')return 'OpenAI عبر خادم الشركة الخاص';
         if(t==='gemini')return 'Google Gemini';
         if(t==='addon')return 'إضافة المتصفح المتصلة';
@@ -55477,6 +55575,7 @@ html[data-training] body{overflow-x:clip}
       }
       function hasZimamTranscriber(){
         const t=zimamVoiceTarget();
+        if(t==='copilot')return !!zimamCopilot?.voice();
         return t==='private'||(isDheebanGeminiConnected()&&(t==='gemini'||t==='addon'||/^https:\/\//i.test(t)));
       }
       function zimamPrivateHost(){
@@ -55485,14 +55584,15 @@ html[data-training] body{overflow-x:clip}
       function zimamRouteUi(){
         const route=zimamVoiceRoute();
         document.getElementById('zimam-voice-route').value=route;
-        document.getElementById('zo-route-info').textContent=route==='private'?
+        document.getElementById('zo-route-info').textContent=route==='copilot'?
+          (zimamCopilot?.voice()?'التفريغ عبر '+zimamCopilot.name()+' بإذن لكل تسجيل.':'اختر نموذجًا يدعم التسجيل. يعمل ميكروفون المتصفح مستقلاً.') :route==='private'?
           'لا تُدخل مفتاح OpenAI هنا. يلزم خادم خاص معتمد على نفس النطاق.'+(zimamPrivateHost()?'':' غير متاح على هذه الاستضافة.') :
           'الأولوية لمفتاح Gemini المحفوظ، ثم إضافة المتصفح أو جسر HTTPS. لا ينتقل التسجيل إلى خدمة ثانية تلقائيًا.';
         document.getElementById('zo-mic-status').textContent='';
       }
       document.getElementById('zimam-voice-route').onchange=e=>{
         cancelActiveMic();
-        try{localStorage.setItem(zimamRoutePref(),e.target.value==='private'?'private':'gemini')}
+        try{localStorage.setItem(zimamRoutePref(),['private','copilot'].includes(e.target.value)?e.target.value:'gemini')}
         catch{toast('تعذّر حفظ اختيار التفريغ على الجهاز.')}
         zimamRouteUi();
       };
@@ -56473,7 +56573,10 @@ const zimamScan = (() => {
         if(text)source='قراءة الجهاز • تحقّق من الحقول.';
       } catch(_){}
       if(!editable())return el.close();
-      if(!pdf&&!options.submission&&!text&&photo.length<=2150000&&typeof zimamConnections!=='undefined'&&zimamConnections?.available?.('scan')){
+      const advisor=typeof zimamCopilot!=='undefined'&&zimamCopilot?.exclusive();
+      const canScan=advisor?zimamCopilot.vision():typeof zimamConnections!=='undefined'&&zimamConnections?.available?.('scan');
+      if(!pdf&&!options.submission&&!text&&photo.length<=2150000&&canScan&&
+          (!advisor||confirm('هل تُرسل صورة هذا السند إلى '+zimamCopilot.name()+' لاستخراج النص؟ قد يتضمّن بيانات خاصة ويستهلك طلبًا. يمكنك إدخال الحقول يدويًا. لن يُرحّل شيء تلقائيًا.'))){
         if(similar){
           body.textContent='توجد صورة مشابهة. راجع المستند قبل إرساله للقراءة.';
           const more=document.createElement('button');
@@ -56484,9 +56587,10 @@ const zimamScan = (() => {
         }
         body.textContent='أقرأ الصورة عبر بوابة الشركة…';
         try {
-          const result=await zimamConnections.post('scan',{image:photo.split(',')[1],operationId:'scan_'+digest});
+          const result=advisor?await zimamCopilot.scan(photo.split(',')[1]):
+            await zimamConnections.post('scan',{image:photo.split(',')[1],operationId:'scan_'+digest});
           if(result?.ok&&result.companyId===String(scope.tenantId)&&typeof result.text==='string')text=result.text;
-          source=text?'قراءة بوابة الشركة • تحقّق من الحقول.':'لم أقرأ نصًا واضحًا. أدخله يدويًا.';
+          source=text?(advisor?'اقتراح '+zimamCopilot.name()+' • راجع النص مع الأصل.':'قراءة بوابة الشركة • تحقّق من الحقول.'):'لم أقرأ نصًا واضحًا. أدخله يدويًا.';
         } catch(_){source='تعذّر الاتصال بالقارئ. أدخل الحقول يدويًا.';}
       }
       if(!editable())return el.close();
@@ -56877,11 +56981,11 @@ var zSheets=(()=>{
         }
         function update(){
           const active=!!link;
-          const activeTools=['sheets','scan','assistant'].filter(k=>link?.services[k]===true&&permission('qoyod')&&z21Allowed(voiceEditScope())&&(k!=='sheets'||permission('tracking')));
+          const activeTools=['sheets','scan','assistant','copilot'].filter(k=>link?.services[k]===true&&permission('qoyod')&&z21Allowed(voiceEditScope())&&(k!=='sheets'||permission('tracking')));
           modal.dataset.service=serviceView;
           $('zl-title').textContent=serviceView==='tracking'?'مصدر مواقع المركبات':serviceView==='qoyod'?'فواتير قيود':'خدمات الشركة';
           $('zl-tools').hidden=!!serviceView||!activeTools.length;
-          $('zl-tools').textContent='خدمات البوابة المتاحة • '+activeTools.map(k=>({sheets:'جداول Google الخاصة',scan:'قراءة الصور',assistant:'فهم الأسئلة'})[k]).join('، ');
+          $('zl-tools').textContent='خدمات البوابة المتاحة • '+activeTools.map(k=>({sheets:'جداول Google الخاصة',scan:'قراءة الصور',assistant:'فهم الأسئلة',copilot:'نماذج الاستشارة'})[k]).join('، ');
           for(const id of ['zl-entry','zl-open-header']){
             $(id).dataset.active=String(active);
             $(id).textContent=active?'إدارة الربط':'إعدادات الربط';
@@ -57077,7 +57181,7 @@ var zSheets=(()=>{
           restoring?.abort();restoring=null;
           cancelPair();link=null;clearTimeout(expiryTimer);
           for(const job of jobs)job.abort();
-          reset();zFleetOps?.erase();update();
+          reset();zFleetOps?.erase();update();zimamCopilot?.check();
           notice('zl-status',msg||'أُنهي الاقتران ومُسحت نتائج العرض.');
         }
         let sourceOnHome=false;
@@ -57139,20 +57243,23 @@ var zSheets=(()=>{
           return doc;
         }
         // Only the authenticated, transient pairing can authorize a server action.
-        const services=['sheets','scan','assistant','trackdevice'];
+        const services=['sheets','scan','assistant','copilot','trackdevice'];
         const jobs=new Set();
         function available(kind){
           return services.includes(kind)&&!!link&&link.services[kind]===true&&serviceReady()&&
             (kind==='trackdevice'?permission('tracking')&&!!link.services.tracking&&!!link.code:
               z21Allowed(voiceEditScope())&&permission('qoyod')&&(kind!=='sheets'||permission('tracking')));
         }
-        async function post(kind,payload){
+        async function post(kind,payload,signal){
           const fail=code=>Object.assign(Error(code),{code});
           if(!available(kind)||document.hidden)throw fail('unavailable');
           const op=new AbortController(),session=link,scope=capture();
           const id=payload.operationId||crypto.randomUUID();
           const valid=()=>link===session&&current(scope)&&available(kind)&&!op.signal.aborted;
-          const timer=setTimeout(()=>op.abort(),kind==='assistant'?12000:35000);
+          const cancel=()=>op.abort();
+          if(signal?.aborted)throw fail('timeout');
+          signal?.addEventListener('abort',cancel,{once:true});
+          const timer=setTimeout(cancel,kind==='assistant'?12000:kind==='copilot'?22500:35000);
           jobs.add(op);
           try{
             const res=await fetch(session.host+'/api/'+kind,{method:'POST',mode:'cors',credentials:'omit',
@@ -57166,11 +57273,11 @@ var zSheets=(()=>{
               throw fail('bad_feed');
             const msg=await res.json();
             if(!valid())throw fail('forbidden');
-            if(!res.ok||msg?.ok!==true)throw fail(['pending_review','upstream_auth','unavailable','limit','bad_feed','rate_limited'].includes(msg?.code)?msg.code:'upstream');
+            if(!res.ok||msg?.ok!==true)throw fail(['invalid','timeout','pending_review','upstream_auth','unavailable','limit','bad_feed','rate_limited'].includes(msg?.code)?msg.code:'upstream');
             if(msg.companyId!==String(scope.tenantId))throw fail('forbidden');
             return msg;
           }catch(e){throw fail(typeof e?.code==='string'?e.code:op.signal.aborted?'timeout':'upstream')}
-          finally{clearTimeout(timer);jobs.delete(op)}
+          finally{clearTimeout(timer);signal?.removeEventListener('abort',cancel);jobs.delete(op)}
         }
         function readMatches(){
           if(zTraining&&db.id===trainingId&&permission('qoyod')&&zTrainingInvoices)
@@ -57265,6 +57372,7 @@ var zSheets=(()=>{
         }
         function check(){
           if(link)serviceReady();
+          zimamCopilot?.check();
           zSheets?.check();
           if(typeof zFocus!=='undefined')zFocus?.check();
           if(dialogOwner&&!current(dialogOwner))dismiss();
@@ -57468,9 +57576,381 @@ var zSheets=(()=>{
           return !/(^|\.)github\.io$/i.test(location.hostname);
         }
         return {ask,check,request,permission,canReadTracking,trackingRate,setTrackingRate,restoreDevice,
+          assistantLink:()=>link?.code&&current(link.scope)?(link.identity??=Object.freeze({host:link.host})):null,
+          openAssistantLink(){
+            open();
+            if(!modal.open||$('zl-advanced').hidden)return;
+            $('zl-advanced').open=true;
+            if(!link)$('zl-rate').value='0';
+            $('zl-rate').onchange();
+            requestAnimationFrame(()=>{if(modal.open)(link?$('zl-code'):$('zl-url')).focus()});
+          },
           sessionChanged(){const d=link?.device;if(link&&!current(link.scope)){unlink();forgetDevice(d)}},pairedTracking:()=>!!link?.services.tracking&&permission('tracking')&&current(link.scope)&&Date.now()<Date.parse(link.expiresAt),refresh:()=>load('live'),available,post,readMatches};
       })();
       zimamConnections.check();
+
+      // Per-account settings and explicit, read-only advice. The ephemeral
+      // connection identity never contains the grant or provider credential.
+      var zimamCopilot=(()=>{
+        const $=id=>document.getElementById(id),el=id=>$('zc-'+id);
+        const languages=[['ar-SA','العربية'],['en-US','English'],['ur-PK','اردو'],['hi-IN','हिन्दी'],
+          ['bn-BD','বাংলা'],['fil-PH','Filipino'],['id-ID','Indonesia'],['ml-IN','മലയാളം'],['ta-IN','தமிழ்'],
+          ['ne-NP','नेपाली'],['am-ET','አማርኛ'],['tr-TR','Türkçe'],['fr-FR','Français'],['es-ES','Español'],
+          ['zh-CN','中文'],['other','لغة أخرى…']];
+        const names={openai:'OpenAI (ChatGPT)',gemini:'Gemini',anthropic:'Claude',deepseek:'DeepSeek',compatible:'متوافق مع OpenAI'};
+        const language=t=>{
+          if(!/^[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8}){0,3}$/.test(t))return '';
+          try{return Intl.getCanonicalLocales(t)[0]||''}catch{return ''}
+        };
+        const slot=()=>JSON.stringify([db?.id,authSession?.authTenant||authSession?.tenantId,authSession?.role,authSession?.userName]);
+        const storage=()=>'zimam.assistant.ui.v1/'+slot();
+        const read=k=>{try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch{return {}}};
+        const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true}catch{return false}};
+        const visible=()=>!document.hidden&&!$('dheeban-connect-modal').classList.contains('hidden');
+        const scopeAllowed=()=>!zTraining&&!z21TrialActive&&!z21ExternalChange&&z21Allowed(voiceEditScope())&&zimamConnections.permission('qoyod');
+        const gateway=()=>scopeAllowed()&&zimamConnections.available('copilot')?zimamConnections.assistantLink():null;
+        let user,owner,prefs={},menu,session,active,controller,busy,returnToChat=false,epoch=0;
+        let history=[];
+        const current=()=>menu?.profiles.find(p=>p.id===el('profile').value);
+        const note=(s,error=false)=>{el('state').textContent=s;el('state').dataset.error=String(error)};
+        const profileSlot=p=>'zimam.assistant.style.v1/'+JSON.stringify([slot(),session?.host,p.provider,p.model,p.id,p.origin]);
+        function clear(){
+          history=[];controller?.abort();controller=null;
+          if($('zc-advice'))clearDheebanResultStage();
+        }
+        function discard(){
+          epoch++;clear();active=menu=session=busy=null;
+          el('key').value=el('pref').value='';el('profile').replaceChildren();
+          el('profiles').hidden=el('stop').hidden=true;
+          el('preview').textContent=el('endpoint').textContent=el('quota').textContent='';
+          el('more').open=false;note('');
+        }
+        function config(){
+          let d=read(storage());
+          prefs={mic:language(d.mic)||'ar-SA',reply:language(d.reply)||'auto',
+            size:['19','22','26'].includes(d.size)?d.size:'22',
+            route:['local','chosen'].includes(d.route)?d.route:'legacy',last:typeof d.last==='string'?d.last:''};
+          for(const v of ['mic','reply']){
+            const other=![...el(v).options].some(o=>o.value===prefs[v]);
+            el(v).value=other?'other':prefs[v];
+            el(v+'-tag').hidden=!other;el(v+'-tag').value=other?prefs[v]:'';
+          }
+          el('size').value=prefs.size;el('written').checked=speechUponRequestOnly||getVoiceEngine()==='text_only';document.documentElement.dataset.zimamMic=prefs.mic;
+          document.documentElement.style.setProperty('--zc-size',prefs.size+'px');
+        }
+        function check(){
+          if(user!==slot()||owner?.auth!==authSession||owner?.tenant!==db){
+            if(user){closeDheebanConnectModal();returnToChat=false}
+            discard();user=slot();owner=voiceEditScope();config();
+            if(runtimeGeminiOwner!==geminiSlot())hydrateAesRuntimeVault();
+          }else if(session&&session!==gateway())discard();
+        }
+        function storePrefs(){
+          if(!save(storage(),prefs))note('لم يمكن حفظ التفضيلات على الجهاز. تسري في هذه الصفحة فقط.',true);
+        }
+        for(const id of ['mic','reply']){
+          if(id==='reply')el(id).add(new Option('مثل سؤالي','auto'));
+          for(const [key,label] of languages)el(id).add(new Option(label,key));
+          const set=()=>{
+            const other=el(id).value==='other',input=el(id+'-tag');
+            input.hidden=!other;
+            const code=other?language(input.value.trim()):el(id).value;
+            if(!code){
+              el('language-note').textContent='اكتب رمز اللغة، مثل de-DE أو fr-CA. الاختيار السابق مستمر حتى تكتب رمزًا صحيحًا.';
+              input.setAttribute('aria-invalid','true');input.focus();return;
+            }
+            input.removeAttribute('aria-invalid');
+            el('language-note').textContent='تم اختيار '+code+' • فهم الميكروفون حسب دعم جهازك. لغة الرد تخصّ الاستشارة، وتبقى أوامر زمام المحلية بالعربية أو بلغاتها المدعومة.';
+            if(id==='mic'){cancelActiveMic();document.documentElement.dataset.zimamMic=code}
+            prefs[id]=code;storePrefs();
+          };
+          el(id).onchange=set;el(id+'-tag').onchange=set;
+        }
+        el('size').onchange=()=>{
+          prefs.size=el('size').value;storePrefs();
+          document.documentElement.style.setProperty('--zc-size',prefs.size+'px');
+        };
+        el('written').onchange=()=>{
+          setVoiceEngine(el('written').checked?'written':'auto');
+        };
+        const title=p=>names[p.provider]+' · '+p.model;
+        const enabled=()=>!!active&&!!session&&session===gateway()&&z21Allowed(owner)&&!document.hidden;
+        const limit=()=>{if(menu)el('quota').textContent='متبقّي اليوم '+menu.remaining+' من '+menu.daily+' طلبًا للشركة. الأوامر المحلية لا تستهلك منها.'};
+        const measures={drivers:'سائق',staff:'موظف',trucks:'شاحنة',parts:'قطعة',trips:'رحلة معتمدة ومسلّمة',billedTrips:'رحلة مفوترة',invoices:'فاتورة'};
+        function summary(){
+          if(!scopeAllowed())return;
+          const gate=zimamLedgerGate(db);
+          const total=name=>(Array.isArray(db[name])?db[name]:[]).filter(x=>x&&gate.live(name,x)).length;
+          return {drivers:total('drivers'),staff:total('employees'),trucks:total('trucks'),parts:total('tiresAndParts'),
+            trips:gate.trips.length,billedTrips:gate.trips.filter(gate.billed).length,invoices:total('clientInvoices')};
+        }
+        function preview(){
+          const s=el('brief').checked&&summary();
+          el('preview').textContent=s?'يُرفق مع السؤال عدد السجلات وقت الطلب فقط، دون أسماء أو ملفات. الآن • '+
+            Object.entries(s).map(([k,v])=>v+' '+measures[k]).join('، '):'لا تُرسل أعداد السجلات. تستطيع الاستعلام عن موظف أو قطعة بأوامر محلية.';
+        }
+        el('brief').onchange=preview;
+        function controls(){
+          const p=current(),locked=!!busy;
+          for(const id of ['profile','key','activate','probe','remove','retry','pref','brief','history'])el(id).disabled=locked;
+          if(p){
+            const fixed=p.source==='server';
+            el('key-area').hidden=fixed;
+            el('key-note').textContent=(p.ready?'المفتاح موجود. اترك الحقل فارغًا لاستخدامه. ':'')+
+              (p.source==='vault'?'يُحفظ مشفّرًا على الخادم.':'يبقى في ذاكرة الخادم حتى إعادة تشغيله.')+
+              ' لا تضع كلمة مرور أو رمز الاقتران.';
+            el('remove').hidden=fixed||!p.ready;
+            el('probe').disabled=locked||!p.ready||!!el('key').value.trim()||!menu.remaining;
+            el('activate').textContent=el('key').value.trim()?(p.ready?'تغيير المفتاح والتشغيل':'حفظ المفتاح والتشغيل'):'تشغيل هذا النموذج';
+            el('endpoint').textContent=p.model+'\n'+p.origin+'\n'+[fixed?'مفتاح الخادم':'مفتاح مستقل','محادثة',p.voice?'تسجيل':'',p.vision?'صور':''].filter(Boolean).join(' · ');
+          }
+          el('stop').hidden=!active&&prefs.route!=='chosen';
+          el('reactivate').hidden=prefs.route==='legacy';
+        }
+        function select(){
+          const p=current();if(!p)return;
+          const style=read(profileSlot(p));
+          el('key').value='';
+          el('pref').value=typeof style.preference==='string'?style.preference.slice(0,320):'';
+          el('history').checked=style.history!==false;
+          el('brief').checked=style.brief===true;
+          note(active?'المستخدم الآن • '+title(active):'');
+          limit();controls();preview();
+        }
+        el('profile').onchange=select;el('key').oninput=controls;
+        const safeProfile=p=>p&&Object.hasOwn(names,p.provider)&&/^[a-z][a-z0-9_]{0,30}$/.test(p.id)&&
+          /^[\w.:/-]{1,120}$/.test(p.model)&&/^https:\/\/[a-zA-Z\d.-]+(?::\d{1,5})?$/.test(p.origin)&&
+          ['memory','vault','server'].includes(p.source)&&typeof p.ready==='boolean'&&
+          typeof p.voice==='boolean'&&typeof p.vision==='boolean'&&/^[\w-]{20,60}$/.test(p.revision);
+        function install(out,id){
+          if(!out?.profiles?.length||!Array.isArray(out.profiles)||out.profiles.length>24||!out.profiles.every(safeProfile)||
+             !Number.isSafeInteger(out.daily)||!Number.isSafeInteger(out.remaining)||out.daily<out.remaining||out.remaining<0)
+            throw Error('bad_feed');
+          const items=out.profiles;
+          menu=out;
+          el('profile').replaceChildren(...items.map(p=>new Option(title(p)+' · '+p.id,p.id)));
+          const wanted=items.find(p=>p.id===id)||items.find(p=>p.ready)||items[0];
+          el('profile').value=wanted.id;el('profiles').hidden=false;
+          if(active&&!items.some(p=>p.id===active.id&&p.revision===active.revision&&p.ready)){clear();active=null}
+          select();
+        }
+        function error(e){
+          const errors={
+            invalid:'تحقّق من نوع المفتاح واللغة. لا تضع بيانات اتصال شخصية أو مفاتيح داخل السؤال.',
+            upstream_auth:'رفض المزوّد المفتاح. راجع نوعه وصلاحية النموذج.',
+            unavailable:'اختر نموذجًا مفعّلًا من الصوت والربط.',
+            timeout:'تأخّر الرد. يمكنك إعادة السؤال أو طلب كشف محلي.',
+            rate_limited:'بلغت حدّ الطلبات. الأوامر المحلية ما زالت متاحة.',
+            limit:'الطلب كبير. استخدم مقطعًا أو سؤالًا أقصر.',
+            pending_review:'تغيّر المفتاح أو سبق استقبال الطلب. راجع الحالة قبل التكرار.',
+            forbidden:'انتهى التفويض. أعد ربط بوابة الشركة.',
+            bad_feed:'لم يصل رد نصّي مكتمل. جرّب تحديد سؤال واحد.'
+          };
+          const code=e?.code||e?.message;
+          return Object.hasOwn(errors,code)?errors[code]:'تعذّر الوصول للمزوّد. تحقّق من الشبكة ثم أعد المحاولة.';
+        }
+
+        function about(){
+          el('note').textContent=session?
+            'البوابة • '+session.host+' · يعمل هذا الاختيار لهذه الجلسة.':'يمكنك استخدام OpenAI ‏(ChatGPT) أو Gemini أو Claude أو DeepSeek أو مزوّد متوافق. اربط خادم شركتك أولًا لحماية المفتاح.';
+          el('pair').hidden=!!session||!scopeAllowed();
+          el('retry').hidden=!session;
+          if(!scopeAllowed())el('note').textContent='الاستشارة السحابية متاحة لمسؤول الشركة المخوّل عند الخروج من التجربة.';
+        }
+        async function load(){
+          check();session=gateway()||null;about();controls();
+          if(!session||!visible()||busy)return;
+          const id=busy=++epoch,valid=()=>busy===id&&visible()&&session===gateway();
+          controls();note('أقرأ إعدادات بوابة شركتك دون الاتصال بالمزوّد…');
+          try{
+            const result=await zimamConnections.post('copilot',{mode:'profiles'});
+            if(valid())install(result,active?.id||prefs.last);
+          }catch(e){if(valid())note(error(e),true)}
+          finally{if(busy===id){busy=null;controls()}}
+        }
+        const secret=t=>/(?:\b(?:AIza|zp1_|sk-|Bearer\s)[\w.-]{8,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\bSA[\d ]{22,}|\b(?:\+?966|0)5[\s\d-]{8,}|(?:كلمة المرور|كلمه المرور|كلمة السر|passw(?:or)?d|api[_ -]?key)\s*[=:])/i.test(toAsciiDigits(t));
+        function matching(k,p){
+          if(!/^[!-~]{12,4096}$/.test(k)||/^zp1_|^https?:/i.test(k))return false;
+          if(/^AIza/.test(k))return p.provider==='gemini';
+          if(/^sk-ant-/.test(k))return p.provider==='anthropic';
+          if(/^sk-(proj|svcacct)-/.test(k))return p.provider==='openai';
+          return !/^sk-/.test(k)||!['gemini','anthropic'].includes(p.provider);
+        }
+        function promptAction(mode,p,style,key){
+          const label=title(p)+'\n'+p.origin+'\nبوابة شركتك • '+session.host;
+          if(mode==='remove')return 'هل أنت متأكد من حذف مفتاح هذا النموذج؟\n'+label+
+            '\nالفائدة • يوقف استخدامه من هذه البوابة.\nالمخاطر • سيتوقف لجميع مستخدمي هذا الربط، وقد تستمر طلبات بدأت بالفعل. لا يُلغى المفتاح لدى المزوّد.\nالبديل • العودة للأوامر المحلية فقط.';
+          if(mode==='probe')return 'هل تختبر الاتصال؟\n'+label+'\nيُرسل طلب قصير واحد قد يُحتسب من رصيدك، دون سجلات أو حديث سابق.';
+          return 'هل أنت متأكد من تشغيل الاستشارة؟\n'+label+
+            (key?'\nسيستلم الخادم المفتاح '+(p.ready?'بدل المفتاح الحالي للشركة.':'لهذا النموذج.'):'')+
+            '\nالفائدة • أسئلة ونصائح حسب شغلك. تُرسل الأسئلة التي تحتاج استشارة، وقد تشمل نص الصوت.'+
+            (style.history?' وآخر ٣ أسئلة وردود.':' دون المحادثات السابقة.')+
+            (style.brief?'\nيشمل أعداد السجلات.':'')+(style.preference?' ويشمل تفضيلاتك.':'')+
+            '\nالمخاطر • تكلفة المزوّد ومشاركة ما تكتبه. لا تضع أسرارًا. لا يُعتمد أي إجراء من الرد.\nالبديل • الأوامر المحلية بلا تكلفة ذكاء.';
+        }
+        async function manage(mode){
+          const p=current();
+          if(!p||!session||busy||!visible()||session!==gateway())return;
+          const key=mode==='activate'?el('key').value.trim():'';
+          const style={preference:el('pref').value.trim(),history:el('history').checked,brief:el('brief').checked};
+          if(mode==='activate'){
+            if(!p.ready&&!key){note('الصق مفتاح النموذج المختار أولاً.',true);el('key').focus();return}
+            if(key&&(!matching(key,p)||p.source==='server')){
+              note('المفتاح لا يناسب الاختيار. اختر مزوّده الصحيح قبل الحفظ.',true);el('key').value='';controls();return;
+            }
+            if(secret(style.preference)){note('أزل معلومات الاتصال والمفاتيح من التفضيلات.',true);return}
+          }
+          el('key').value='';
+          if(!confirm(promptAction(mode,p,style,key))||session!==gateway()||!visible()){
+            controls();note('ألغيت العملية. بقيت الإعدادات السابقة.');return;
+          }
+          const id=busy=++epoch,valid=()=>busy===id&&session===gateway()&&visible();
+          controls();note('لحظة من فضلك…');
+          try{
+            let chosen=p;
+            if(mode!=='activate'||key){
+              const output=await zimamConnections.post('copilot',{mode:key?'save':mode,profile:p.id,revision:p.revision,...key?{key}:{}});
+              if(!valid())return;
+              if(mode==='probe'){
+                if(output.profile!==p.id||output.revision!==p.revision)throw Error('bad_feed');
+                menu.remaining=output.remaining;limit();
+                return note('نجح اختبار '+title(p)+' دون إرسال بيانات الشركة.');
+              }
+              install(output,p.id);chosen=current();
+              if(mode==='remove'){
+                if(chosen?.ready)throw Error('bad_feed');
+                return note('حُذف المفتاح من البوابة. لإلغائه نهائيًا راجِع المزوّد.');
+              }
+            }
+            if(!valid()||!chosen?.ready||chosen.id!==p.id||chosen.origin!==p.origin||chosen.model!==p.model)throw Error('bad_feed');
+            cancelActiveMic();clear();dheebanSessionHistory.length=0;
+            active={...chosen,...style};prefs.route='chosen';prefs.last=p.id;
+            storePrefs();
+            const stored=save(profileSlot(p),style);
+            el('pref').value=style.preference;el('brief').checked=style.brief;el('history').checked=style.history;
+            preview();
+            if(active.voice)try{localStorage.setItem(zimamRoutePref(),'copilot')}catch{}
+            zimamRouteUi();syncDheebanHeaderIdentity();updateAiAndVaultBadges();
+            note('اخترت '+title(p)+'. '+(key?'وصل المفتاح إلى خادم الشركة. ':'')+
+              'جرّب «كيف أخفّض مصاريف الصيانة؟»'+(stored?'':' · التفضيلات لهذه الجلسة فقط.'));
+          }catch(e){if(valid())note(error(e),true)}
+          finally{
+            if(busy===id){busy=null;controls();el('state').scrollIntoView({block:'nearest'})}
+          }
+        }
+        for(const id of ['activate','remove','probe'])el(id).onclick=()=>manage(id);
+        el('forget').onclick=()=>{
+          if(!confirm('هل تمسح سياق الاستشارة؟ لن يُرسل الحديث السابق في السؤال التالي. قد تحتاج لتكرار التفاصيل. لا يشمل هذا سجلات المزوّد.'))return;
+          clear();note('مُسح سياق الاستشارة من الذاكرة.');
+        };
+        el('stop').onclick=()=>{
+          cancelActiveMic();clear();active=null;prefs.route='local';storePrefs();controls();syncDheebanHeaderIdentity();
+          zimamRouteUi();note('المحادثة محلية. بقيت المفاتيح على الخادم.');
+        };
+        el('reactivate').onclick=()=>{
+          if(!scopeAllowed()||!visible()||!confirm('هل تريد تشغيل Gemini أو الجسر القديم؟ ستتوقف الاستشارة المختارة. قد يغادر الكلام هذا الجهاز عبر الجسر المهيأ وتُحتسب تكاليفه.'))return;
+          cancelActiveMic();clear();active=null;prefs.route='legacy';storePrefs();controls();
+          try{localStorage.setItem(zimamRoutePref(),'gemini')}catch{}
+          zimamRouteUi();syncDheebanHeaderIdentity();note('فُعّل اختيار Gemini المحلي.');
+        };
+        el('retry').onclick=load;
+        el('pair').onclick=()=>{
+          if(!visible()||!scopeAllowed())return;
+          returnToChat=true;zimamConnections.openAssistantLink();
+        };
+        $('zl-modal').addEventListener('close',()=>{
+          if(!returnToChat)return;
+          returnToChat=false;
+          if(scopeAllowed()&&!document.hidden)openDheebanConnectModal();
+        });
+        el('settings').onclick=openDheebanConnectModal;
+        function close(){
+          el('key').value=el('pref').value='';
+          el('more').open=false;
+          $('zc-legacy').open=false;
+          for(const id of ['ai-local-key','dheeban-key-vault-in']){
+            const field=$(id);if(field){field.value='';field.type='password'}
+          }
+          busy=null;epoch++;
+        }
+        function open(){
+          check();
+          $('dheeban-connect-modal').firstElementChild.scrollTop=0;
+          el('profiles').hidden=true;
+          load();
+        }
+        document.addEventListener('visibilitychange',()=>{
+          if(document.hidden){
+            controller?.abort();controller=null;
+            if(visible()||!$('dheeban-connect-modal').classList.contains('hidden'))closeDheebanConnectModal();
+            const input=$('ai-local-key');if(input){input.value='';input.type='password'}
+          }else check();
+        });
+        window.addEventListener('pagehide',()=>{discard();close()});
+
+        async function send(mode,data,signal){
+          const p=active;
+          if(!enabled()||!p?.ready||mode==='voice'&&!p.voice||mode==='scan'&&!p.vision)throw Error('unavailable');
+          if(!menu?.remaining)throw Error('rate_limited');
+          const result=await zimamConnections.post('copilot',{...data,mode,profile:p.id,revision:p.revision},signal);
+          if(!enabled()||active!==p||signal?.aborted||result.profile!==p.id||result.revision!==p.revision||
+             !Number.isSafeInteger(result.remaining)||result.remaining<0||typeof result.text!=='string'||!result.text.trim())
+            throw Error('bad_feed');
+          menu.remaining=Math.min(menu.remaining,result.remaining);limit();
+          return result;
+        }
+        async function ask(raw,turn,source){
+          if(!['text','browser','transcript'].includes(source)||z21TrialActive||zTraining||!scopeAllowed())return;
+          check();
+          if(prefs.route==='legacy')return;
+          if(!enabled()){
+            const next=prefs.route==='chosen'?'أعد اختيار نموذج الاستشارة من الصوت والربط.':'الاستشارة متوقفة. شغّلها من الصوت والربط إذا أردت.';
+            return {ok:false,spokenReply:next+' أقدر أطلع لك كشف الرحلات أو قائمة القطع محليًا.'};
+          }
+          const question=String(raw||'').trim(),p=active,scope=voiceEditScope();
+          if(!question||question.length>1200||secret(question))return {ok:false,spokenReply:'خلّ السؤال مختصرًا وبدون كلمات مرور أو أرقام تواصل. لم أرسله.'};
+          if(!navigator.onLine)return {ok:false,spokenReply:'الشبكة مقطوعة. جرّب أمرًا محليًا الآن، مثل «اعرض قطع الغيار».'};
+          controller?.abort();controller=new AbortController();
+          const op=controller;
+          const live=()=>op===controller&&turn===activeTurnId&&active===p&&z21Allowed(scope)&&enabled()&&!op.signal.aborted;
+          clearDheebanResultStage();
+          setDheebanVisualState('thinking','أراجع سؤالك…');
+          updateDheebanCaption(null,'أراجع سؤالك مع '+title(p)+'…');
+          try{
+            const data={question,language:prefs.reply,history:p.history?history:[],preference:p.preference};
+            if(p.brief)data.summary=summary();
+            const result=await send('ask',data,op.signal);
+            if(!live())return {aborted:true};
+            const text=result.text;
+            if(p.history&&text.length<=1600&&!secret(text))history=history.concat({question,answer:text}).slice(-3);
+            renderDheebanStageCard('استشارة • '+names[p.provider],
+              '<div id="zc-advice" class="zc-answer" dir="auto"></div>'+
+              '<div id="zc-advice-note">نصيحة للمراجعة فقط. لم يُحفظ تعديل ولم تُرسل أوامر.</div>'+
+              '<div class="zc-actions"><button type="button" data-awn-quick-cmd="وش يحتاج مني اليوم" class="zimam-action-link-green">أولويات اليوم</button>'+
+              '<button type="button" data-awn-quick-cmd="اعرض قطع الغيار" class="zimam-action-link-green">قطع الغيار</button></div>');
+            el('advice').textContent=text;
+            requestAnimationFrame(()=>{
+              if(turn===activeTurnId&&el('advice')&&!document.hidden)$('dheeban-result-stage').scrollIntoView({block:'center'});
+            });
+            if(prefs.reply!=='auto')el('advice').lang=prefs.reply;
+            return {ok:true,advice:true,spokenReply:text};
+          }catch(e){
+            if(!live())return {aborted:true};
+            const message=error(e);
+            renderDheebanStageCard('متابعة الاستشارة','<p>'+esc(message)+'</p><button id="zc-reopen" class="zimam-action-link-green" type="button">مراجعة الإعدادات</button>');
+            el('reopen').onclick=openDheebanConnectModal;
+            return {ok:false,spokenReply:message};
+          }finally{if(op===controller)controller=null}
+        }
+        check();
+        return {check,open,close,ask,enabled,exclusive:()=>prefs.route!=='legacy',
+          mic:()=>prefs.mic||'ar-SA',reply:()=>prefs.reply||'auto',
+          voice:()=>enabled()&&active.voice,vision:()=>enabled()&&active.vision,
+          name:()=>enabled()?title(active):'نموذج الاستشارة',
+          cancel(){controller?.abort();controller=null},
+          voiceText:(audio,type,signal)=>send('voice',{audio,type,language:prefs.mic},signal),
+          scan:(image,signal)=>send('scan',{image},signal)};
+      })();
 
 
       // The front page never redirects on refresh. Provider sign-in is explicit in settings.
