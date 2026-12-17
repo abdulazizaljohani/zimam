@@ -132,7 +132,118 @@ const zimamFinance = (() => {
     const net=subtotal-discount,tax=vat(net);
     return {lines,subtotal,discount,net,tax,gross:net+tax};
   }
-  return Object.freeze({scope,units,charge,vat,allocate});
+  function csv(value) {
+    let s=String(value??'');
+    if(typeof value==='string'&&/^[\s\u0000-\u001f\u200b-\u200f\u202a-\u202e\u2066-\u2069]*[=+\-@]/.test(s))s="'"+s;
+    return /[",\r\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;
+  }
+
+  // The preview has no side effects. Only a successful journal may consume
+  // installments, and no one's available pay can cover another driver's debt.
+  function payroll(tenant,month) {
+    const {live}=scope(tenant),list=v=>Array.isArray(v)?v:[];
+    const sar=n=>n/100, cents=v=>units(v==null||v===''?0:v,2);
+    const names=v=>text(v).normalize('NFC').replace(/\s+/g,' ');
+    const salaryMonth=v=>/^\d{4}-(0[1-9]|1[0-2])$/.test(v);
+    const employees=list(tenant.employees).map((employee,index)=>({employee,index}))
+      .filter(({employee})=>live('employees',employee));
+    const drivers=list(tenant.drivers).filter(d=>live('drivers',d));
+    const med=tenant.medicalPolicy||{provider:'',annualTotalSar:0,coveredCount:0};
+    const covered=Math.max(1,Number(med.coveredCount||med.coveredHeadcount||employees.length||1));
+    const medical=cents(med.annualTotalSar),medMonthly=employees.length?Math.round(medical/covered/12):0;
+    let review=!salaryMonth(month)||!Number.isSafeInteger(medMonthly);
+    const pending=[],seen=new Set();
+    for(const e of employees){
+      const emp=e.employee, id=text(emp.driverId), name=names(emp.name);
+      const matches=drivers.filter(d=>id?text(d.id)===id:name&&names(d.name)===name);
+      e.driver=matches.length===1?matches[0]:null;
+      e.driverId=id||text(e.driver?.id);
+      e.scheduled=0;
+    }
+    for(const advance of list(tenant.driverAdvances)){
+      if(!live('driverAdvances',advance)||!advance.installmentPlan)continue;
+      const schedule=advance.installmentPlan.schedule;
+      if(!Array.isArray(schedule)){review=true;continue}
+      const id=text(advance.driverId), name=names(advance.driverName);
+      const matches=employees.filter(e=>id?e.driverId===id:name&&names(e.employee.name)===name);
+      let found=false;
+      for(const part of schedule){
+        if(!part||!salaryMonth(part.monthKey)){review=true;continue}
+        if(part.monthKey!==month||!live('driverAdvances',part))continue;
+        const closed=tenant.postedPeriods?.['PAYROLL_'+month];
+        const recorded=closed&&part.paid===true&&part.payrollEntryNo!=null&&closed.entryNo===part.payrollEntryNo;
+        if(part.paid===true&&!recorded)continue;
+        const key=text(advance.id||advance.voucherNo), amount=cents(part.amountSar);
+        const prior=cents(advance.deductedAmount),principal=cents(advance.amount);
+        if(matches.length!==1||found||key&&seen.has(key)||!(amount>0)||
+          !recorded&&(part.paid!=null&&part.paid!==false||!Number.isSafeInteger(prior+amount)||
+            !(principal>=prior+amount)||advance.remainingAmount!=null&&!(cents(advance.remainingAmount)>=amount))){
+          review=true;
+          for(const e of matches)e.ambiguous=true;
+          continue;
+        }
+        found=true;
+        if(key)seen.add(key);
+        matches[0].scheduled+=amount;
+        if(!recorded)pending.push({advance,part,amount,principal,prior});
+      }
+    }
+    const rows=employees.map(({employee:emp,index,driver,scheduled,ambiguous})=>{
+      let invalid=!!ambiguous;
+      const money=v=>{const n=cents(v);if(Number.isSafeInteger(n))return n;invalid=true;return 0};
+      const basic=money(emp.baseSalary??emp.basicSalary),housing=money(emp.housingAllowance);
+      const transport=money(emp.transportAllowance),other=money(emp.otherAllowances);
+      const wage=basic+housing+transport+other;
+      let trips=money(emp.tripBonus??emp.tripAllowancesSar??emp.tripBonuses??emp.tripAllowances??emp.earnedCommissionsSar);
+      if(emp.roleType==='driver'&&driver)trips=Math.max(trips,money(driver.earnedCommissionsSar));
+      const gross=wage+trips;
+      const nationality=text(emp.nationalityDetail||emp.nationality||'غير سعودي');
+      const isSaudi=emp.isSaudi==null||emp.isSaudi===''?
+        /^(?:سعودي[ةه]?|السعودي[ةه]?|المملكة العربية السعودية|sa|saudi(?: arabia)?)$/i.test(nationality):
+        /^(?:true|1)$/i.test(text(String(emp.isSaudi)));
+      const employerRate=isSaudi?(emp.saudiGosiTier==='new_1275'||Number(emp.gosiRate)===0.1275?1275:1175):200;
+      const employer=Math.round((basic+housing)*employerRate/10000);
+      const employee=Math.round((basic+housing)*(isSaudi?975:0)/10000);
+      const eosb=Math.round(wage*(Number(emp.serviceYears||1)<=5?1:2)/24);
+      const leave=Math.round(wage*Number(emp.annualLeaveDays||21)/360);
+      const medicalShare=emp.medicalCovered===false?0:medMonthly;
+      const direct=money(emp.advancesAndDeductions??emp.advances??emp.advancesSar);
+      const absences=money(emp.absencesDeduction??emp.absences),misc=money(emp.otherDeductions);
+      const requested=employee+absences+misc+direct+scheduled;
+      const deductions=Math.min(gross,requested), net=gross-deductions;
+      if(emp.netSalary!=null&&emp.netSalary!==''&&money(emp.netSalary)!==net)invalid=true;
+      if(emp.totalDeductions!=null&&emp.totalDeductions!==''&&money(emp.totalDeductions)!==requested)invalid=true;
+      const cost=gross+employer+eosb+leave+medicalShare;
+      if(![gross*1275,requested,leave,cost].every(Number.isSafeInteger)||leave<0||requested>gross)invalid=true;
+      review||=invalid;
+      return {...emp,employeeIndex:index,month,nationalityDetail:nationality,isSaudi,
+        basicSalary:sar(basic),housingAllowance:sar(housing),otherAllowances:sar(other),transportAllowance:sar(transport),
+        fullWage:sar(wage),tripAllow:sar(trips),tripBonuses:sar(trips),grossEarnings:sar(gross),
+        employeeGosiRate:isSaudi ? 0.0975 : 0,employerGosiRate:employerRate/10000,gosiRatePct:(employerRate/100).toFixed(2)+'%',
+        gosi:sar(employer),employerGosi:sar(employer),employeeGosi:sar(employee),
+        eosb:sar(eosb),vac:sar(leave),medShare:sar(medicalShare),totalMonthlyCost:sar(cost),companyCost:sar(gross+employer),
+        scheduledSar:sar(scheduled),advances:sar(direct+scheduled),absences:sar(absences),otherDeductions:sar(misc),
+        advancesDed:sar(deductions),totalDeductions:sar(deductions),netPayable:sar(net),netSalary:sar(net),
+        reviewRequired:invalid,excessDeductionSar:sar(Math.max(0,requested-gross))};
+    });
+    const total=k=>sar(rows.reduce((sum,row)=>sum+cents(row[k]),0));
+    const totals=Object.fromEntries(['fullWage','tripAllow','advancesDed','scheduledSar','netPayable','gosi','eosb','vac',
+      'medShare','totalMonthlyCost','advances','absences','employeeGosi','otherDeductions'].map(k=>[k,total(k)]));
+    if(!Object.values(totals).every(n=>Number.isSafeInteger(cents(n))))review=true;
+    return {month,rows,totals,med,medMonthlyPerPerson:sar(medMonthly),reviewRequired:review,
+      settle(entryNo){
+        if(review||entryNo==null)throw Error('يلزم مراجعة المسير قبل تطبيق السلف.');
+        for(const {advance,part,amount,principal,prior} of pending){
+          if(part.paid||cents(advance.deductedAmount)!==prior)throw Error('تغير القسط أثناء الترحيل.');
+          part.paid=true;part.payrollEntryNo=entryNo;
+          advance.deductedAmount=sar(prior+amount);
+          advance.remainingAmount=sar(principal-prior-amount);
+          advance.installmentPlan.remainingMonths=advance.installmentPlan.schedule.filter(p=>p.paid!==true).length;
+        }
+      }};
+  }
+
+  return Object.freeze({scope,units,charge,vat,allocate,csv,payroll});
 })();
 // ZIMAM-FINANCIAL-INPUTS-END
 
@@ -13141,102 +13252,21 @@ function analyzeDieselDigitalTwin(tripOrLog = {}, cfg = {}) {
  * @param {Array<Record<string, any>>} employees
  * @param {string} [month='2026-12']
  */
-function calculateSaudiGosiAndPayroll(employees = [], month = '2026-12') {
-  const list = Array.isArray(employees) ? employees : [];
-  let totalBasic = 0;
-  let totalHousing = 0;
-  let totalOtherAllowances = 0;
-  let totalTripBonuses = 0;
-  let totalEmployeeGosi = 0;
-  let totalEmployerGosi = 0;
-  let totalAdvances = 0;
-  let totalAbsences = 0;
-  let totalNetPayable = 0;
-  let totalCompanyCost = 0;
-
-  const rows = list.map((emp, idx) => {
-    const basicSalary = Number(emp.basicSalary ?? emp.baseSalary ?? 0);
-    const housingAllowance = Number(emp.housingAllowance ?? 0);
-    const otherAllowances = Number(emp.otherAllowances ?? 0);
-    const tripBonuses = Number(emp.tripBonuses ?? emp.tripAllowances ?? emp.earnedCommissionsSar ?? 0);
-    const advances = Number(emp.advances ?? emp.advancesSar ?? 0);
-    const absences = Number(emp.absencesDeduction ?? emp.absences ?? 0);
-    const otherDeductions = Number(emp.otherDeductions ?? 0);
-
-    const natStr = String(emp.nationalityDetail || emp.nationality || '').trim();
-    const isSaudi = emp.isSaudi == null || emp.isSaudi === ''
-      ? /^(?:سعودي[ةه]?|السعودي[ةه]?|المملكة العربية السعودية|sa|saudi(?: arabia)?)$/i.test(natStr)
-      : /^(?:true|1)$/i.test(String(emp.isSaudi).trim());
-
-    const gosiContributoryWage = basicSalary + housingAllowance;
-    const employeeGosiRate = isSaudi ? 0.0975 : 0;
-    const employerGosiRate = isSaudi
-      ? (emp.saudiGosiTier === 'new_1275' || Number(emp.gosiRate) === 0.1275 ? 0.1275 : 0.1175)
-      : 0.02;
-
-    const employeeGosi = Number((gosiContributoryWage * employeeGosiRate).toFixed(2));
-    const employerGosi = Number((gosiContributoryWage * employerGosiRate).toFixed(2));
-    const totalDeductions = Number((employeeGosi + advances + absences + otherDeductions).toFixed(2));
-    const grossEarnings = Number((basicSalary + housingAllowance + otherAllowances + tripBonuses).toFixed(2));
-    const netSalary = Number(Math.max(0, grossEarnings - totalDeductions).toFixed(2));
-    const companyCost = Number((grossEarnings + employerGosi).toFixed(2));
-
-    totalBasic = Number((totalBasic + basicSalary).toFixed(2));
-    totalHousing = Number((totalHousing + housingAllowance).toFixed(2));
-    totalOtherAllowances = Number((totalOtherAllowances + otherAllowances).toFixed(2));
-    totalTripBonuses = Number((totalTripBonuses + tripBonuses).toFixed(2));
-    totalEmployeeGosi = Number((totalEmployeeGosi + employeeGosi).toFixed(2));
-    totalEmployerGosi = Number((totalEmployerGosi + employerGosi).toFixed(2));
-    totalAdvances = Number((totalAdvances + advances).toFixed(2));
-    totalAbsences = Number((totalAbsences + absences).toFixed(2));
-    totalNetPayable = Number((totalNetPayable + netSalary).toFixed(2));
-    totalCompanyCost = Number((totalCompanyCost + companyCost).toFixed(2));
-
-    return {
-      seq: idx + 1,
-      id: emp.id || `EMP-${idx + 1}`,
-      name: String(emp.name || ''),
-      nationalIdOrIqama: String(emp.nationalId || emp.iqama || emp.idNumber || ''),
-      nationality: isSaudi ? 'سعودي' : String(emp.nationality || 'مقيم'),
-      isSaudi,
-      bankCode: String(emp.bankCode || 'RJHI'),
-      iban: String(emp.iban || ''),
-      basicSalary: Number(basicSalary.toFixed(2)),
-      housingAllowance: Number(housingAllowance.toFixed(2)),
-      otherAllowances: Number(otherAllowances.toFixed(2)),
-      tripBonuses: Number(tripBonuses.toFixed(2)),
-      grossEarnings,
-      employeeGosiRate,
-      employerGosiRate,
-      employeeGosi,
-      employerGosi,
-      advances: Number(advances.toFixed(2)),
-      absences: Number(absences.toFixed(2)),
-      otherDeductions: Number(otherDeductions.toFixed(2)),
-      totalDeductions,
-      netSalary,
-      companyCost,
-      month
-    };
-  });
-
-  return {
-    month,
-    rows,
-    totals: {
-      headcount: rows.length,
-      totalBasic,
-      totalHousing,
-      totalOtherAllowances,
-      totalTripBonuses,
-      totalEmployeeGosi,
-      totalEmployerGosi,
-      totalAdvances,
-      totalAbsences,
-      totalNetPayable,
-      totalCompanyCost
-    }
-  };
+function calculateSaudiGosiAndPayroll(employees = [], month = new Date().toISOString().slice(0,7)) {
+  const plan=zimamFinance.payroll({employees},month);
+  const rows=plan.rows.map((emp,idx)=>({
+    ...emp,seq:idx+1,id:emp.id||'EMP-'+(idx+1),name:String(emp.name||''),
+    nationalIdOrIqama:String(emp.nationalIdOrIqama||emp.nationalId||emp.iqamaOrId||emp.iqama||emp.idNumber||''),
+    nationality:emp.isSaudi?'سعودي':String(emp.nationality||'مقيم'),
+    bankCode:String(emp.bankCode||'RJHI'),iban:String(emp.iban||'')
+  }));
+  const sum=field=>rows.reduce((s,r)=>s+zimamFinance.units(r[field],2),0)/100;
+  return {month,rows,reviewRequired:plan.reviewRequired,totals:{
+    headcount:rows.length,totalBasic:sum('basicSalary'),totalHousing:sum('housingAllowance'),
+    totalOtherAllowances:sum('otherAllowances')+sum('transportAllowance'),totalTripBonuses:sum('tripBonuses'),
+    totalEmployeeGosi:sum('employeeGosi'),totalEmployerGosi:sum('employerGosi'),
+    totalAdvances:sum('advances'),totalAbsences:sum('absences'),totalNetPayable:sum('netSalary'),totalCompanyCost:sum('companyCost')
+  }};
 }
 
 /**
@@ -13245,13 +13275,11 @@ function calculateSaudiGosiAndPayroll(employees = [], month = '2026-12') {
  * @returns {string}
  */
 function csvCell(v) {
-  const s = String(v ?? '');
-  if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
-  return s;
+  return zimamFinance.csv(v);
 }
 
 /**
- * Generates bank-compliant Saudi Mudad WPS CSV file with UTF-8 BOM.
+ * Build a local WPS review CSV. Provider acceptance is a separate field check.
  * @param {Array<Record<string, any>> | { rows: Array<Record<string, any>>, month?: string }} payrollRowsOrResult
  * @param {Record<string, any>} [companyMeta={}]
  * @returns {string}
@@ -13289,24 +13317,37 @@ function exportMudadWpsCsv(payrollRowsOrResult = [], companyMeta = {}) {
     'MOL Establishment ID'
   ].map(csvCell).join(',');
 
+  const invalid=()=>{throw Error('يلزم مراجعة مبلغ الراتب أو الخصم وصافي الأجر قبل التصدير.')};
+  if(payrollRowsOrResult?.reviewRequired||!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))invalid();
+  const money=v=>{
+    const n=zimamFinance.units(v==null||v===''?0:v,2);
+    if(!Number.isSafeInteger(n))invalid();
+    return n;
+  };
+  const format=n=>(n/100).toFixed(2);
   const lines = rows.map((r) => {
-    const otherEarnings = Number((Number(r.otherAllowances || 0) + Number(r.tripBonuses || 0)).toFixed(2));
-    const deductions = Number(
-      (r.totalDeductions ??
-        Number(r.employeeGosi || 0) + Number(r.advances || 0) + Number(r.absences || 0) + Number(r.otherDeductions || 0)
-      ).toFixed(2)
-    );
+    if(!r||r.reviewRequired||r.month&&r.month!==month)invalid();
+    const basic=money(r.basicSalary??r.baseSalary), housing=money(r.housingAllowance);
+    const other=money(r.otherAllowances)+money(r.transportAllowance)+money(r.tripBonuses??r.tripBonus??r.tripAllow);
+    const gross=basic+housing+other;
+    const components=[r.employeeGosi,r.advances??r.advancesAndDeductions,r.absences??r.absencesDeduction,r.otherDeductions];
+    const sum=components.reduce((s,v)=>s+money(v),0);
+    const deductions=r.totalDeductions==null?sum:money(r.totalDeductions);
+    const net=r.netSalary??r.netPayable;
+    if(!Number.isSafeInteger(gross)||!Number.isSafeInteger(deductions)||deductions>gross||
+       components.some(v=>v!=null&&v!=='')&&sum!==deductions||
+       net!=null&&money(net)!==gross-deductions||r.grossEarnings!=null&&money(r.grossEarnings)!==gross)invalid();
     return [
       r.name || '',
-      r.nationalIdOrIqama || r.iqama || r.nationalId || '',
+      r.nationalIdOrIqama || r.iqamaOrId || r.iqama || r.nationalId || r.idNumber || '',
       r.isSaudi ? 'SA' : (r.nationality || 'NON-SA'),
       r.bankCode || 'RJHI',
       r.iban || '',
-      Number(r.basicSalary ?? r.baseSalary ?? 0).toFixed(2),
-      Number(r.housingAllowance ?? 0).toFixed(2),
-      otherEarnings.toFixed(2),
-      deductions.toFixed(2),
-      Number(r.netSalary ?? 0).toFixed(2),
+      format(basic),
+      format(housing),
+      format(other),
+      format(deductions),
+      format(gross-deductions),
       'SAR',
       r.month || month,
       companyName,
@@ -16548,6 +16589,7 @@ class UniversalVoiceMutationPlanner {
         voucherNo: pvNo,
         date: payload.date || riyadhNow().date,
         driverName,
+        driverId:resolvedDrv.id||undefined,
         plate: payload.plate || resolvedDrv.plate || '',
         amount,
         deductedAmount: 0,
@@ -16633,8 +16675,7 @@ class UniversalVoiceMutationPlanner {
     if (!tenant || typeof tenant !== 'object') return { ok: false, msg: 'ملف المنشأة غير صالح.' };
     const monthKey = String(payload.monthKey || riyadhNow().isoDate.slice(0, 7)).trim();
     const lockKey = `PAYROLL_${monthKey}`;
-    tenant.postedPeriods = tenant.postedPeriods && typeof tenant.postedPeriods === 'object' ? tenant.postedPeriods : {};
-    if (tenant.postedPeriods[lockKey]) {
+    if (tenant.postedPeriods?.[lockKey]) {
       return {
         ok: false,
         duplicatePeriod: true,
@@ -16642,40 +16683,14 @@ class UniversalVoiceMutationPlanner {
       };
     }
 
+    const payroll=zimamFinance.payroll(tenant,monthKey);
+    if(payroll.reviewRequired)return {ok:false,reviewRequired:true,msg:'راجع هوية الموظف ومبلغ القسط وصافي الأجر قبل الترحيل.'};
     return runWithAcidSafety(tenant, ['journalEntries', 'postedPeriods', 'driverAdvances'], () => {
-      const emps = tenant.employees || [];
-      let sumWages = 0;
-      let sumStatutory = 0;
-      for (const e of emps) {
-        const base = Number(e.baseSalary ?? e.basicSalary ?? 0);
-        const housing = Number(e.housingAllowance || 0);
-        const other = Number(e.otherAllowances || 0);
-        const gross = base + housing + other;
-        const gosiRate = e.isSaudi || e.nationality === 'سعودي' ? 0.1175 : 0.02;
-        const gosi = Number((gross * gosiRate).toFixed(2));
-        const eosb = Number(((gross * 0.5) / 12).toFixed(2));
-        const vac = Number((((gross / 30) * Number(e.annualLeaveDays || 21)) / 12).toFixed(2));
-        sumWages = Number((sumWages + gross).toFixed(2));
-        sumStatutory = Number((sumStatutory + gosi + eosb + vac).toFixed(2));
-      }
-
-      // Deduct due monthly installment advances for `monthKey`
-      let advDeduction = 0;
-      for (const adv of (tenant.driverAdvances || [])) {
-        const inst = (adv.installmentPlan?.schedule || []).find((/** @type {AnyRecord} */ s) => s.monthKey === monthKey && !s.paid);
-        if (inst) {
-          inst.paid = true;
-          adv.deductedAmount = Number((Number(adv.deductedAmount || 0) + Number(inst.amountSar || 0)).toFixed(2));
-          adv.remainingAmount = Math.max(0, Number((Number(adv.amount || 0) - adv.deductedAmount).toFixed(2)));
-          if (adv.installmentPlan) adv.installmentPlan.remainingMonths = Math.max(0, Number(adv.installmentPlan.remainingMonths || 1) - 1);
-          advDeduction = Number((advDeduction + Number(inst.amountSar || 0)).toFixed(2));
-        }
-      }
-
-      const totalExp = Number((sumWages + sumStatutory).toFixed(2));
-      if (totalExp <= 0) return { ok: false, msg: 'لا توجد رواتب مسجلة للترحيل.' };
-
-      const netCashPay = Math.max(0, Number((sumWages - advDeduction).toFixed(2)));
+      const t=payroll.totals;
+      const totalExp=t.totalMonthlyCost;
+      if (!(totalExp>0)) return {ok:false,msg:'لا توجد رواتب مسجلة للترحيل.'};
+      const advDeduction=t.scheduledSar, netCashPay=t.netPayable;
+      const sumStatutory=Number((totalExp-netCashPay-advDeduction).toFixed(2));
       const payAcc = payload.settlementMode === 'cash_paid' ? '11010001' : '11020004';
       /** @type {AnyRecord[]} */
       const jLines = [
@@ -16693,6 +16708,8 @@ class UniversalVoiceMutationPlanner {
       });
       if (!glRes.ok) return glRes;
 
+      payroll.settle(glRes.entryNo);
+      tenant.postedPeriods=tenant.postedPeriods||{};
       tenant.postedPeriods[lockKey] = { entryNo: glRes.entryNo, monthKey, totalPostedSar: totalExp, advDeduction };
       return {
         ok: true,
@@ -26399,6 +26416,7 @@ html[data-training] body{overflow-x:clip}
             <h2 class="text-sm sm:text-base font-extrabold m-0">👥 مسير الرواتب والتربّات والتأمينات</h2>
             <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" id="btn-import-ready-payroll-sheet" onclick="document.getElementById('dheeban-file-in')?.click()" class="px-3 py-2 rounded-xl font-extrabold text-white" style="background:#0F766E;">📂 استيراد شيت / ملف رواتب جاهز</button>
+              <span id="payroll-review-note" role="status" class="text-xs font-bold text-amber-700 dark:text-amber-300"></span>
               <button type="button" id="btn-export-mudad-wps" class="px-3 py-2 rounded-xl font-extrabold text-white" style="background:#059669;">📥 ملف مُدد CSV</button>
               <button type="button" data-xlsx="payroll" class="px-3 py-2 rounded-xl font-extrabold" style="background:#D4AF37;color:#08121B;">📊 مسير الرواتب (.xlsx)</button>
               <button type="button" data-entity-plus="employees" class="hidden zimam-plus-btn" title="إضافة موظف / تعديل / حذف">➕</button>
@@ -26479,7 +26497,7 @@ html[data-training] body{overflow-x:clip}
               <div class="text-[11px] text-[var(--muted-foreground)]">يرحّل الراتب والسكن والتربّات غير المستحقة مسبقاً + مخصص GOSI ونهاية الخدمة والإجازات والتأمين الطبي بدقة الهللة:</div>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <input id="payroll-month-in" type="month" value="2026-11" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-mono font-bold num">
+              <input id="payroll-month-in" type="month" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-mono font-bold num">
               <select id="payroll-pay-acc" class="px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] font-bold">
                 <option value="11020004">صرف الأجور: مصرف الراجحي (11020004)</option>
                 <option value="11010001">صرف الأجور: الصندوق النقدي (11010001)</option>
@@ -27865,83 +27883,8 @@ html[data-training] body{overflow-x:clip}
         };
       }
 
-      function computePayrollSummary(t) {
-        const med = t.medicalPolicy || { provider: '', annualTotalSar: 0, coveredCount: 0 };
-        const emps = t.employees || [];
-        const covered = Math.max(1, Number(med.coveredCount || med.coveredHeadcount || emps.length || 1));
-        const medMonthlyPerPerson = emps.length && Number(med.annualTotalSar || 0) > 0
-          ? Number((Number(med.annualTotalSar || 0) / covered / 12).toFixed(2))
-          : 0;
-        let sumBase = 0, sumTrips = 0, sumAdv = 0, sumNetPay = 0, sumGosi = 0, sumEosb = 0, sumVac = 0, sumMed = 0, sumTotal = 0;
-        const rows = emps.map((emp) => {
-          const baseSal = Number(emp.baseSalary ?? emp.basicSalary ?? 0);
-          const hsgAllow = Number(emp.housingAllowance || 0);
-          const transAllow = Number(emp.transportAllowance || 0);
-          const otherAllow = Number(emp.otherAllowances || 0);
-          const base = baseSal + hsgAllow;
-          const fullWage = base + transAllow + otherAllow;
-          const natDetail = String(emp.nationalityDetail || emp.nationality || 'غير سعودي').trim();
-          const isSaudi = emp.isSaudi == null || emp.isSaudi === ''
-            ? /^(?:سعودي[ةه]?|السعودي[ةه]?|المملكة العربية السعودية|sa|saudi(?: arabia)?)$/i.test(natDetail)
-            : /^(?:true|1)$/i.test(String(emp.isSaudi).trim());
-          const isNewSaudi1275 = isSaudi && (emp.saudiGosiTier === 'new_1275' || Number(emp.gosiRate) === 0.1275);
-          const gosiRate = isSaudi ? (isNewSaudi1275 ? 0.1275 : 0.1175) : 0.02;
-          const gosiRatePct = isSaudi ? (isNewSaudi1275 ? '12.75%' : '11.75%') : '2.00%';
-          const gosi = Number((base * gosiRate).toFixed(2));
-          const yrs = Number(emp.serviceYears || 1);
-          const eosb = Number((((yrs <= 5 ? 0.5 : 1.0) * fullWage) / 12).toFixed(2));
-          const vacDays = Number(emp.annualLeaveDays || 21);
-          const vac = Number((((fullWage / 30) * vacDays) / 12).toFixed(2));
-          let tripAllow = Number(emp.tripBonus || emp.tripAllowancesSar || 0);
-          if (emp.roleType === 'driver') {
-            const id = String(emp.driverId ?? '').trim();
-            const name = String(emp.name ?? '').trim();
-            const matches = (t.drivers || []).filter(d => id
-              ? String(d.id ?? '').trim() === id
-              : name && String(d.name ?? '').trim() === name);
-            const drv = matches.length === 1 ? matches[0] : null;
-            if (drv && Number(drv.earnedCommissionsSar || 0) > tripAllow) {
-              tripAllow = Number(drv.earnedCommissionsSar || 0);
-            }
-          }
-          const advancesDed = Math.abs(Number(emp.advancesAndDeductions || 0));
-          const explicitNet = Number(emp.netSalary || 0);
-          const netPayable = explicitNet > 0 ? explicitNet : Number((fullWage + tripAllow - advancesDed).toFixed(2));
-          const medShare = emp.medicalCovered === false ? 0 : medMonthlyPerPerson;
-          const totalMonthlyCost = Number((fullWage + tripAllow + gosi + eosb + vac + medShare).toFixed(2));
-          sumBase += fullWage; sumTrips += tripAllow; sumAdv += advancesDed; sumNetPay += netPayable; sumGosi += gosi; sumEosb += eosb; sumVac += vac; sumMed += medShare; sumTotal += totalMonthlyCost;
-          return {
-            ...emp,
-            nationalityDetail: natDetail,
-            fullWage,
-            advancesDed,
-            netPayable,
-            isSaudi,
-            gosiRatePct,
-            gosi,
-            eosb,
-            vac,
-            tripAllow,
-            medShare,
-            totalMonthlyCost
-          };
-        });
-        return {
-          med,
-          medMonthlyPerPerson,
-          rows,
-          totals: {
-            fullWage: Number(sumBase.toFixed(2)),
-            tripAllow: Number(sumTrips.toFixed(2)),
-            advancesDed: Number(sumAdv.toFixed(2)),
-            netPayable: Number(sumNetPay.toFixed(2)),
-            gosi: Number(sumGosi.toFixed(2)),
-            eosb: Number(sumEosb.toFixed(2)),
-            vac: Number(sumVac.toFixed(2)),
-            medShare: Number(sumMed.toFixed(2)),
-            totalMonthlyCost: Number(sumTotal.toFixed(2))
-          }
-        };
+      function computePayrollSummary(t,month=zimamRiyadhDay().slice(0,7)) {
+        return zimamFinance.payroll(t,month);
       }
 
       function computeGovSummary(t) {
@@ -28286,14 +28229,12 @@ html[data-training] body{overflow-x:clip}
 
       // ================= REQ-01: SINGLE SOURCE OF TRUTH FOR ALL COMPANY METRICS & P&L =================
       function getUnifiedCompanyMetrics(companyIdOrTenant = null) {
-        let t = db;
-        if (companyIdOrTenant && typeof companyIdOrTenant === 'object') {
-          t = companyIdOrTenant;
-        } else if (typeof companyIdOrTenant === 'string' && companyIdOrTenant.trim()) {
-          t = saasStore?.tenants?.[companyIdOrTenant.trim()] || {};
-        }
-        const gate=zimamLedgerGate(t || db || {});
-        t = zimamLedgerSnapshot(t || db || {},gate);
+        const pick=companyIdOrTenant;
+        const direct=pick&&typeof pick==='object'&&!Array.isArray(pick);
+        const id=typeof pick==='string'?pick.trim():'';
+        const selected=pick==null?db:direct?pick:id&&Object.hasOwn(saasStore.tenants,id)?saasStore.tenants[id]:null;
+        const gate=zimamLedgerGate(selected||{});
+        const t=zimamLedgerSnapshot(selected||{},gate);
         const todayStr = nowDate();
         const trips = t.trips;
         const pricedVouchers = trips.filter(tr=>zimamFinance.charge(tr).valid);
@@ -28307,7 +28248,7 @@ html[data-training] body{overflow-x:clip}
           const c=zimamFinance.charge(tr);
           return c.valid?c.amount/100:0;
         };
-        const todayTrips = trips.filter(tr=>zimamDeliveryDay(tr)===zimamRiyadhDay(todayStr));
+        const todayTrips = trips.filter(tr=>zimamDeliveryDay(tr)===todayDay);
         const todayTons = Number(todayTrips.reduce((s, tr) => s + Number(tr.netQty || 0), 0).toFixed(3));
         const todayRev = Number(todayTrips.reduce((s, tr) => s + calcTripRev(tr), 0).toFixed(2));
         const totalTons = Number(trips.reduce((s, tr) => s + Number(tr.netQty || 0), 0).toFixed(3));
@@ -28365,7 +28306,8 @@ html[data-training] body{overflow-x:clip}
 
         return {
           todayDate: todayStr,
-          companyName: t.profile?.name || t.name || 'شركة زِمَام للنقليات والخدمات اللوجستية',
+          invalidCompany:!selected,
+          companyName: selected?(t.profile?.name || t.name || 'شركة زِمَام للنقليات والخدمات اللوجستية'):'',
           tripsCount: trips.length,
           totalTrips: trips.length,
           pricedVouchers,
@@ -34460,7 +34402,11 @@ html[data-training] body{overflow-x:clip}
         const govTbl = document.getElementById('gov-ledger-table');
         if (!tbody) return;
 
-        const hr = computePayrollSummary(db);
+        const month=document.getElementById('payroll-month-in');
+        if(month&&!month.value)month.value=zimamRiyadhDay().slice(0,7);
+        const hr = computePayrollSummary(db,month?.value);
+        const warning=document.getElementById('payroll-review-note');
+        if(warning)warning.textContent=hr.reviewRequired?'راجع الموظفين والأقساط ومبالغ الخصم. توقّف تصدير المسير وترحيله حتى تتطابق القيم.':'';
         const mpProv = document.getElementById('med-pol-provider');
         const mpAnn = document.getElementById('med-pol-annual');
         const mpCnt = document.getElementById('med-pol-cnt');
@@ -34473,7 +34419,7 @@ html[data-training] body{overflow-x:clip}
             <td class="p-2 border border-[var(--border)] font-bold">
               <div class="flex items-center justify-between gap-1">
                 <span>${e.empCode ? `<span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 mr-1">${esc(e.empCode)}</span> ` : ''}${esc(e.name)}</span>
-                <button type="button" data-del-emp="${eIdx}" class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold" title="حذف الموظف">🗑️</button>
+                <button type="button" data-del-emp="${e.employeeIndex}" class="px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px] font-bold" title="حذف الموظف">🗑️</button>
               </div>
               <div class="text-[10px] text-[var(--muted-foreground)]">${esc(e.role || e.jobTitle || '')}</div>
             </td>
@@ -34489,7 +34435,7 @@ html[data-training] body{overflow-x:clip}
             <td class="p-2 border border-[var(--border)] text-center font-mono num">${money(e.fullWage)}</td>
             <td class="p-2 border border-[var(--border)] text-center font-mono font-bold text-[var(--primary)] num">${e.tripAllow > 0 ? money(e.tripAllow) : '—'}</td>
             <td class="p-2 border border-[var(--border)] text-center font-mono font-bold ${e.advancesDed > 0 ? 'text-amber-700 dark:text-amber-300' : 'text-[var(--muted-foreground)]'} num">${e.advancesDed > 0 ? money(e.advancesDed) : '0.00'}</td>
-            <td class="p-2 border border-[var(--border)] text-center font-mono font-extrabold text-emerald-700 dark:text-emerald-300 num">${money(e.netPayable)}</td>
+            <td class="p-2 border border-[var(--border)] text-center font-mono font-extrabold text-emerald-700 dark:text-emerald-300 num">${money(e.netPayable)}${e.reviewRequired?'<div class="text-amber-700 text-xs">للمراجعة'+(e.excessDeductionSar?' · تجاوز '+money(e.excessDeductionSar):'')+'</div>':''}</td>
             <td class="p-2 border border-[var(--border)] text-center font-mono num">${money(e.gosi)} <span class="text-[10px] text-[var(--muted-foreground)]">(${e.gosiRatePct})</span></td>
             <td class="p-2 border border-[var(--border)] text-center font-mono text-[11px] num">${money(e.eosb + e.vac + e.medShare)}</td>
             <td class="p-2 border border-[var(--border)] text-center font-mono font-extrabold text-[var(--error)] num">-${money(e.totalMonthlyCost)}</td>
@@ -35774,30 +35720,24 @@ html[data-training] body{overflow-x:clip}
         toast(`تمت إضافة ${name} (${nat} — تأمينات ${gosiTierVal === 'saudi_1275' ? '12.75%' : isSaudi ? '11.75%' : '2%'}) واحتساب مخصصاته ✓`);
       });
 
+      function payrollAccess(){
+        return !z21TrialActive&&voiceEditAllowed(voiceEditScope())&&
+          !['driver','driver_field','client'].includes(authSession?.portalType);
+      }
       document.getElementById('btn-export-mudad-wps')?.addEventListener('click', () => {
-        const hr = computePayrollSummary(db);
-        if (!hr.rows.length) { toast('لا يوجد موظفون أو سائقون في مسير الرواتب لتصدير ملف مدد WPS'); return; }
-        const header = ['Employee_ID', 'Employee_Name', 'Nationality', 'Role', 'Basic_Salary_SAR', 'Housing_SAR', 'Trip_Allowances_SAR', 'Employer_GOSI_SAR', 'Net_Payable_SAR'];
-        const csvLines = [
-          header.join(','),
-          ...hr.rows.map((r, idx) => [
-            r.id || `EMP-${idx + 1}`,
-            `"${String(r.name || '').replace(/"/g, '""')}"`,
-            `"${String(r.nationality || '')}"`,
-            r.roleType === 'driver' ? 'Driver' : 'Admin',
-            Number(r.basic || 0).toFixed(2),
-            Number(r.housing || 0).toFixed(2),
-            Number(r.tripAllow || 0).toFixed(2),
-            Number(r.gosi || 0).toFixed(2),
-            Number((r.fullWage || 0) + (r.tripAllow || 0)).toFixed(2)
-          ].join(','))
-        ];
-        const blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `مسير_مدد_حماية_الأجور_WPS_${nowDate().replace(/\//g, '-')}.csv`;
-        a.click();
-        toast('تم تصدير ملف مسير الرواتب المتوافق مع منصة مدد وحماية الأجور (WPS CSV) ✓');
+        if(!payrollAccess())return toast('تحقق من صلاحية الجلسة الحالية للمسير.');
+        const month=document.getElementById('payroll-month-in')?.value;
+        const hr=computePayrollSummary(db,month);
+        if(!hr.rows.length)return toast('لا يوجد موظفون في مسير الرواتب.');
+        try{
+          const csv=getV17Modules().fleetTwin.exportMudadWpsCsv(hr,db.profile||{});
+          const a=document.createElement('a');
+          a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));
+          a.download='مسير_مدد_WPS_'+hr.month+'.csv';
+          a.click();
+          setTimeout(()=>URL.revokeObjectURL(a.href),10000);
+          toast('تم تجهيز ملف مسير الشهر للمراجعة محليًا. لم يُرفع إلى مُدد.');
+        }catch(_){toast('راجع مبالغ المسير والأقساط وصافي الأجر قبل التصدير.')}
       });
 
       document.getElementById('btn-add-compliance-doc')?.addEventListener('click', () => {
@@ -35852,35 +35792,42 @@ html[data-training] body{overflow-x:clip}
         toast(pd > 0 ? `✅ تم تسجيل البند الحكومي وترحيل قيد مدفوع مقدماً #${entryNo} ✓` : 'تم حفظ البند الحكومي السنوي لتوزيع القسط الشهري (÷ 12) ✓');
       });
 
-      document.getElementById('payroll-month-in')?.addEventListener('change', renderLedgerList);
+      document.getElementById('payroll-month-in')?.addEventListener('change',()=>{renderLedgerList();renderHrAndGovView()});
       document.getElementById('monthend-month-in')?.addEventListener('change', renderLedgerList);
 
       // Period-Locked Monthly Payroll & Accruals Double-Entry Journal (#btn-post-payroll-jrn)
       document.getElementById('btn-post-payroll-jrn')?.addEventListener('click', () => {
         const monthKey = (document.getElementById('payroll-month-in')?.value || new Date().toISOString().slice(0, 7)).trim();
-        db.postedPeriods = db.postedPeriods || {};
         const lockKey = 'PAYROLL_' + monthKey;
-        if (db.postedPeriods[lockKey]) {
+        if (db.postedPeriods?.[lockKey]) {
           toast('🔒 قيد مسير الرواتب لشهر (' + monthKey + ') مرحّل مسبقاً برقم #' + db.postedPeriods[lockKey].entryNo + ' — منع التكرار!'); return;
         }
-        const hr = computePayrollSummary(db);
+        if(!payrollAccess())return toast('تحقق من صلاحية الجلسة الحالية للمسير.');
+        const hr = computePayrollSummary(db,monthKey);
+        if(hr.reviewRequired)return toast('راجع بيانات السلف والخصومات وصافي الراتب قبل الترحيل.');
         const t = hr.totals;
         if (t.totalMonthlyCost <= 0) { toast('أضف الموظفين والرواتب في الجدول أولاً قبل ترحيل قيد المسير'); return; }
         const payMode = document.getElementById('payroll-pay-acc')?.value || '11020004';
         // Avoid double-expensing driver commissions already accrued on posted invoices
         let accruedCommBal = 0;
-        db.journalEntries.forEach((j) => { if (j.accountCode === '22020002') accruedCommBal += Number(j.credit || 0) - Number(j.debit || 0); });
+        const {here}=zimamFinance.scope(db);
+        db.journalEntries.forEach((j) => { if (here(j)&&j.accountCode === '22020002') accruedCommBal += Number(j.credit || 0) - Number(j.debit || 0); });
         accruedCommBal = Math.max(0, Number(accruedCommBal.toFixed(2)));
         const settleFromAccrued = Number(Math.min(t.tripAllow, accruedCommBal).toFixed(2));
         const unaccruedTrips = Number(Math.max(0, t.tripAllow - settleFromAccrued).toFixed(2));
-        const provisions = Number((t.gosi + t.eosb + t.vac + t.medShare).toFixed(2));
-        const salaryAndBenefitsExp = Number((t.fullWage + provisions).toFixed(2));
-        const cashPayout = Number((t.fullWage + t.tripAllow).toFixed(2));
-        const entryNo = db.nextEntryNo++;
+        const costs = Number((t.gosi+t.eosb+t.vac+t.medShare).toFixed(2));
+        const salaryAndBenefitsExp = Number((t.fullWage+costs).toFixed(2));
+        const cashPayout=t.netPayable;
+        const provisions=Number((costs+t.advancesDed-t.scheduledSar).toFixed(2));
+        const entryNo=db.nextEntryNo;
+        if(!['ACCRUAL_ONLY','11010001','11020004'].includes(payMode)||!Number.isSafeInteger(entryNo)||entryNo<1)
+          return toast('راجع وسيلة الدفع ورقم القيد.');
         const rows = [];
         if (salaryAndBenefitsExp > 0) rows.push({ entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '53030002', accountName: 'مصروف الرواتب والأجور والمخصصات العمالية', statement: `مسير رواتب ومخصصات شهر (${monthKey})`, costCenter: '0', debit: salaryAndBenefitsExp, credit: 0, vendor: 'الموظفون والسائقون', status: 'معتمد ✓' });
         if (settleFromAccrued > 0) rows.push({ entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '22020002', accountName: 'عمولات وتربّات السائقين المستحقة', statement: `صرف تربّات سائقين مستحقة لشهر (${monthKey})`, costCenter: '0', debit: settleFromAccrued, credit: 0, vendor: 'السائقون', status: 'معتمد ✓' });
         if (unaccruedTrips > 0) rows.push({ entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '53020009', accountName: 'مصروف عمولات وتربّات السائقين', statement: `بدل ردود إضافي لشهر (${monthKey})`, costCenter: '0', debit: unaccruedTrips, credit: 0, vendor: 'السائقون', status: 'معتمد ✓' });
+        if(t.scheduledSar>0)rows.push({entryNo,date:nowDate(),uploadedAt:nowDate(),accountCode:'11040001',accountName:'سلف السائقين',
+          statement:'تسوية أقساط السلف لشهر '+monthKey,costCenter:'0',debit:0,credit:t.scheduledSar});
         if (payMode === 'ACCRUAL_ONLY') {
           const totalCr = Number((cashPayout + provisions).toFixed(2));
           rows.push({ entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '22020001', accountName: 'مخصصات التزامات عمالية (نهاية خدمة وإجازات وتأمينات)', statement: `استحقاق رواتب ومخصصات شهر (${monthKey})`, costCenter: '0', debit: 0, credit: totalCr, vendor: 'الموظفون', status: 'معتمد ✓' });
@@ -35888,12 +35835,21 @@ html[data-training] body{overflow-x:clip}
           const payName = payMode === '11010001' ? 'الصندوق النقدي والخزينة الرئيسية' : 'مصرف الراجحي - حساب الأعمال الرئيسي';
           if (cashPayout > 0) rows.push({ entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: payMode, accountName: payName, statement: `صرف صافي أجور وتربّات شهر (${monthKey})`, costCenter: '0', debit: 0, credit: cashPayout, vendor: 'الموظفون والسائقون', status: 'معتمد ✓' });
           if (provisions > 0) rows.push({ entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '22020001', accountName: 'مخصصات التزامات عمالية (نهاية خدمة وإجازات وتأمينات)', statement: `مخصص GOSI ونهاية خدمة وإجازات وتأمين لشهر (${monthKey})`, costCenter: '0', debit: 0, credit: provisions, vendor: 'المخصصات العمالية', status: 'معتمد ✓' });
-          if (payMode === '11020004' && cashPayout > 0) db.bookBankBalance = Number((Number(db.bookBankBalance || 0) - cashPayout).toFixed(2));
         }
-        db.journalEntries = rows.concat(db.journalEntries);
-        db.postedPeriods[lockKey] = { entryNo, date: nowDate(), totalCost: t.totalMonthlyCost };
-        logAuditEntry('محاسبة الرواتب والمخصصات (SOCPA)', `ترحيل قيد مسير شهر ${monthKey} (#${entryNo})`, `الإجمالي: ${money(t.totalMonthlyCost)} ر.س`);
-        saveDB(); renderAll();
+        if(rows.reduce((s,r)=>s+zimamFinance.units(r.debit,2)-zimamFinance.units(r.credit,2),0)!==0)
+          return toast('قيد المسير غير متوازن. لم يحفظ أي قسط.');
+        const before={journalEntries:db.journalEntries,postedPeriods:db.postedPeriods,nextEntryNo:db.nextEntryNo,
+          bookBankBalance:db.bookBankBalance,driverAdvances:structuredClone(db.driverAdvances),auditLogs:structuredClone(db.auditLogs)};
+        try{
+          if(payMode==='11020004'&&cashPayout>0)db.bookBankBalance=Number((Number(db.bookBankBalance||0)-cashPayout).toFixed(2));
+          hr.settle(entryNo);
+          db.nextEntryNo++;
+          db.journalEntries=rows.concat(db.journalEntries);
+          db.postedPeriods={...db.postedPeriods,[lockKey]:{entryNo,date:nowDate(),totalCost:t.totalMonthlyCost,advDeduction:t.scheduledSar}};
+          logAuditEntry('محاسبة الرواتب والمخصصات','ترحيل قيد مسير شهر '+monthKey+' (#'+entryNo+')','الإجمالي '+money(t.totalMonthlyCost)+' ر.س');
+          if(!saveDB(true))throw Error('لم يحفظ القيد');
+        }catch(_){Object.assign(db,before);return toast('لم يُحفظ المسير. بقيت الأقساط دون تغيير.')}
+        renderAll();
         toast(`✅ تم ترحيل قيد مسير الرواتب والمخصصات لشهر (${monthKey}) برقم #${entryNo} وقفل الشهر ضد التكرار ✓`);
       });
 
@@ -40507,8 +40463,8 @@ html[data-training] body{overflow-x:clip}
 
       document.getElementById('btn-export-trips-csv')?.addEventListener('click', () => {
         const hdr = ['رقم السند','رقم الطلبية','العميل','نوع الأسمنت','تاريخ التحميل','تاريخ التنزيل','السيارة','السائق','فارغ','ممتلئ','الصافي','السعر','قيمة الحمولة','الضريبة 15%','الإجمالي','الوجهة'];
-        const rows = (db.trips || []).map((t) => [t.docNo, t.salesOrderNo, t.client, t.cementType || t.cargo, t.loadingDate || t.date, t.unloadingDate, t.plateNo || t.plate, t.driver, t.tareWt, t.grossWt, t.netQty, t.unitPrice, t.netRevenue, t.vatAmount, t.grossAmount, t.dest]);
-        const csv = '\uFEFF' + [hdr, ...rows].map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
+        const rows = zimamLedgerGate(db).trips.map((t) => [t.docNo, t.salesOrderNo, t.client, t.cementType || t.cargo, t.loadingDate || t.date, t.unloadingDate, t.plateNo || t.plate, t.driver, t.tareWt, t.grossWt, t.netQty, t.unitPrice, t.netRevenue, t.vatAmount, t.grossAmount, t.dest]);
+        const csv = '\uFEFF' + [hdr,...rows].map(r=>r.map(zimamFinance.csv).join(',')).join('\r\n');
         const a = document.createElement('a');
         a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
         a.download = `سجل_الرحلات_${(db.companyCode || 'ZMM')}_${nowDate().replace(/\//g, '-')}.csv`;
@@ -45349,7 +45305,7 @@ html[data-training] body{overflow-x:clip}
           return { ok: true, format: 'pdf', fileName: `${safeName}.pdf` };
         }
         if (format === 'csv') {
-          const escCsv = (v) => `"${String((v && typeof v === 'object' && v.__formula) ? '' : (v ?? '')).replace(/"/g, '""')}"`;
+          const escCsv = v=>zimamFinance.csv(v&&typeof v==='object'&&v.__formula?'':v);
           const csvBody = '\uFEFF' + [headers.map(escCsv).join(','), ...rows.map((r) => (Array.isArray(r) ? r : [r]).map(escCsv).join(','))].join('\r\n');
           if (typeof Blob !== 'undefined' && typeof URL.createObjectURL === 'function') {
             const blob = new Blob([csvBody], { type: 'text/csv;charset=utf-8;' });
@@ -52734,10 +52690,10 @@ html[data-training] body{overflow-x:clip}
         computeCashVsProfitBridge: () => getV17Modules().ledger?.computeOwnerCashVsProfitBridge?.(db),
         generateSocpaStatements: () => getV17Modules().ledger?.generateSocpaFinancialStatements?.(db),
         analyzeFleetDigitalTwin: (telemetry) => getV17Modules().fleetTwin?.analyzeDieselDigitalTwin?.(telemetry),
-        exportMudadCsv: (monthKey = '2026-12') => {
+        exportMudadCsv: (monthKey = zimamRiyadhDay().slice(0,7)) => {
           const ft = getV17Modules().fleetTwin;
           if (!ft) return { ok: false, csv: '' };
-          const payroll = ft.calculateSaudiGosiAndPayroll(db.employees || [], monthKey);
+          const payroll = computePayrollSummary(db,monthKey);
           return ft.exportMudadWpsCsv(payroll, db.profile || {});
         },
         makeScannableZatcaQrSvg: (seller, vatNo, dateStr, totalVal, vatVal, p2Opts) =>
@@ -52851,7 +52807,7 @@ html[data-training] body{overflow-x:clip}
           return answer('ميزان المراجعة · كل الفترات',[['المدين',cash(tb.sumTotalDebit)],['الدائن',cash(tb.sumTotalCredit)],['نتيجة القيود',cash(b.bookProfit)],['النقد والبنك',cash(b.cashAndBankTotal)],['ذمم العملاء',cash(b.uncollectedAR)],['سلف قائمة',cash(b.driverAdvancesTotal)]],'تساوي الطرفين لا يثبت صحة كل مستند. الذمم ليست تحصيلاً نقدياً.','board');
         }
         if(/^(?:ملخص الموظفين|الموظفين|الحضور|المسير|الرواتب|كم الرواتب|مسير الرواتب|شؤون الموظفين)$/.test(q)){
-          const p=computePayrollSummary(t),a=p.totals;
+          const p=computePayrollSummary(t,day.slice(0,7)),a=p.totals;
           const attendance=(t.attendanceLogs||[]).filter(x=>x.verified===true&&zimamRiyadhDay(String(x.timestamp||'').split(' ')[0])===day);
           return answer('مسير تقديري · الموظفون',[['الموظفون',p.rows.length],['حركات حضور موثّقة اليوم',attendance.length],['الأجر والبدلات الثابتة',cash(a.fullWage)],['بدلات الرحلات',cash(a.tripAllow)],['السلف والاستقطاعات بالمسير',cash(a.advancesDed)],['صافي المسير',cash(a.netPayable)]],'حسب حقول المسير الحالية. لا تُخصم السلفة مرتين ولا يُسجل حضور من الصوت بديلاً عن التحقق الميداني.','hrgov');
         }

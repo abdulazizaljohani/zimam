@@ -127,6 +127,56 @@ module.exports=async({open,test,assert})=>{
   await check('D-MONEY','تجميع الإيصالات بالهللة مع الكسور العربية',()=>{
     const d=fuel({amountSar:'٨٩٫٥٠'},{amountSar:'89.50',method:'bank'});return [d.totalPaidSar,d.varianceSar,d.paidLiters];
   },[179,0,100]);
+  await check('COMPANY1','اختيار معرّف غير موجود يعيد مؤشرات فارغة واضحة',()=>{
+    const prev=[db.trips,db.profile];try{
+      db.trips=fixture().trips;db.profile={name:'المنشأة المصطنعة'};
+      const m=getUnifiedCompanyMetrics('QA-MISSING-COMPANY');
+      return [m.tripsCount,m.grossRevenueExVat,m.readyToInvoiceCount,m.invoicesCount,
+        m.companyName!=='المنشأة المصطنعة'&&(!m.companyName||m.invalidCompany===true)];
+    }finally{[db.trips,db.profile]=prev}
+  },[0,0,0,0,true]);
+  await check('COMPANY2','عند غياب الاختيار تبقى الشركة النشطة',()=>{
+    const prev=db.trips;try{db.trips=fixture().trips;return getUnifiedCompanyMetrics().tripsCount}finally{db.trips=prev}
+  },1);
+  await check('COMPANY3','إدخال فارغ صراحة أو رقم غير صالح لا يستدعي مؤشرات أخرى',()=>{
+    const prev=db.trips;try{db.trips=fixture().trips;return [' ',0,999999].map(k=>getUnifiedCompanyMetrics(k).tripsCount)}finally{db.trips=prev}
+  },[0,0,0]);
+  await check('PAY9','قسطان ومجموع هللات دقيق',()=>{
+    const advance=(id,n)=>({id,driverName:'ألف',amount:n,installmentPlan:{schedule:[{monthKey:'2026-12',amountSar:n,paid:false}]}});
+    const tenant=fixture({},{employees:[{name:'ألف',baseSalary:'٢٬٠٠٠٫٠٢',transportAllowance:50}],
+      driverAdvances:[advance('1','0.01'),advance('2','١٢٫٢١')]});
+    const h=computePayrollSummary(tenant,'2026-12');return [h.totals.netPayable,h.totals.advancesDed,!!h.reviewRequired];
+  },[2037.8,12.22,false]);
+  await check('PAY10','خصم مبهم عند تطابق الأسماء يتطلب مراجعة دون تطبيقه',()=>{
+    const t=fixture({},{employees:[{name:'س',baseSalary:1000},{name:'س',baseSalary:500}],
+      driverAdvances:[{driverName:'س',amount:250,installmentPlan:{schedule:[{monthKey:'2026-12',amountSar:250,paid:false}]}}]});
+    const h=computePayrollSummary(t,'2026-12');return [h.totals.netPayable,h.reviewRequired];
+  },[1500,true]);
+  await check('PAY11','صافي مدخل غير متوافق يظل للمراجعة',()=>{
+    const r=pay({netSalary:990});return [r.netPayable,r.reviewRequired];
+  },[750,true]);
+  await check('PAY12','منع ترحيل قسط أكبر من أصل السلفة',()=>!!pay({},250,{},{amount:125}).reviewRequired,true);
+  await check('PAY13','قيد متوازن وتحديث القسط مرة واحدة فقط',()=>{
+    const t=fixture({},{employees:[{name:'أ',baseSalary:1000,transportAllowance:70}],
+      driverAdvances:[{driverName:'أ',amount:250,installmentPlan:{schedule:[{monthKey:'2026-12',amountSar:250,paid:false}]}}]});
+    const run=()=>window.__ZIMAM_MUTATION_ENGINE__.UniversalVoiceMutationPlanner.postMonthlyPayroll(t,{monthKey:'2026-12'});
+    const a=run(), b=run(), lines=t.journalEntries;
+    return [a.ok,b.duplicatePeriod,lines.find(x=>x.accountCode==='11020004')?.credit,
+      lines.find(x=>x.accountCode==='11040001')?.credit,Math.round(lines.reduce((s,r)=>s+r.debit-r.credit,0)*100)===0,
+      t.driverAdvances[0].deductedAmount,t.driverAdvances[0].remainingAmount,computePayrollSummary(t,'2026-12').totals.netPayable];
+  },[true,true,820,250,true,250,0,820]);
+  await check('PAY14','فشل قيد تجريبي يبقي القسط مستحقًا',()=>{
+    const t=fixture({},{employees:[{name:'أ',baseSalary:1000}],
+      driverAdvances:[{driverName:'أ',amount:250,installmentPlan:{schedule:[{monthKey:'2026-12',amountSar:250,paid:false}]}}]});
+    const result=window.__ZIMAM_MUTATION_ENGINE__.UniversalVoiceMutationPlanner.postMonthlyPayroll(t,{monthKey:'2026-12'},{ledgerCascade:()=>({ok:false,msg:'توقف اختباري'})});
+    return [result.ok,t.driverAdvances[0].installmentPlan.schedule[0].paid,t.journalEntries.length];
+  },[false,false,0]);
+  await check('PAY15','القيمة غير الصالحة تحجب المسير وتمنع قيدًا جزئيًا',()=>{
+    const t=fixture({},{employees:[{name:'أ',baseSalary:1000},{name:'ب',baseSalary:'غير متاح'}]});
+    const result=window.__ZIMAM_MUTATION_ENGINE__.UniversalVoiceMutationPlanner.postMonthlyPayroll(t,{monthKey:'2026-12'});
+    return [result.ok,t.journalEntries.length];
+  },[false,0]);
+
   await check('PAY1','قسط الشهر الحالي فقط',()=>{const r=pay();return [r.advancesDed,r.netPayable]},[250,750]);
   await check('PAY2','لا تكرار للقسط المسدد',()=>pay({},250,{paid:true}).netPayable,1000);
   await check('PAY3','عدم سحب قسط الشهر المقبل',()=>pay({},250,{monthKey:'2027-01'}).netPayable,1000);
