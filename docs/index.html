@@ -24494,6 +24494,52 @@ html[data-training] body{overflow-x:clip}
 }
 [data-theme="dark"] #dheeban-user-transcript[data-phase="partial"] {background:#073e3a;color:#ecfdf5}
 </style>
+  <style id="zimam-driver-review-style">
+    /* Keep the field screen independent of the owner's assistant overlay and station drawers. */
+    body[data-os-mode][data-active-view].z-driver-mode #dheeban-live-shell {display:none!important}
+    body[data-os-mode][data-active-view].z-driver-session #zimam-peeking-orb-btn,
+    body.z-driver-session > header, body.z-driver-session #zimam-edge-swipe-handle,
+    body.z-driver-session #zimam-section-return-bar, body.z-driver-session #dheeban-live-shell,
+    body.z-driver-session #zimam-edge-drawer, body.z-driver-session #zimam-edge-drawer-backdrop,
+    body.z-driver-session #driver-portal-owner-guide, body.z-driver-session #dp-admin,
+    body.z-driver-session #reports-unified-tabs, body.z-driver-session #zimam-section-alert-banner,
+    body.z-driver-session #zimam-driver-inbox {display:none!important}
+    body.z-driver-session #zimam-app-shell {display:block!important;padding:12px 12px 38px;max-width:510px}
+    body.z-driver-session #role-driver {margin:0!important}
+    body.z-driver-session #role-driver:not(.hidden) {display:block!important}
+    #role-driver [hidden],#zimam-driver-inbox[hidden],#dp-account {display:none!important}
+    body.z-driver-session #dp-account {display:flex!important;align-items:center;justify-content:space-between;margin-bottom:10px;gap:8px;color:var(--foreground)}
+    #dp-account strong {font-size:15px;font-weight:800;overflow-wrap:anywhere}
+    #dp-account button {border:1px solid var(--border);background:var(--card);border-radius:12px;padding-inline:14px;flex-shrink:0;font-weight:750;font-size:13px}
+    #role-driver {min-width:0;overflow-wrap:anywhere;color:var(--foreground);direction:rtl}
+    #role-driver #dp-card {border:1px solid var(--border);box-shadow:0 5px 18px #1025320c}
+    #role-driver #dp-heading {background:#073931;display:flex;gap:10px;align-items:center;padding:18px;color:white}
+    #dp-name {font-size:18px;font-weight:800;line-height:1.55;overflow-wrap:anywhere}
+    #dp-heading small {font-size:12px;color:#bde9db}
+    #dp-plate {font-size:17px;line-height:1.4;background:#fff;color:#09382f;border-radius:10px;padding:5px 11px;font-weight:800;max-width:49%}
+    #dp-card .grid > div {min-width:0;padding:9px 5px}
+    #dp-card .grid > div > div:first-child {font-size:12px}
+    #dp-card .grid > div > div:last-child {font-size:16px;line-height:1.45}
+    #dp-card .grid > div > div:first-child {min-height:38px;line-height:1.55}
+    body.z-driver-session #dp-card button:disabled {opacity:1;background:var(--secondary)!important;color:var(--muted-foreground)!important}
+    #role-driver #dp-plate {direction:ltr;unicode-bidi:isolate}
+    #dp-card #dp-btn-check-gps {min-width:92px}
+    #role-driver button,#zimam-driver-inbox button {min-height:44px;line-height:1.5;touch-action:manipulation}
+    #dp-upload-voucher,#dp-confirm,#dp-discard {width:100%;border-radius:12px;padding:12px;background:#006b53;color:#fff;font-size:15px;font-weight:800}
+    #dp-upload-voucher:disabled,#dp-confirm:disabled {opacity:.5}
+    #dp-discard {color:var(--foreground);background:var(--secondary)}
+    #dp-preview img {display:block;margin:8px auto 12px;max-height:285px;width:100%;object-fit:contain;background:#f5faf9;border-radius:10px}
+    #dp-preview div {display:flex;gap:8px}
+    #dp-preview div button:first-child {flex:2}
+    #dp-preview div button:last-child {flex:1}
+    #dp-feedback {font-size:14px;line-height:1.7;background:var(--secondary);border-radius:10px;padding:10px}
+    #dp-feedback:empty {display:none}
+    #dp-local-notice {font-size:13px;color:var(--muted-foreground);line-height:1.7}
+    #zimam-driver-inbox {background:var(--card);color:var(--foreground);border:1px solid #61978880;border-radius:15px;padding:12px;text-align:right;direction:rtl;max-width:100%;margin-bottom:10px}
+    #zimam-driver-inbox h3 {font-size:16px;font-weight:800}
+    #zimam-driver-inbox p {line-height:1.6;font-size:13px;color:var(--muted-foreground);margin:4px 0}
+    #zimam-driver-inbox button {width:100%;text-align:right;margin-top:6px;border-radius:10px;padding:10px 12px;background:#006b53;color:white;overflow-wrap:anywhere;line-height:1.6;font-size:14px;font-weight:750}
+  </style>
 </head>
 <body data-os-mode="unified" data-active-view="home" class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0 pb-10 xl:pb-8 min-h-screen">
 
@@ -24838,6 +24884,7 @@ html[data-training] body{overflow-x:clip}
 
         </section>
 
+        <section id="zimam-driver-inbox" aria-label="مراجعة سندات السائقين" hidden></section>
         <section id="z-focus" aria-label="أدوات متابعة التشغيل">
           <button type="button" id="z-attention" aria-controls="dheeban-result-stage">
             <span class="z-radar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m4 6 1.5 1.5L9 4M4 13l1.5 1.5L9 11M4 20l1.5 1.5L9 18M13 6h7m-7 7h7m-7 7h7"/></svg></span>
@@ -27455,37 +27502,27 @@ html[data-training] body{overflow-x:clip}
     <!-- ISOLATED PER-DRIVER FIELD PORTAL (بوابة السائق الميدانية — متاحة في محطة 4 أو رابط السائق) -->
     <!-- ===================================================================== -->
     <section id="role-driver" class="role-pane hidden space-y-4">
-      <!-- بطاقة شرح بوابة السائق للمالك / المسؤول (3 نقاط مختصرة وواضحة) -->
-      <div id="driver-portal-owner-guide" class="bg-[var(--card)] border-2 border-emerald-500/45 rounded-2xl p-4 space-y-2.5 text-xs sm:text-sm shadow-sm">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <strong class="text-sm sm:text-base font-extrabold text-emerald-900 dark:text-emerald-200">🚛 كيف تعمل «بوابة السائق»؟ (شرح مختصر للمالك والمسؤول)</strong>
-          <button type="button" id="btn-send-driver-portal-wa"
-            class="px-3.5 py-2 rounded-xl font-extrabold text-xs text-white cursor-pointer shadow-sm"
-            style="background:#059669;">
-            📲 إرسال رابط ورقم دخول السائق عبر واتساب
-          </button>
-        </div>
-        <ol class="list-decimal pr-5 space-y-1 font-bold text-[var(--foreground)] leading-relaxed">
-          <li><strong>إرسال الرابط للسائق:</strong> اختر اسم السائق من القائمة بالأسفل واضغط «إرسال رابط ورقم دخول السائق عبر واتساب» ليصله رابطه الخاص ورقم دخوله الفردي.</li>
-          <li><strong>شاشة ميدانية معزولة 100%:</strong> يرى السائق شاشته الخاصة فقط لتسجيل حضور الموقع بالـ GPS وتصوير سندات التحميل والتنزيل ومتابعة ردوده ومستحقاته، دون الاطلاع إطلاقاً على أرباح أو حسابات الشركة المالية.</li>
-          <li><strong>وصول تلقائي للمراجعة والاعتماد:</strong> تصل السندات المصوّرة من جوال السائق مباشرةً إلى جدول المراجعة عند المالك لتسعيرها واعتمادها في الفواتير.</li>
-        </ol>
-      </div>
+      <div id="dp-account"><strong id="dp-company"></strong><button type="button" id="dp-switch-session">تبديل الحساب</button></div>
+      <details id="driver-portal-owner-guide" class="bg-[var(--card)] border border-emerald-500/45 rounded-2xl p-4 text-sm">
+        <summary class="font-bold cursor-pointer">معاينة بوابة السائق</summary>
+        <p class="my-2">اختر سائقًا لمعاينة شاشته. تُحفظ صور السندات في قائمة المراجعة على هذا المتصفح فقط. افتح حساب المالك على الجهاز نفسه لمراجعتها وحفظ مسودة.</p>
+        <button type="button" id="btn-send-driver-portal-wa" class="px-3.5 py-2 rounded-xl font-bold text-white" style="background:#006b53">مشاركة رابط السائق عبر واتساب</button>
+      </details>
+      <div id="dp-admin" class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
 
-      <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
         <div class="flex items-center gap-2 flex-wrap flex-1 min-w-0">
-          <span class="text-xs font-extrabold">اختر السائق لمعاينة شاشة جواله الخاصة:</span>
-          <select id="drv-portal-select" class="w-full sm:w-auto max-w-full min-w-0 truncate px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--background)] border border-[var(--border)]"></select>
+          <span class="text-xs font-extrabold">اختر السائق للمعاينة</span>
+          <select id="drv-portal-select" aria-label="السائق للمعاينة" class="w-full sm:w-auto max-w-full min-w-0 truncate px-3 py-1.5 rounded-lg text-xs font-bold bg-[var(--background)] border border-[var(--border)]"></select>
         </div>
         <button id="btn-add-driver" type="button" class="px-3 py-1.5 rounded-lg text-xs font-extrabold cursor-pointer" style="background:#D4AF37;color:#08121B;">
           + إضافة سائق وشاحنة يدوياً
         </button>
       </div>
 
-      <div class="max-w-md mx-auto bg-[var(--card)] border-2 rounded-2xl overflow-hidden shadow-lg" style="border-color:#D4AF37;">
-        <div class="p-4 flex items-center justify-between" style="background:#08121B;color:#FFFFFF;">
+      <div id="dp-card" class="max-w-md mx-auto bg-[var(--card)] rounded-2xl overflow-hidden">
+        <div id="dp-heading" class="justify-between">
           <div>
-            <div class="text-xs" style="color:#D4AF37;">بوابة سائق أسطول شركة زِمَام</div>
+            <small>بوابة السائق</small>
             <div id="dp-name" class="text-base font-extrabold mt-0.5">لا يوجد سائق مسجل بعد</div>
           </div>
           <div id="dp-plate"></div>
@@ -27494,26 +27531,33 @@ html[data-training] body{overflow-x:clip}
         <div class="p-4 space-y-3.5">
           <div class="grid grid-cols-3 gap-2 text-center">
             <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-              <div class="text-[11px] text-[var(--muted-foreground)]">ردودي المسجلة</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">رحلاتي</div>
               <div id="dp-trips-cnt" class="text-base font-extrabold num mt-0.5">0</div>
             </div>
             <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-              <div class="text-[11px] text-[var(--muted-foreground)]">إجمالي التربّات</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">عمولاتي</div>
               <div id="dp-earned" class="text-base font-extrabold num mt-0.5 text-[var(--success)]">0</div>
             </div>
             <div class="p-2.5 rounded-xl bg-[var(--background)] border border-[var(--border)]">
-              <div class="text-[11px] text-[var(--muted-foreground)]">الصافي بعد السلف</div>
+              <div class="text-[11px] text-[var(--muted-foreground)]">الصافي</div>
               <div id="dp-net-pay" class="text-base font-extrabold num mt-0.5">0</div>
             </div>
           </div>
 
           <div class="space-y-2">
-            <button type="button" onclick="window._zimamNextUploadPurpose='driver_voucher';document.getElementById('dheeban-file-in')?.click();" class="cursor-pointer block w-full py-3.5 px-4 rounded-xl text-center text-sm font-extrabold shadow-md transition" style="background:#08121B;color:#E5C158;border:1.5px solid #D4AF37;">
-              📸 رفع سند ميزان حقيقي أو فاتورة طريق (قراءة ذكية حية)
-            </button>
+            <input type="file" id="dp-cam-file" hidden accept="image/jpeg,image/png,image/webp">
+            <button type="button" id="dp-upload-voucher" aria-describedby="dp-local-notice" disabled>رفع صورة السند</button>
+            <div id="dp-preview" hidden>
+              <img alt="معاينة الصورة قبل إضافتها للمراجعة">
+              <div>
+                <button type="button" id="dp-confirm">إضافة للمراجعة</button>
+                <button type="button" id="dp-discard">إلغاء</button>
+              </div>
+            </div>
+            <p id="dp-local-notice">تُحفظ الصورة في هذا المتصفح فقط. يراجعها المالك على الجهاز نفسه قبل اعتماد الرحلة.</p>
+            <p role="status" aria-live="polite" id="dp-feedback"></p>
           </div>
 
-          <div id="dp-feedback" class="hidden p-2.5 rounded-lg text-xs font-bold text-center"></div>
 
           <!-- Driver On-Site GPS Attendance & Incoming Management Messages -->
           <div class="p-3 rounded-xl border border-emerald-500/40 bg-[var(--background)] space-y-2">
@@ -27529,17 +27573,17 @@ html[data-training] body{overflow-x:clip}
           </div>
 
           <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
-            <div class="text-xs font-extrabold">💬 رسائل وتوجيهات الإدارة الواردة لك:</div>
+            <div class="text-xs font-extrabold">💬 رسائل الإدارة</div>
             <div id="dp-msgs-list" class="space-y-1.5"></div>
           </div>
 
           <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
-            <div class="text-xs font-extrabold">💵 سلفي النقدية المسجلة (تُخصم تلقائياً من المستحقات):</div>
+            <div class="text-xs font-extrabold">💵 السلف المسجلة</div>
             <div id="dp-advances-list" class="space-y-1 text-xs"></div>
           </div>
 
           <div class="pt-2 border-t border-[var(--border)] space-y-1.5">
-            <div class="text-xs font-extrabold">آخر الردود المسجلة باسمك (مربوطة مباشرة بالإدارة والإكسل):</div>
+            <div class="text-xs font-extrabold">رحلاتك المعتمدة</div>
             <div id="dp-trips-list" class="space-y-1.5"></div>
           </div>
         </div>
@@ -31266,7 +31310,7 @@ html[data-training] body{overflow-x:clip}
       function mountDriverPortalInStation4(inStation4) {
         const drvSec = document.getElementById('role-driver');
         const host4 = document.getElementById('station4-driver-portal-host');
-        const mainEl = document.querySelector('#zimam-app-shell > main');
+        const mainEl = document.querySelector('#zimam-app-shell > main')||document.getElementById('zimam-app-shell');
         if (!drvSec) return;
         if (inStation4 && host4) {
           if (drvSec.parentElement !== host4 && typeof host4.appendChild === 'function') host4.appendChild(drvSec);
@@ -31588,6 +31632,8 @@ html[data-training] body{overflow-x:clip}
       }
 
       function returnToHomeView(resetHeroChoices = true) {
+        if(inDriverSession())return switchRole('driver');
+        document.body?.classList.remove('z-driver-mode');
         mountDriverPortalInStation4(false);
         document.getElementById('role-driver')?.classList.add('hidden');
         document.getElementById('zimam-section-alert-banner')?.classList.add('hidden');
@@ -31615,6 +31661,8 @@ html[data-training] body{overflow-x:clip}
       }
 
       function openSectionView(station) {
+        if(inDriverSession())return switchRole('driver');
+        document.body?.classList.remove('z-driver-mode');
         if (!station || station === 'workspace' || station === 'home') {
           returnToHomeView(true);
           return;
@@ -31645,6 +31693,8 @@ html[data-training] body{overflow-x:clip}
       }
 
       function switchStation(station) {
+        if(inDriverSession())return switchRole('driver');
+        document.body?.classList.remove('z-driver-mode');
         const st = station || 'reports';
         activeStation = st;
         if(st==='invoicing')renderInvoiceWeightAudits();
@@ -31695,6 +31745,7 @@ html[data-training] body{overflow-x:clip}
 
       // Backward-compatible wrappers for Voice Commander, Search Jumps & URL params
       function switchRole(role) {
+        if(inDriverSession())role='driver';
         if (role === 'board') return switchStation('reports');
         if (role === 'share') return switchStation('settings');
         if (role === 'driver') {
@@ -31708,6 +31759,10 @@ html[data-training] body{overflow-x:clip}
           document.getElementById('role-cfo')?.classList.add('hidden');
           document.getElementById('role-client')?.classList.add('hidden');
           document.getElementById('role-driver')?.classList.remove('hidden');
+          setAwnSpotlightActive(false);
+          document.body?.classList.add('z-driver-mode');
+          document.getElementById('reports-unified-tabs')?.classList.add('hidden');
+          renderDriverPortal();
           return;
         }
         if (role === 'client') {
@@ -32606,6 +32661,7 @@ html[data-training] body{overflow-x:clip}
             return fail('تعذّرت مطابقة السند مع رحلة واحدة في الشركة.');
           const v=k=>id('mdl-f-'+k).value.trim(), load=zimamRiyadhDay(v('loadingDate')), end=zimamRiyadhDay(v('unloadingDate'));
           const gross=postingUnits(v('grossWt'),3),tare=postingUnits(v('tareWt'),3),kg=gross-tare;
+          if(d.submissionId&&v('driver')!==d.submittedBy)return fail('طابق اسم السائق مع مرسل الصورة.');
           if(key(v('docNo'))!==key(d.docNo)||key(t.sourceDocNo)!==key(d.docNo)||key(v('plateNo'))!==key(d.plate)||
             !load||load!==d.date||load>zimamRiyadhDay()||db.dailyJournals?.[load]?.closed||
             !(kg>0&&tare>0&&gross<=150000)||gross!==d.grossKg||tare!==d.tareKg||kg!==d.calculatedKg)
@@ -36454,28 +36510,59 @@ html[data-training] body{overflow-x:clip}
         toast(status === 'matched' ? `تمت المطابقة الذكية آلياً: ${autoCat} ✓` : 'أُدرجت الحركة ضمن الحوالات المعلقة للمراجعة السريعة ✓');
       });
 
-      // Render Dedicated Per-Driver Portal (Zero Fake Defaults)
+      // The driver link chooses a view. It never selects a different person's records.
+      function inDriverSession(){
+        return authSession?.role==='driver'||[authSession?.portalRole,authSession?.portalType].includes('driver_field');
+      }
+      function driverRoster(){
+        const {live}=zimamFinance.scope(db);
+        const local=(Array.isArray(db.drivers)?db.drivers:[]).filter(d=>live('drivers',d)&&d.active!==false);
+        if(!inDriverSession())return z21DeskAccess(authSession,db,saasStore.activeTenantId)?local:[];
+        if(authSession.tenantId!==db.id||saasStore.activeTenantId!==db.id||
+          (authSession.allowedStations&&!authSession.allowedStations.includes('driver_portal')))return [];
+        const plate=zimamFleetAnalytics.plateKey(authSession.truckPlate);
+        const name=String(authSession.userName||'').trim();
+        const matches=local.filter(d=>name&&String(d.name||'').trim()===name&&
+          (!authSession.driverId||authSession.driverId===d.id)&&
+          (!authSession.truckPlate||plate&&plate===zimamFleetAnalytics.plateKey(d.truckCode)));
+        return matches.length===1?matches:[];
+      }
+      function currentDriver(){
+        const row=db.drivers?.[activeDriverIdx];
+        return row&&driverRoster().includes(row)?row:null;
+      }
+      function visibleDriverMessage(m) {
+        const d=currentDriver();
+        return !!(d&&zimamFinance.scope(db).live('messages',m)&&
+          ['الجميع (تعميم عام)','الجميع',d.name,d.truckCode].filter(Boolean).includes(m.to));
+      }
       function renderDriverPortal() {
         const dSel = document.getElementById('drv-portal-select');
         if (!dSel) return;
-        dSel.innerHTML = db.drivers.length
-          ? db.drivers.map((d, i) => `<option value="${i}" ${i === activeDriverIdx ? 'selected' : ''}>${esc(d.name)} — ${esc(d.truckCode)}</option>`).join('')
-          : `<option value="">-- لا يوجد سائقون مسجلون بعد --</option>`;
-        const drv = db.drivers[activeDriverIdx] || db.drivers[0] || null;
-        if (!drv) {
-          document.getElementById('dp-name').textContent = 'لا يوجد سائق مسجل بعد';
-          document.getElementById('dp-plate').innerHTML = '';
-          document.getElementById('dp-trips-cnt').textContent = '0';
-          document.getElementById('dp-earned').textContent = '0.00';
-          document.getElementById('dp-net-pay').textContent = '0.00';
-          document.getElementById('dp-trips-list').innerHTML = '<div class="text-xs text-[var(--muted-foreground)] text-center py-4">ارفع صورة سند الميزان بالأعلى ليتم تسجيل السائق والسيارة والرحلة تلقائياً!</div>';
+        const roster=driverRoster();
+        const drv=roster.find(d=>db.drivers[activeDriverIdx]===d)||roster[0];
+        activeDriverIdx=drv?db.drivers.indexOf(drv):-1;
+        dSel.innerHTML=roster.length?roster.map(d=>'<option value="'+db.drivers.indexOf(d)+'"'+
+          (d===drv?' selected':'')+'>'+esc(d.name)+' — '+esc(d.truckCode)+'</option>').join(''):'<option value="">لا يوجد سائق مطابق</option>';
+        dSel.disabled=inDriverSession();
+        document.getElementById('dp-company').textContent=db.profile?.name||db.name||'بوابة السائق';
+        document.getElementById('dp-upload-voucher').disabled=!drv?.truckCode||!driverQueue?.permitted();
+        document.getElementById('dp-btn-check-gps').disabled=!drv;
+        driverQueue?.refresh();
+        if(!drv){
+          document.getElementById('dp-name').textContent=inDriverSession()?'تعذّر تحديد السائق، راجع مدير الشركة':'لا يوجد سائق مسجل بعد';
+          for(const id of ['dp-plate','dp-trips-list','dp-advances-list','dp-msgs-list'])document.getElementById(id).textContent='';
+          for(const id of ['dp-trips-cnt','dp-earned','dp-net-pay'])document.getElementById(id).textContent='—';
           return;
         }
+        document.getElementById('dp-name').textContent=drv.name;
+        document.getElementById('dp-plate').textContent=drv.truckCode||'بلا لوحة';
+        const plate=zimamFleetAnalytics.plateKey(drv.truckCode);
+        const myTrips=zimamLedgerGate(db).trips.filter(t=>{
+          const truck=zimamFleetAnalytics.plateKey(t.plateNo||t.plate);
+          return (t.driverId?drv.id===t.driverId:t.driver===drv.name)&&(!truck||truck===plate);
+        }).sort((a,b)=>zimamDeliveryDay(b).localeCompare(zimamDeliveryDay(a)));
 
-        document.getElementById('dp-name').textContent = drv.name;
-        document.getElementById('dp-plate').innerHTML = renderPlate(drv.truckCode);
-
-        const myTrips = db.trips.filter((t) => t.driver === drv.name || t.plate === drv.truckCode);
         const netPay = Number(drv.earnedCommissionsSar || 0) - Number(drv.advancesSar || 0) - Number(drv.trafficFinesSar || 0);
 
         document.getElementById('dp-trips-cnt').textContent = myTrips.length;
@@ -36496,15 +36583,22 @@ html[data-training] body{overflow-x:clip}
       }
 
       document.getElementById('drv-portal-select')?.addEventListener('change', (e) => {
+        if(inDriverSession())return renderDriverPortal();
         activeDriverIdx = Number(e.target.value) || 0;
+        driverQueue?.clear();
         renderDriverPortal();
+        renderFieldCommandStation();
+        renderV10Workbooks3To6AndPortals();
       });
 
       document.getElementById('btn-add-driver')?.addEventListener('click', () => {
+        const scope=voiceEditScope();
+        if(!voiceEditAllowed(scope)||inDriverSession())return;
         const name = (prompt('اسم السائق الجديد:') || '').trim();
         if (!name) return;
         const plate = (prompt('لوحة شاحنة السائق (مثال: 8247 ر ل أ):', '') || '').trim();
         const iqama = (prompt('رقم إقامة / هوية السائق (اختياري):', '') || '').trim();
+        if(!voiceEditAllowed(scope))return;
         autoRegisterVehicleAndDriver(plate, name, iqama, '', '');
         activeDriverIdx = Math.max(0, db.drivers.length - 1);
         saveDB();
@@ -36512,45 +36606,164 @@ html[data-training] body{overflow-x:clip}
         renderAll();
       });
 
-      document.getElementById('dp-cam-file')?.addEventListener('change', async (e) => {
-        const rawFiles = Array.from(e.target.files || []);
-        if (!rawFiles.length) { e.target.value = ''; return; }
-        const memItem = await snapshotFileToMemoryBlob(rawFiles[0]);
-        e.target.value = '';
-        const fb = document.getElementById('dp-feedback');
-        if (fb) {
-          fb.classList.remove('hidden');
-          fb.className = 'p-2.5 rounded-lg text-xs font-bold text-center bg-[var(--secondary)] text-[var(--primary)]';
-          fb.textContent = '⏳ جاري قراءة صورة السند عبر محرك المساعد السحابي...';
+      // No provider, ledger mutation or sync. The queue is private to the current
+      // browser profile. Only a reviewed draft gets an ordinary media reference.
+      var driverQueue=(()=>{
+        const el=id=>document.getElementById(id);
+        const input=el('dp-cam-file'),preview=el('dp-preview'),image=preview?.querySelector('img');
+        const inbox=el('zimam-driver-inbox'),training=new Map();
+        let pending=null,generation=0,chooser=null,revision=0;
+        const info=message=>{el('dp-feedback').textContent=message};
+        const prefix=company=>'driver_queue_'+encodeURIComponent(company)+':';
+        const key=row=>prefix(row.companyId)+row.id;
+        const permitted=()=>!z21ExternalChange&&!z21TrialActive&&db?.id===saasStore.activeTenantId&&
+          saasStore.tenants[db.id]===db && (inDriverSession()||voiceEditAllowed(voiceEditScope()));
+        function capture(){
+          const driver=currentDriver();
+          if(!permitted()||!driver?.name||!zimamFleetAnalytics.plateKey(driver.truckCode))return null;
+          const scope=voiceEditScope();
+          return {scope,driverId:driver.id||'',plate:driver.truckCode,name:driver.name,driver};
         }
-        try {
-          const ocr = await analyzeSingleImageLive(memItem);
-          const mediaRef = ocr.mediaRef || await storeMediaInIdb(ocr.enhancedBlob || ocr.enhancedDataUrl);
-          const ex = ocr.extracted || {};
-          const drvHint = db.drivers[activeDriverIdx];
-          const out = ingestDoc({
-            ...ex,
-            drv: ex.driver_name || (drvHint ? drvHint.name : ''),
-            plt: ex.plate_or_truck || (drvHint ? drvHint.truckCode : ''),
-            docUrl: mediaRef || ''
-          });
-          if (out && out.ok && out.record) {
-            await saveVoucherPreviewToIdb(ocr.enhancedDataUrl || ocr.enhancedBlob || memItem?.blob || memItem?.url, out.record.id, out.record.docNo, mediaRef);
-          }
-          if (fb) {
-            fb.className = `p-2.5 rounded-lg text-xs font-bold text-center bg-[var(--secondary)] ${out.ok ? 'text-[var(--success)]' : 'text-[var(--warning)]'}`;
-            fb.textContent = out.ok
-              ? (out.docType === 'WB' ? `✓ تم قراءة السند #${out.record.docNo} وتسجيل رحلة (${out.record.plateNo} — ${out.record.driver})` : `✓ تم قراءة الفاتورة وترحيل القيد #${out.entryNo}`)
-              : out.msg;
-          }
-          renderAll();
-        } catch (err) {
-          if (fb) {
-            fb.className = 'p-2.5 rounded-lg text-xs font-bold text-center bg-red-500/15 text-[var(--error)]';
-            fb.textContent = '⚠️ ' + (err.message || 'تعذرت قراءة الصورة — أعد المحاولة');
-          }
+        function valid(p){
+          if(!p||!permitted()||p.driver!==currentDriver())return false;
+          const s=p.scope;
+          return s.auth===authSession&&s.tenant===db&&s.tenantId===db.id&&s.day===zimamRiyadhDay()&&
+            s.actor===authSession.userName&&s.role===authSession.role&&s.authTenant===authSession.tenantId&&
+            p.driver.name===p.name&&p.driver.truckCode===p.plate&&(p.driver.id||'')===p.driverId;
         }
-      });
+        function clear(message=''){
+          ++generation;chooser=pending=null;
+          image?.removeAttribute('src');
+          if(preview)preview.hidden=true;
+          if(input)input.value='';
+          if(el('dp-confirm'))el('dp-confirm').disabled=false;
+          info(message);
+        }
+        async function transact(company,op,row,check) {
+          if(!check())throw Error('changed');
+          const start=prefix(company);
+          if(zTraining){
+            if(op==='list')return Array.from(training.values()).filter(r=>r.companyId===company);
+            if(op==='delete')return training.delete(key(row));
+            if(training.has(key(row)))throw new DOMException('duplicate','ConstraintError');
+            training.set(key(row),row);return;
+          }
+          const handle=await openZimamIdb();
+          if(!handle)throw Error('storage');
+          try{
+            if(!check())throw Error('changed');
+            return await new Promise((resolve,reject)=>{
+              const tx=handle.transaction(MEDIA_IDB_STORE,op==='list'?'readonly':'readwrite');
+              const store=tx.objectStore(MEDIA_IDB_STORE);
+              const req=op==='list'?store.getAll(IDBKeyRange.bound(start,start+'\uffff')):
+                op==='delete'?store.delete(key(row)):store.add(row,key(row));
+              tx.onabort=()=>reject(tx.error||Error('changed'));
+              req.onsuccess=()=>{if(!check())tx.abort()};
+              tx.oncomplete=()=>resolve(req.result);
+            });
+          }finally{handle.close()}
+        }
+        function alreadySaved(id){
+          const {here}=zimamFinance.scope(db);
+          return db.trips.some(t=>here(t)&&Array.isArray(t.scanDocuments)&&t.scanDocuments.some(d=>here(d)&&d.submissionId===id));
+        }
+        const SHA=async blob=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),
+          v=>v.toString(16).padStart(2,'0')).join('');
+        el('dp-switch-session')?.addEventListener('click',()=>{clear();openAuthModal()});
+        el('dp-upload-voucher')?.addEventListener('click',()=>{
+          clear();chooser=capture();
+          if(!chooser)return info('تأكد من اسم السائق ورقم اللوحة وصلاحية الجلسة.');
+          input.click();
+        });
+        el('dp-discard')?.addEventListener('click',()=>clear('أُلغيت المعاينة ولم تُحفظ الصورة.'));
+        input?.addEventListener('change',async()=>{
+          const f=input.files?.[0],p=chooser,n=++generation;input.value='';chooser=null;
+          if(!f||!valid(p))return clear('اختر السند من شاشة السائق مرة أخرى.');
+          info('جارٍ تجهيز المعاينة…');
+          try {
+            if(!['png','jpg','webp'].includes(zimamFiles.ext(f))||!await zimamFiles.check([f]))throw Error('photo');
+            const {canvas}=await zimamScan.prepare(f,1);
+            // Rasterize and discard EXIF and the original name before local storage.
+            const blob=await new Promise(r=>canvas.toBlob(r,'image/png'));
+            if(!blob||blob.size>16*1024*1024)throw Error('photo');
+            const id=await SHA(blob);
+            if(n!==generation)return;
+            if(!valid(p))return clear('تغيّر الحساب أو السائق. أعد الاختيار.');
+            if(alreadySaved(id))return clear('سبق حفظ هذا السند في مسودة أو رحلة.');
+            pending={...p,id,blob};
+            image.src=canvas.toDataURL('image/jpeg',.86);preview.hidden=false;
+            info('راجع وضوح الصورة ورقم اللوحة قبل إضافتها.');
+            el('dp-confirm').focus();
+          }catch(_){if(n===generation)clear('اختر صورة سند صالحة بصيغة JPG أو PNG أو WebP.')}
+        });
+        el('dp-confirm')?.addEventListener('click',async()=>{
+          const p=pending;
+          if(!valid(p))return clear('تغيّر الحساب. لم تُحفظ الصورة.');
+          if(p.busy)return;
+          p.busy=true;el('dp-confirm').disabled=true;
+          try {
+            const {id,driverId,name,plate,blob}=p,companyId=p.scope.tenantId;
+            if(alreadySaved(id))return clear('سبق حفظ هذا السند في مسودة أو رحلة.');
+            await transact(companyId,'add',{id,companyId,name,driverId,plate,blob,createdAt:new Date().toISOString()},
+              ()=>p===pending&&valid(p)&&!alreadySaved(id));
+            if(p!==pending||!valid(p))return;
+            clear('أُضيف السند لمراجعة المالك على هذا الجهاز. لم تُسجّل رحلة أو دفعة.');
+            refresh();
+          }catch(e){
+            if(p!==pending)return;
+            if(e.name==='ConstraintError')return clear('هذا السند بانتظار المراجعة بالفعل.');
+            p.busy=false;el('dp-confirm').disabled=false;
+            info('تعذر حفظ الصورة. راجع مساحة الجهاز والجلسة ثم أعد المحاولة.');
+          }
+        });
+        async function refresh(){
+          const rev=++revision;
+          if((pending&&!valid(pending))||(chooser&&!valid(chooser)))clear();
+          if(!inbox)return;
+          inbox.hidden=true;inbox.replaceChildren();
+          const scope=voiceEditScope();
+          const owner=()=>voiceEditAllowed(scope)&&!inDriverSession()&&
+            (authSession.allowedStations==null||authSession.allowedStations.includes('fleet'));
+          if(!owner())return;
+          try{
+            const rows=await transact(scope.tenantId,'list',null,owner);
+            if(rev!==revision||!owner())return;
+            const items=rows.filter(row=>row.companyId===scope.tenantId&&row.blob instanceof Blob&&!alreadySaved(row.id))
+              .sort((a,b)=>b.createdAt.localeCompare(a.createdAt));
+            if(!items.length)return;
+            const title=document.createElement('h3'),help=document.createElement('p');
+            title.textContent='سندات السائقين للمراجعة · '+items.length;
+            help.textContent='محفوظة على هذا الجهاز. افتح الصورة وراجع حقولها لحفظ مسودة.';
+            inbox.append(title,help);
+            for(const row of items){
+              const b=document.createElement('button');b.type='button';
+              b.dataset.driverReview=row.id;
+              b.textContent='مراجعة سند · '+row.name+' · '+row.plate;
+              b.onclick=()=>{
+                const current=()=>owner()&&!alreadySaved(row.id);
+                if(!current())return refresh();
+                return zimamScan.start(new File([row.blob],'voucher.png',{type:'image/png'}),{
+                  submission:row,current,
+                  async saved(){
+                    // On a storage error the saved submission ID still prevents duplicate approval.
+                    try{await transact(scope.tenantId,'delete',row,owner)}catch(_){}
+                    await refresh();
+                  }
+                });
+              };
+              inbox.append(b);
+            }
+            inbox.hidden=false;
+          }catch(_){/* Existing local app without IndexedDB: submission is disabled at write time. */}
+        }
+        window.addEventListener('focus',refresh);
+        window.addEventListener('storage',e=>{
+          if(!e.key||[SAAS_STORE_KEY,AUTH_SESSION_STORAGE_KEY].includes(e.key)){
+            clear();if(inbox){inbox.hidden=true;inbox.replaceChildren()}
+          }
+        });
+        return {refresh,clear,permitted};
+      })();
 
       // ================= 3. PRE-OCR CANVAS ENHANCER (1400px / 0.78) + LIVE CLOUD VISION + 3-WORKER FAST PARALLEL QUEUE =================
       async function enhanceImageForOcr(fileOrObj) {
@@ -37722,18 +37935,14 @@ html[data-training] body{overflow-x:clip}
       });
 
       function sendDriverPortalWhatsAppLink(targetDriverName = '') {
-        const selEl = document.getElementById('drv-portal-select');
-        const drivers = Array.isArray(db?.drivers) ? db.drivers : [];
-        let drv = null;
-        if (targetDriverName) {
-          drv = drivers.find((d) => String(d?.name || '').includes(targetDriverName));
+        if(inDriverSession()||!voiceEditAllowed(voiceEditScope()))return {ok:false};
+        const drv=targetDriverName?driverRoster().find(d=>d.name===targetDriverName):currentDriver();
+        const members=(db.accessControl?.staffCodes||[]).filter(m=>drv&&m.role==='driver'&&m.active!==false&&
+          m.name===drv.name&&(!m.plate||zimamFleetAnalytics.plateKey(m.plate)===zimamFleetAnalytics.plateKey(drv.truckCode)));
+        if(!drv||members.length!==1||!members[0].accessCode){
+          toast('اختر سائقًا له حساب دخول مفعّل ومطابق للوحة.');return {ok:false};
         }
-        if (!drv && selEl && selEl.value) {
-          drv = drivers.find((d) => String(d?.id || d?.name) === selEl.value || String(d?.name) === selEl.value);
-        }
-        if (!drv && drivers.length) drv = drivers[0];
-        const drvName = drv?.name || 'سائق الأسطول';
-        const drvPin = String(drv?.accessCode || drv?.pin || drv?.iqama?.slice(-4) || '1111');
+        const drvName=drv.name,drvPin=String(members[0].accessCode);
         const compCode = String(db?.companyCode || saasStore?.activeTenantId || 'ZIMAM-01');
         const compName = db?.profile?.name || db?.name || 'شركة زِمَام للنقليات والخدمات اللوجستية';
         const baseHref = (typeof location !== 'undefined' && location.origin && location.pathname && !location.href.startsWith('about:'))
@@ -37743,7 +37952,7 @@ html[data-training] body{overflow-x:clip}
         const waText = [
           `🚛 *بوابة السائق الميدانية — ${compName}*`,
           `مرحباً بك *${drvName}*،`,
-          `رابط شاشتك الخاصة لتسجيل الحضور وتصوير سندات التحميل والتنزيل ومتابعة ردودك:`,
+          `رابط بوابة السائق. تبقى صور المراجعة على المتصفح نفسه حتى يفتحها المالك.`,
           portalUrl,
           `🔐 رقم الدخول الخاص بك: *${drvPin}*`
         ].join('\n');
@@ -38068,7 +38277,7 @@ html[data-training] body{overflow-x:clip}
                 <div><label class="block text-[11px] font-bold">اسم السائق:</label><input id="mdl-f-driver" data-mdl-enter="1" value="${esc(tr.driver)}" class="w-full px-2 py-1 rounded border border-slate-300 font-bold"></div>
                 <div><label class="block text-[11px] font-bold">مصنع التحميل:</label><input id="mdl-f-source" data-mdl-enter="1" value="${esc(tr.source)}" class="w-full px-2 py-1 rounded border border-slate-300"></div>
                 <div><label class="block text-[11px] font-bold">موقع التنزيل:</label><input id="mdl-f-dest" list="sa-cities-list" data-mdl-enter="1" value="${esc(tr.dest)}" class="w-full px-2 py-1 rounded border border-amber-500 bg-amber-50 font-extrabold"></div>
-                <div><label class="block text-[11px] font-bold">سعر الطن (ر.س):</label><input id="mdl-f-unitPrice" type="number" step="0.5" data-mdl-enter="1" value="${Number(tr.unitPrice || 0)}" class="w-full px-2 py-1 rounded border border-amber-500 bg-amber-50 font-mono font-bold num"></div>
+                <div><label class="block text-[11px] font-bold">سعر الطن (ر.س):</label><input id="mdl-f-unitPrice" type="number" step="0.0001" data-mdl-enter="1" value="${Number(tr.unitPrice || 0)}" class="w-full px-2 py-1 rounded border border-amber-500 bg-amber-50 font-mono font-bold num"></div>
                 <div><label class="block text-[11px] font-bold">تاريخ التحميل:</label><input id="mdl-f-loadingDate" data-mdl-enter="1" value="${esc(tr.loadingDate)}" class="w-full px-2 py-1 rounded border border-slate-300 font-mono num"></div>
                 <div><label class="block text-[11px] font-bold">تاريخ التنزيل:</label><input id="mdl-f-unloadingDate" data-mdl-enter="1" value="${esc(tr.unloadingDate)}" placeholder="DD/MM/YYYY" class="w-full px-2 py-1 rounded border border-slate-300 font-mono num"></div>
                 <div><label class="block text-[11px] font-bold">الوزن الفارغ (طن):</label><input id="mdl-f-tareWt" type="number" step="0.001" data-mdl-enter="1" value="${Number(tr.tareWt || 0).toFixed(3)}" class="w-full px-2 py-1 rounded border border-slate-300 font-mono num"></div>
@@ -40316,7 +40525,8 @@ html[data-training] body{overflow-x:clip}
           toast('🔒 لا يمكن التحضير إلا بعد التحقق الفعلي داخل السياج الجغرافي!');
           return;
         }
-        const drvObj = db.drivers[activeDriverIdx] || db.drivers[0] || null;
+        const drvObj=currentDriver();
+        if(isDriverCard&&!drvObj)return toast('تحقّق من هوية السائق أولًا.');
         const personName = isDriverCard
           ? (drvObj ? drvObj.name : 'سائق ميداني')
           : ((document.getElementById('att-person-name')?.value || '').trim() || (drvObj ? drvObj.name : ''));
@@ -41065,6 +41275,8 @@ html[data-training] body{overflow-x:clip}
       }
 
       function applyAuthRoleUi() {
+        document.body?.classList.toggle('z-driver-session',inDriverSession());
+        driverQueue?.clear();
         renderInvoiceWeightAudits();
         if (typeof zFleetOps !== 'undefined' && zFleetOps) zFleetOps.check();
         if(typeof zimamConnections!=='undefined')zimamConnections?.check();
@@ -41158,6 +41370,7 @@ html[data-training] body{overflow-x:clip}
           canSwitchCompany: false,
           canManageCompanies: false,
           canManageAccessCodes: false,
+          driverId:member.driverId||'',
           truckPlate: member.plate || ''
         };
         saveAuthSession(); saveDB(); applyAuthRoleUi();
@@ -41227,6 +41440,7 @@ html[data-training] body{overflow-x:clip}
       });
 
       document.getElementById('btn-auth-owner-submit')?.addEventListener('click', () => {
+        const fromDriver=inDriverSession();
         const res = performAccessLogin({
           mode: 'owner',
           accessCode: document.getElementById('auth-owner-pin-in')?.value
@@ -41237,6 +41451,7 @@ html[data-training] body{overflow-x:clip}
           return;
         }
         document.getElementById('auth-owner-pin-in').value = '';
+        if(fromDriver){returnToHomeView(true);driverQueue?.refresh();}
         document.getElementById('zimam-auth-modal')?.classList.add('hidden');
         toast(res.msg);
       });
@@ -41393,7 +41608,7 @@ html[data-training] body{overflow-x:clip}
             <div class="flex items-center justify-between pt-1">
               <span class="${m.readAck ? 'text-emerald-700 font-extrabold' : 'text-[var(--muted-foreground)]'}">${m.readAck ? '✓ تم الاستلام والقراءة' : 'بانتظار التأكيد'}</span>
               <div class="flex gap-1.5">
-                ${isDriver && !m.readAck ? `<button type="button" data-ack-msg="${idx}" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-extrabold">تم الاستلام ✓</button>` : ''}
+                ${isDriver && !m.readAck ? `<button type="button" data-ack-msg="${msgs.indexOf(m)}" class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-extrabold">تم الاستلام ✓</button>` : ''}
                 ${!isDriver ? `<button type="button" data-wa-msg="${idx}" class="px-2.5 py-1 rounded-lg bg-emerald-700 text-white font-bold">📲 واتساب</button><button type="button" data-del-msg="${idx}" class="px-2.5 py-1 rounded-lg bg-red-100 text-red-700 font-bold">🗑️</button>` : ''}
               </div>
             </div>
@@ -41403,7 +41618,7 @@ html[data-training] body{overflow-x:clip}
         const mList = document.getElementById('internal-msgs-list');
         if (mList) mList.innerHTML = msgHtml(msgs, false);
         const dpMList = document.getElementById('dp-msgs-list');
-        if (dpMList) dpMList.innerHTML = msgHtml(msgs.slice(0, 5), true);
+        if (dpMList) dpMList.innerHTML = msgHtml(msgs.filter(visibleDriverMessage).slice(0, 5), true);
       }
 
       // Delegated Field Command & Access-Code Directory Action Clicks (With Rich WhatsApp Emojis & Spacing!)
@@ -41508,7 +41723,7 @@ html[data-training] body{overflow-x:clip}
         const ackMsg = e.target.closest('[data-ack-msg]');
         if (ackMsg) {
           const m = (db.messages || [])[Number(ackMsg.dataset.ackMsg)];
-          if (m) { m.readAck = true; saveDB(); renderAll(); toast('تم تأكيد استلام الرسالة للإدارة ✓'); }
+          if (m&&visibleDriverMessage(m)&&!z21ExternalChange) { m.readAck = true; saveDB(); renderAll(); toast('تم تأكيد استلام الرسالة للإدارة ✓'); }
           return;
         }
         const waMsg = e.target.closest('[data-wa-msg]');
@@ -42477,8 +42692,9 @@ html[data-training] body{overflow-x:clip}
         }
         const dpAdv = document.getElementById('dp-advances-list');
         if (dpAdv) {
-          const dName = document.getElementById('drv-portal-select')?.value || authSession?.userName || '';
-          const list = (db.driverAdvances || []).filter((a) => !dName || a.driverName === dName);
+          const driver=currentDriver(),scope=zimamFinance.scope(db);
+          const list=(db.driverAdvances||[]).filter(a=>driver&&scope.live('driverAdvances',a)&&
+            (a.driverId?a.driverId===driver.id:a.driverName===driver.name));
           dpAdv.innerHTML = list.length ? list.slice(0, 5).map((a) => `<div class="p-2 rounded-lg bg-[var(--background)] border border-[var(--border)] flex justify-between"><span>سند <strong class="font-mono num">${esc(a.voucherNo)}</strong> (${esc(a.date)})</span><strong class="font-mono num text-[var(--error)]">-${money(a.amount)} ر.س</strong></div>`).join('') : '<div class="text-[var(--muted-foreground)]">لا توجد سلف نقدية مسجلة عليك ✓</div>';
         }
       }
@@ -49972,12 +50188,12 @@ html[data-training] body{overflow-x:clip}
 
         // 1) Driver Portal Explanation & How the Owner Uses It (شرح بوابة السائق وكيف يستخدمها المالك)
         if (/(?:بواب[ةه]\s*السائق|رابط\s*السائق|شاش[ةه]\s*السائق|دخول\s*السائق|كيف\s*يستخدم.*السائق)/u.test(t)) {
-          const spoken = 'بوابة السائق تعمل في ثلاث خطوات بسيطة: أولاً تختار اسم السائق وترسل له رابطه ورمز دخوله عبر الواتساب بضغطة زر. ثانياً يفتح السائق شاشة معزولة لتسجيل الحضور بالجي بي اس وتصوير سندات الميزان ومتابعة رحلاته ومستحقاته فقط دون الاطلاع على حسابات الشركة. ثالثاً أي سند يصوره السائق يصل تلقائياً لجدول المراجعة عندك لاعتماده وفوترته.';
+          const spoken = 'افتح بوابة السائق بالحساب المسجّل وراجع الصورة قبل إضافتها. لفتح السند، بدّل إلى حساب المالك على هذا المتصفح واحفظ مسودة بعد المراجعة.';
           const html = `<div class="space-y-2.5">
             <ol class="space-y-1.5 text-xs sm:text-sm font-bold text-[var(--foreground)] list-decimal list-inside leading-relaxed">
-              <li><strong>إرسال الرابط للسائق:</strong> اختر اسم السائق وأرسل له رابطه الخاص مع رمز الدخول عبر الواتساب بضغطة زر.</li>
-              <li><strong>شاشة معزولة للسائق فقط:</strong> يسجّل حضوره بالـ GPS، ويصوّر سندات الميزان والديزل، ويتابع رحلاته ومستحقاته فقط دون رؤية أرباح أو حسابات الشركة.</li>
-              <li><strong>وصول تلقائي للمالك:</strong> أي سند يصوّره السائق يصل فوراً لجدول المراجعة عندك لتسعيره واعتماده وإصدار فاتورته.</li>
+              <li>استخدم حساب السائق المطابق لاسمه ولوحته.</li>
+              <li>راجع صورة السند واختر «إضافة للمراجعة». تبقى الصورة على هذا المتصفح.</li>
+              <li>بدّل إلى حساب المالك على الجهاز نفسه لمراجعة السند وحفظ مسودة. يتطلب الاعتماد وإصدار الفاتورة إجراءين مستقلين.</li>
             </ol>
             <div class="flex flex-wrap items-center gap-x-4 gap-y-1.5 pt-1">
               <button type="button" data-awn-open-sec="driver_portal" class="zimam-action-link-green">🚛 فتح بوابة السائق الآن</button>
@@ -55965,6 +56181,11 @@ const zimamScan = (() => {
         notes:'مسودة صورة • '+(item.issues.join(' • ')||'بانتظار المراجعة')};
       const doc={...item,tenantId:db.tenantId??db.tenant_id??db.id,actor:authSession.userName,createdAt:new Date().toISOString(),mediaRef:MEDIA_REF_PREFIX+k};
       row.scanDocuments=[...docs(row),doc];
+      if(item.submissionId){
+        row.driver=item.submittedBy;
+        if(item.submittedDriverId)row.driverId=item.submittedDriverId;
+        row.fieldSources={...row.fieldSources,driver:'driver'};
+      }
       if(item.kind==='ticket'){
         row.fieldSources={...row.fieldSources};
         for(const [field,original] of Object.entries(fieldMap))if(item.fieldSources?.[original])row.fieldSources[field]=item.fieldSources[original];
@@ -56167,7 +56388,19 @@ const zimamScan = (() => {
         checked.item.fieldSources=Object.fromEntries(visible.map(k=>[k,origins[k]]));
         if(checked.item.calculatedKg)checked.item.fieldSources.calculatedKg='calculated';
         if(pdf)checked.item.sourcePage=prepared.page;
-        if(options.submission)checked.item.submissionId=options.submission.id;
+        if(options.submission){
+          const r=options.submission;
+          const samePlate=zimamFleetAnalytics.plateKey(checked.item.plate)===zimamFleetAnalytics.plateKey(r.plate);
+          const t=checked.target;
+          if(!samePlate||t?.driver&&t.driver!==r.name||t?.driverId&&t.driverId!==r.driverId){
+            checked.error='اللوحة أو سائق المسودة لا يطابقان بيانات السند المرسل. راجع الأصل.';
+            delete checked.stamp;
+          }
+          checked.item.submissionId=r.id;
+          checked.item.submittedBy=r.name;
+          checked.item.submittedDriverId=r.driverId;
+          checked.item.fieldSources.driver='driver';
+        }
         if(checked.stamp)checked.stamp=JSON.stringify([checked.stamp,checked.item.fieldSources,checked.item.sourcePage,checked.item.submissionId]);
         return checked;
       };
@@ -56772,7 +57005,11 @@ var zSheets=(()=>{
           try{
             let data,sample;
             if(mode==='demo')({data,sample}=example());
-            else if(mode==='file')data=await zimamReadQoyodFile(file,db.id);
+            else if(mode==='file'){
+              if(!await zimamFiles.check([file]))throw Object.assign(new Error('اختر ملف فواتير صالحًا بصيغته الأصلية.'),{name:'QoyodImportError'});
+              if(!valid())return;
+              data=await zimamReadQoyodFile(file,db.id);
+            }
             else{
               data=await body(await request('qoyod',op.ctrl.signal));
               if(data.referenceOnlyFile)throw Error('bad_feed');
@@ -57538,14 +57775,20 @@ var zSheets=(()=>{
           const autoRes = performAccessLogin({ mode: 'company', companyCode: qComp, accessCode: qCode });
           if (autoRes.ok) {
             toast(autoRes.msg);
-            if (authSession?.portalRole === 'driver_field') openSectionView('fleet');
+            if(inDriverSession()){
+              switchRole('driver');
+              const url=new URL(location.href);
+              for(const k of ['company','driver','code'])url.searchParams.delete(k);
+              history.replaceState(history.state,'',url.pathname+url.search+url.hash);
+            }
           } else { openAuthModal(); toast(`⚠️ ${autoRes.msg}`); }
         } else {
           const r = qp.get('role'), s = qp.get('sub'), vw = qp.get('view');
-          if (vw === 'classic' || r || s) openSectionView(s || 'reports');
+          if(inDriverSession())switchRole('driver');
+          else if (vw === 'classic' || r || s) openSectionView(s || 'reports');
           if (r && ['board', 'cfo', 'driver', 'share'].includes(r)) switchRole(r);
-          if (s && ['scan', 'unloading', 'daily', 'field', 'cinv', 'expenses', 'hrgov', 'trips', 'ledger', 'bank', 'shield', 'settings'].includes(s)) switchCfoSub(s);
-          if (qp.get('ai') === '1') openAiBrainModal();
+          if (!inDriverSession() && s && ['scan', 'unloading', 'daily', 'field', 'cinv', 'expenses', 'hrgov', 'trips', 'ledger', 'bank', 'shield', 'settings'].includes(s)) switchCfoSub(s);
+          if(!inDriverSession()&&qp.get('ai')==='1')openAiBrainModal();
         }
         syncDheebanHeaderIdentity();
         triggerOpeningAutoGreetingOnce();

@@ -263,7 +263,7 @@ module.exports=async({open,test,assert,entry,route})=>{
     const s=await text('zo-detail');
     assert.equal(await selected(),'1234');assert.match(s,/هبوط أثناء الوقوف\s*32\s*لتر/);
     assert.equal(await id('zo-find').inputValue(),'1234');
-    await id('zo-detail').scrollIntoViewIfNeeded();return {preview:await p.shot('diesel-360'),text:s.slice(0,370)};
+    await id('zo-detail').evaluate(e=>{e.scrollIntoView({block:'start',behavior:'instant'});window.scrollBy({top:-72,behavior:'instant'})});return {preview:await p.shot('diesel-360'),text:s.slice(0,370)};
   });
   await p.close();
   const readRoute=async()=>{
