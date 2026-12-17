@@ -20,14 +20,18 @@ const route='?v=9.0&ota=6ba90632';
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const rows=[],names=new Set();
 fs.mkdirSync(out,{recursive:true});
-let revision=null;
-try{revision=execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8'}).trim()}catch{}
-const report={entry,revision,sha256:sha(body),node:process.version,started:new Date().toISOString(),rows};
+let revision=null,currentSuite='';
+const groups=['finance','server','gps','interface','speech','documents','imports','journey','payroll','workbook','field'];
+if(only)for(const key of only)assert(groups.includes(key),'Unknown test group '+key);
+try{revision=execFileSync('git',['-C',root,'rev-parse','HEAD'],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim()}catch{}
+const runnerHash=sha(Buffer.concat(fs.readdirSync(__dirname).filter(f=>/\.(cjs|py)$/.test(f)).sort()
+  .map(f=>Buffer.concat([Buffer.from(f+'\0'),fs.readFileSync(path.join(__dirname,f))]))));
+const report={entry:entry+route,revision,runnerHash,sha256:sha(body),node:process.version,started:new Date().toISOString(),rows};
 function record(id,title,mode,status,evidence) {
   if(typeof id==='number')id='A'+String(id).padStart(3,'0');
   if(names.has(id))throw Error('Duplicate test id '+id);
   names.add(id);
-  rows.push({id,title,mode,status,evidence:evidence??''});
+  rows.push({id,suite:currentSuite,title,mode,status,evidence:evidence??''});
   console.log(status,id,title,status==='FAIL'?evidence:'');
 }
 const test=async(id,title,mode,fn)=>{
@@ -41,7 +45,7 @@ function save(){
   report.totals=Object.fromEntries(['PASS','FAIL','BLOCKED'].map(s=>[s,rows.filter(r=>r.status===s).length]));
   fs.writeFileSync(path.join(out,'matrix.json'),JSON.stringify(report,null,2)+'\n');
   const safe=v=>String(typeof v==='object'?JSON.stringify(v):v).replace(/[\t\n\r]+/g,' ').replace(/^(\s*[=+\-@])/,"'$1");
-  fs.writeFileSync(path.join(out,'matrix.tsv'),'\uFEFF'+['ID\tTest\tMode\tStatus\tEvidence',...rows.map(r=>Object.values(r).map(safe).join('\t'))].join('\n')+'\n');
+  fs.writeFileSync(path.join(out,'matrix.tsv'),'\uFEFF'+['ID\tSuite\tTest\tMode\tStatus\tEvidence',...rows.map(r=>Object.values(r).map(safe).join('\t'))].join('\n')+'\n');
 }
 (async()=>{
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||
@@ -82,7 +86,8 @@ function save(){
     return p;
   }
   try {
-    for(const suite of ['finance','server','gps','interface','speech','documents','journey','payroll','workbook']){
+    for(const suite of groups.filter(k=>k!=='field')){
+      currentSuite=suite;
       if(only&&!only.includes(suite))continue;
       try{await require('./'+suite+'.cjs')({test,open,root,out,sha,route,entry,assert,blocked,browser})}
       catch(e){record('SETUP-'+suite,'تعذر إكمال المجموعة',suite,'FAIL',String(e.stack||e).slice(0,800))}
@@ -92,10 +97,13 @@ function save(){
       }
     }
     if(!only||only.includes('field')){
+      currentSuite='field';
       blocked(50,'اللمس ورفع مستند على هاتف أندرويد','يلزم جهاز فعلي بعرض 360 أو 390، محاكاة اللمس منفصلة.');
       blocked(74,'جهازا تتبع حقيقيان مع انقطاع 60 ثانية','يلزم جهاز على مركبة متحركة وآخر على متوقفة وقراءات مأذونة.');
       blocked(75,'قيود للقراءة فقط في منشأة اختبار','يلزم تفويض اختبار مؤقت وثلاث فواتير، منها فرق هللة وسداد جزئي.');
       blocked(100,'تتبّع وسند وفاتورة ومطابقة ميدانية واحدة','يلزم ربط الأدلة المأذونة ذاتها، سير البيانات المصطنعة اختبار آخر.');
+      blocked('F-REMOTE','انتقال صورة من جهاز السائق إلى جهاز المالك','الطابور محلي في ملف المتصفح نفسه. يلزم نقل مأذون مستقل وأجهزة حقيقية.');
+      blocked('F-SHEETS','مزامنة الجداول مع خدمة خاصة مأذونة','اختبار العزل والاسترجاع بمحاكاة فقط. لم تُرسل بيانات إلى مزوّد.');
       blocked('F-MIC','ميكروفون أندرويد وسط ضوضاء الكابينة','يلزم إملاء واستعلام وأمر ديزل على مرحلتين وتأكيد بشري.');
       blocked('F-XML','قبول مستند ضريبي لدى زاتكا','تُقاس حسابات XML محليًا فقط، دون توقيع أو اعتماد حي.');
       blocked('F-WPS','قبول ملف حماية الأجور لدى مُدد','فحص CSV محلي، دون رفع أي ملف أو تشغيل دفع.');

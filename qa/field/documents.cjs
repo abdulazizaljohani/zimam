@@ -1,6 +1,6 @@
 'use strict';
 const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
-const types={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',webp:'image/webp',csv:'text/csv',txt:'text/plain'};
+const types={xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',webp:'image/webp',csv:'text/csv',txt:'text/plain'};
 function make(out){
   const dir=path.join(out,'fixtures');
   execFileSync('python3',[path.join(__dirname,'fixtures.py'),dir]);

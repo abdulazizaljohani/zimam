@@ -52,5 +52,22 @@ module.exports=async({open,test,assert,sha,out,route})=>{
       return result;
     });
   }
+  for(const kind of ['trips','daily'])await test('BOOK-LINES-'+kind,'مجاميع '+kind+' تحتفظ بخصم الفاتورة وتوزيع الضريبة بالهللة في الخلايا المحفوظة','xlsx',async()=>{
+    const bytes=await q.run(kind=>{
+      const t={...getCleanSeed(),id:'QA',trips:[.03,.03,10.03,10.03].map((unitPrice,i)=>{
+        const net=i<2?.03:9.53,vat=[0,.01,1.43,1.43][i];
+        return {id:'L'+i,docNo:'CELL-'+i,client:'فحص الخلايا',source:'مصنع',dest:'حائل',unit:'طن',
+          loadingDate:'17/12/2026',unloadingDate:'17/12/2026',delivered:true,auditStatus:'approved',
+          tareWt:12,grossWt:13,netQty:1,unitPrice,netRevenue:net,vatAmount:vat,grossAmount:+(net+vat).toFixed(2),
+          invoiceDiscountSar:i<2?0:.50,lockedByInvoiceNo:'INV-'+Math.floor(i/2)};
+      })};
+      return Array.from(generateZimamBoardWorkbook(t,kind,{day:'2026-12-17'}));
+    },kind);
+    const file=path.join(out,'posted-'+kind+'.xlsx');fs.writeFileSync(file,Buffer.from(bytes));
+    const cells=inspect(file,['--posted',kind]).posted;
+    assert.deepEqual(cells,kind==='daily'?[[3],[3],[953],[953]]:[[3,0,3],[3,1,4],[953,143,1096],[953,143,1096]]);
+    return cells;
+  });
+
   await q.close();
 };

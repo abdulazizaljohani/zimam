@@ -20,7 +20,12 @@ def rows(z, sheet_id):
 with ZipFile(argv[1]) as book:
     assert book.testzip() is None
     sheets = {s.get("name"):s.get("sheetId") for s in ET.fromstring(book.read("xl/workbook.xml")).findall(".//{*}sheet")}
-    if "الملخص" not in sheets:
+    if argv[2:3]==["--posted"]:
+        cols=(16,17,18) if argv[3]=="trips" else (14,)
+        posted=[[int(Decimal(row[col])*100) for col in cols] for row in rows(book,1)
+                if any(v.startswith("CELL-") for v in row[:2])]
+        print(dumps({"posted":posted}))
+    elif "الملخص" not in sheets:
         text = b"\n".join(book.read(n) for n in book.namelist() if n.startswith("xl/worksheets/"))
         print(dumps({"markers":[word for word in argv[2:] if word.encode() in text],"sheets":len(sheets)}))
     else:
