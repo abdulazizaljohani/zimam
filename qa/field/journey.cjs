@@ -249,6 +249,75 @@ module.exports=async({open,test,assert,out,entry,route,sha})=>{
   }
   const mixed=[{},{cancelled:true},{isDraft:true},{unloadingDate:'',delivered:false},{companyId:'other',id:'QA-0'},
     {docNo:'00078'},{docNo:'٠٠٠٧٨'},{auditStatus:'pending_audit'},{tenantId:'other'}];
+
+  async function contracts(rows,extra={}){
+    await seed(rows.map(t=>({billingStatus:'بانتظار التسعير والفوترة',...t})),extra);
+    await navigate('invoicing');
+    const details=p.locator('details').filter({has:p.locator('[data-cfo-sub=trips]')}).last();
+    if(!await details.isVisible())await p.locator('[data-inv-sub=stmt_qr]').tap();
+    if(!await details.evaluate(n=>n.open))await details.locator(':scope > summary').tap();
+    await p.locator('[data-cfo-sub=trips]').tap();await id('cfo-trips').waitFor();
+  }
+  const single=()=>p.locator('#trips-cards-list [data-bill]');
+  await check('UI-SINGLE-SCOPE','شاشة عقود النقل تعرض زر إصدار للمؤهل وحده وتحتفظ بسعره العربي',async()=>{
+    await contracts(mixed.map((x,i)=>i?x:{...x,unitPrice:'١٠٫٢٥'}));
+    const labels=await single().evaluateAll(nodes=>nodes.map(n=>n.dataset.bill));
+    assert.deepEqual(labels,['QA-0']);
+    const before=await current();
+    await single().tap();
+    const after=await current();
+    assert.equal(after.invoices.length,1);assert.equal(after.invoices[0].totalWithVat,330.05);
+    assert.deepEqual(after.invoices[0].tripIds,['QA-0']);assert.deepEqual(after.trips.slice(1),before.trips.slice(1));
+    return {buttons:labels,total:after.invoices[0].totalWithVat,balances:balanced(after.journal)};
+  });
+  await check('UI-SINGLE-QUOTA','رفض التخزين لا يترك ترحيلًا أو عمولة أو رقمًا مستهلكًا في عقود النقل',async()=>{
+    await contracts([{}],{drivers:[{name:driver,earnedCommissionsSar:19,truckCode:'1234'}]});
+    const state=()=>p.evaluate(()=>{
+      const t=window.__ZIMAM_OS_V21__.getActiveDb();
+      return [t.nextEntryNo,t.nextInvoiceNo,t.trips,t.clientInvoices,t.drivers,t.journalEntries,t.auditLogs];
+    });
+    const before=await state();
+    await p.evaluate(()=>{
+      const put=Storage.prototype.setItem;
+      Storage.prototype.setItem=function(k,v){
+        if(k==='zimam_saas_v61_clean')throw new DOMException('QA storage full','QuotaExceededError');
+        return put.call(this,k,v);
+      };
+    });
+    await single().tap();
+    assert.deepEqual(await state(),before);const msg=await id('toast').innerText();assert.match(msg,/حفظ/);return msg;
+  },'simulated-storage');
+  await check('UI-SINGLE-RETRY','وجود رقم الفاتورة نفسه يمنع إصدارًا فرديًا مكررًا',async()=>{
+    await contracts([{}],{nextInvoiceNo:41,clientInvoices:[{invoiceNo:'INV-41',tripIds:['prior'],entryNo:88,
+      lifecycleStage:'POSTED',clientName:client,totalWithVat:15,remainingBalance:15,paidAmount:0,date:'16/12/2026'}]});
+    const before=await current();await single().tap();assert.deepEqual(await current(),before);
+    return id('toast').innerText();
+  });
+  await check('UI-SINGLE-PRICE','إدخال سعر عربي من شاشة عقود النقل وإثبات الضريبة ومنع عمولة لشركة أخرى',async()=>{
+    await contracts([{unitPrice:0,driverId:'QA-1'}],{drivers:[
+      {id:'QA-2',companyId:'OTHER',name:driver,truckCode:'1234',earnedCommissionsSar:11},
+      {id:'QA-1',name:driver,truckCode:'1234',earnedCommissionsSar:10}
+    ]});
+    const input=id('tr-rate-QA-0');
+    await input.fill('١٠٫٢٥');await single().tap();
+    const after=await current();
+    assert.equal(after.invoices.length,1);
+    const iv=after.invoices[0];assert.deepEqual([iv.cargoValueNet,iv.vatAmount,iv.totalWithVat],[287,43.05,330.05]);
+    const earned=await p.evaluate(()=>window.__ZIMAM_OS_V21__.getActiveDb().drivers.map(x=>x.earnedCommissionsSar));
+    assert.deepEqual(earned,[11,38.7]);assert.equal(after.trips[0].fieldSources?.unitPrice,'manual');
+    return {earned,balances:balanced(after.journal)};
+  });
+  await check('UI-REISSUE','إعادة إصدار سند مفكوك الارتباط لا تُعيد تطبيق خصم الفاتورة السابقة',async()=>{
+    await seed([{invoiceDiscountSar:10}]);await billing();await tap('btn-post-cinv');
+    const {invoices:[iv],trips:[t]}=await current();
+    assert.equal(iv.totalWithVat,330.05);assert.equal(t.invoiceDiscountSar??0,0);return iv.totalWithVat;
+  });
+  await check('UI-PENDING','السجل المعلق لا يحجب السند المعتمد عند ضغط زر الفاتورة ولا يحصل على اعتماد',async()=>{
+    await seed([{},{docNo:'00070',auditStatus:'pending_audit'}]);await billing();
+    const before=await current();await tap('btn-post-cinv');const after=await current();
+    assert.deepEqual(after.invoices[0].tripIds,['QA-0']);assert.deepEqual(after.trips[1],before.trips[1]);
+    return after.invoices[0].tripIds;
+  });
   await check('ASSISTANT-POST','معاينة المساعد وتأكيد فاتورة واحدة لا يغيّران سجلًا مستبعدًا له المعرّف نفسه',async()=>{
     await seed([{}, {id:'QA-0',companyId:'other'}, {id:'QA-0',status:'cancelled'}, {id:'QA-0',isDraft:true}]);
     const before=await current();

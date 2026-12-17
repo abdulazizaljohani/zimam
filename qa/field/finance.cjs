@@ -116,6 +116,33 @@ module.exports=async({open,test,assert})=>{
     const t=fixture();t.trips.push({...t.trips[0],id:'T-2',sourceDocNo:'٠٠٠٧١'});
     return [getUnifiedCompanyMetrics(t).grossRevenueExVat,validateTripsHardLockLocal(t.trips,'',t).ok,plan(t).ok,computeDieselRec(t).tripLiters];
   },[0,false,false,0]);
+  await check('G-PENDING','سجل غير معتمد لا يزيل أصلًا معتمدًا ولا يسمح باحتسابه مرتين',()=>{
+    const t=fixture(),original=t.trips[0];
+    const pending={...original,id:'T-2',auditStatus:'pending_audit'};
+    t.trips.unshift(pending);
+    return [zimamDailyTrips(t,'2026-12-01').map(r=>r.id),getUnifiedCompanyMetrics(t).tripsCount,
+      plan(t).sumGross,validateTripsHardLockLocal([original],'',t).ok,validateTripsHardLockLocal([pending],'',t).ok];
+  },[['T-1'],1,330.05,true,false]);
+  await check('G-CONFLICT','اعتماد نسختين متطابقتين يحجب السندين عن كل حساب',()=>{
+    const t=fixture(),copy={...t.trips[0],id:'T-2',auditStatus:'pending_audit'};
+    t.trips.push(copy);
+    const before=zimamDailyTrips(t,'2026-12-01').length;
+    copy.auditStatus='approved';
+    return [before,zimamDailyTrips(t,'2026-12-01').length,plan(t).ok,validateTripsHardLockLocal([copy],'',t).ok];
+  },[1,0,false,false]);
+  await check('G-AUDIT','ثبات مراجعة الفاتورة عند وجود نسخة معلّقة أو ملغاة أو من شركة أخرى',()=>{
+    const client='عميل الاختبار',date='02/12/2026',entryNo=61,invoiceNo='I-61';
+    const iv={invoiceNo,date,entryNo,clientName:client,tripsCount:1,tripIds:['T-1'],lifecycleStage:'POSTED',
+      totalTons:27,cargoValueNet:276.75,vatAmount:41.51,totalWithVat:318.26,discount:0};
+    const journalEntries=[['11030155',318.26,0],['601010002',0,276.75],['23050002',0,41.51]].map(
+      ([accountCode,debit,credit])=>({entryNo,date,accountCode,debit,credit,vendor:client,status:'معتمد ✓'}));
+    return [{auditStatus:'pending_audit'},{cancelled:true},{companyId:'OTHER'},{}].map(patch=>{
+      const t=fixture({sourceDocNo:'00071',lockedByInvoiceNo:invoiceNo,netRevenue:287,pricingBasis:'بالطن'},
+        {clientInvoices:[iv],journalEntries});
+      t.trips.push({...t.trips[0],id:'other',lockedByInvoiceNo:'',...patch});
+      const r=makeInvoiceWeightReader(t)(iv);return [r.state,r.delta??null];
+    });
+  },[['short',1025],['short',1025],['short',1025],['unknown',null]]);
   await check('G-CLIENT','مرجع مكرر لا يختفي بتصفية العميل',()=>{
     const t=fixture();t.trips.push({...t.trips[0],id:'T-2',client:'عميل آخر'});
     return [plan(t).ok,validateTripsHardLockLocal(t.trips.slice(0,1),'',t).ok];
@@ -342,4 +369,30 @@ module.exports=async({open,test,assert})=>{
   }),[true,true,true,true]);
   await test('FIN-ERR','عدم حدوث أخطاء عرض في الفحص المالي','logic',async()=>assert.deepEqual(p.errors,[]));
   await p.close();
+  for(const [id,label] of [
+    ['ONE','اقتراح وجهة لسند واحد لا يعتمد المعلّق ولا يعدّل شركة أخرى'],
+    ['SKIP','استبعاد السند من الاختيار لا يعتمد السندات الأخرى'],
+    ['STALE','تغيّر بيانات السند قبل تأكيد الاقتراح يبطل الإجراء'],
+    ['EMPTY','غياب مصدر موثوق للوجهة لا يختلق مدينة ولا يعدّل السند']
+  ])await test('G-FIX-'+id,label,'logic',async()=>{
+    const page=await open({unit:true});
+    try{
+      const outcome=await page.run(id=>{
+        const row={id:'T1',docNo:'001',source:'مصنع',client:'منشأة الاختبار',dest:'',unit:'طن',netQty:1,unitPrice:12,
+          auditStatus:'approved',delivered:true,loadingDate:'16/12/2026',unloadingDate:'17/12/2026'};
+        db.trips=id==='EMPTY'?[row]:[row,{...row,id:'T2',docNo:'002',auditStatus:'pending_audit'},
+          {...row,id:'T3',docNo:'003',dest:'حائل'},{...row,id:'T4',companyId:'other',auditStatus:'pending_audit'}];
+        db.contractRates=[];
+        const staged=resolveInvoiceLockSmartly(db.trips,row.client);
+        if(id==='STALE')row.dest='الرياض';
+        const before=JSON.stringify(db.trips),others=JSON.stringify(db.trips.slice(1));
+        const result=applyStagedInvoiceLockFix(id==='SKIP'?'exclude_and_issue':'assign_and_issue');
+        return [!!staged.stagedResolution,db.trips[0].dest,JSON.stringify(db.trips.slice(1))===others,
+          JSON.stringify(db.trips)===before,db.clientInvoices.length,db.journalEntries.length,!!result.ok,db.trips[0].fieldSources?.dest??null];
+      },id);
+      assert.deepEqual(outcome,[true,id==='ONE'?'حائل':id==='STALE'?'الرياض':'',true,id!=='ONE',0,0,['ONE','SKIP'].includes(id),id==='ONE'?'suggested':null]);
+      assert.deepEqual(page.errors,[]);return outcome;
+    }finally{await page.close()}
+  });
+
 };

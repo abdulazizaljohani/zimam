@@ -28135,14 +28135,20 @@ html[data-training] body{overflow-x:clip}
         const key=tr=>docKey(tr)?JSON.stringify([sourceKey(tr.source),docKey(tr)]):'';
         // A missing plant cannot establish that two identical references are distinct.
         const sameSource=(a,b)=>!sourceKey(a)||!sourceKey(b)||sourceKey(a)===sourceKey(b);
-        const counts=new Map(),ids=new Map(),linked=new Set();
+        const counts=new Map(),accepted=new Map(),ids=new Map(),linked=new Set();
         const count=(m,k)=>{if(k)m.set(k,(m.get(k)||0)+1)};
         const live=list(t.trips).filter(tr=>scope.live('trips',tr));
-        for(const tr of live){count(counts,key(tr));count(ids,norm(tr.id))}
+        for(const tr of live){
+          const ref=key(tr);
+          count(counts,ref);count(ids,norm(tr.id));
+          if(tr.auditStatus==='approved')count(accepted,ref);
+        }
         for(const iv of list(t.clientInvoices))if(scope.live('clientInvoices',iv)){
           for(const id of list(iv.tripIds))if(norm(id))linked.add(norm(id));
         }
-        const duplicate=tr=>counts.get(key(tr))>1||ids.get(norm(tr.id))>1;
+        // An unrelated pending copy must not erase a signed ticket from a
+        // posted invoice. For promotion, check every live copy, even pending ones.
+        const duplicate=tr=>(tr.auditStatus==='approved'?accepted:counts).get(key(tr))>1||ids.get(norm(tr.id))>1;
         const billed=tr=>!!(tr.billed||tr.clientInvoiceId||tr.lockedByInvoiceNo||tr.invoiceNo||linked.has(norm(tr.id))||
           /^(?:مفوترة|invoiced\b|billed\b)/i.test(String(tr.billingStatus||'').trim()));
         const approved=tr=>scope.live('trips',tr)&&!duplicate(tr)&&!!key(tr)&&
@@ -32812,177 +32818,103 @@ html[data-training] body{overflow-x:clip}
         return { ok: true };
       }
 
-      // Eager Last-Moment-Approval Invoice Lock Resolver (T08 — Solves Missing Destination / Price / Audit in 1 Tap!)
-      function resolveInvoiceLockSmartly(tripsList, fallbackClientName = '', onResolvedRetry = null) {
-        const list = Array.isArray(tripsList) && tripsList.length ? tripsList : (db.trips || []).filter((t) => !t.lockedByInvoiceNo);
-        const chk = validateTripsHardLockLocal(list, fallbackClientName);
-        if (chk.ok) return { ok: true, alreadyValid: true };
-
-        // Prioritize specific data gaps (missing_dest / missing_price) over generic human_audit_required so 1-tap card fixes both!
-        const missingDestHit = list.find((tr) => {
-          const dst = String(tr.dest || '').trim();
-          return !dst || dst === 'غير محدد' || dst === 'متجه للتنزيل';
+      // Stage one review at a time. A suggested field is not a signature on
+      // the other tickets, or permission to issue an invoice.
+      function invoiceReviewCandidates(gate){
+        const today=zimamRiyadhDay();
+        return (db.trips||[]).filter(tr=>{
+          const delivered=zimamDeliveryDay(tr);
+          return tr.id&&gate.live('trips',tr)&&gate.key(tr)&&!gate.duplicate(tr)&&!gate.billed(tr)&&
+            !isScannedDraft(tr)&&delivered&&delivered<=today&&!excludedInvoiceTripIds.has(tr.id);
         });
-        const missingPriceHit = !missingDestHit ? list.find((tr) => Number(tr.unitPrice || 0) <= 0) : null;
-        const effectiveStatus = missingDestHit ? 'missing_dest' : missingPriceHit ? 'missing_price' : chk.status;
-        const blockedTrip = missingDestHit || missingPriceHit
-          || list.find((x) => x.id === chk.tripId || (x.docNo || x.tripNo) === chk.docNo)
-          || list[0];
-        const effDocNo = blockedTrip?.docNo || blockedTrip?.tripNo || chk.docNo || '';
-        const cliName = cleanClient(blockedTrip?.client || fallbackClientName || '') || 'العميل';
-
-        // Infer most frequent valid destination & contract rate for this client (or fleet)
-        const siblingTrips = (db.trips || []).filter((x) => {
-          const d = String(x.dest || '').trim();
-          return d && d !== 'غير محدد' && d !== 'متجه للتنزيل' && (!cliName || cliName === 'العميل' || cleanClient(x.client) === cliName);
-        });
-        const destFreq = new Map();
-        siblingTrips.forEach((x) => {
-          const d = String(x.dest).trim();
-          destFreq.set(d, (destFreq.get(d) || 0) + 1);
-        });
-        let suggestedDest = [...destFreq.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] || '';
-        if (!suggestedDest) {
-          const cRate = (db.contractRates || []).find((c) => cleanClient(c.client) === cliName && c.dest && c.dest !== 'غير محدد');
-          suggestedDest = cRate?.dest || 'عنيزة';
-        }
-
-        let suggestedPrice = Number(blockedTrip?.unitPrice || 0);
-        if (suggestedPrice <= 0) {
-          const cRate = (db.contractRates || []).find((c) => cleanClient(c.client) === cliName && Number(c.rate || c.unitPrice || 0) > 0);
-          const pricedSib = siblingTrips.find((x) => Number(x.unitPrice || 0) > 0);
-          suggestedPrice = Number(cRate?.rate || cRate?.unitPrice || pricedSib?.unitPrice || 0);
-        }
-
-        const otherReadyTrips = list.filter((x) => x.id !== blockedTrip?.id && (x.docNo || x.tripNo) !== effDocNo);
-        const otherReadyCount = otherReadyTrips.length;
-
-        pendingInvoiceLockResolution = {
-          lockStatus: effectiveStatus,
-          tripId: blockedTrip?.id || '',
-          docNo: effDocNo,
-          clientName: cliName,
-          suggestedDest,
-          suggestedPrice,
-          otherReadyCount,
-          batchIds: new Set(list.map((x) => x.id).filter(Boolean)),
-          batchDocs: new Set(list.map((x) => x.docNo || x.tripNo).filter(Boolean)),
-          onResolvedRetry
+      }
+      function resolveInvoiceLockSmartly(tripsList, fallbackClientName='', onResolvedRetry=null) {
+        pendingInvoiceLockResolution=null;
+        const scope=voiceEditScope();
+        if(!canPrepareInvoice()||!voiceEditAllowed(scope))return {ok:false,msg:'راجع صلاحية الفوترة واليوم المالي.'};
+        const gate=zimamLedgerGate(db),requested=Array.isArray(tripsList)?new Set(tripsList):null;
+        const list=invoiceReviewCandidates(gate).filter(t=>!requested||requested.has(t));
+        const chk=validateTripsHardLockLocal(list,fallbackClientName);
+        if(chk.ok||!list.length)return chk;
+        const destination=v=>{
+          const s=String(v||'').trim();
+          return !s||/^(?:غير محدد|متجه للتنزيل|-)$/.test(s)||s.length>150?'':s;
         };
-
-        const issueLabel = effectiveStatus === 'missing_dest'
-          ? `السند ${effDocNo} بدون وجهة تنزيل (أقرب وجهة لعميله: «${suggestedDest}»)`
-          : effectiveStatus === 'missing_price'
-          ? `السند ${effDocNo} بدون سعر طن (السعر المقترح من العقود: ${suggestedPrice} ر.س)`
-          : effectiveStatus === 'human_audit_required'
-          ? `السند ${effDocNo} بانتظار ختم الاعتماد البشري النهائي`
-          : chk.msg;
-
-        const assignBtnLabel = effectiveStatus === 'missing_dest'
-          ? `⚡ اعتمد وجهة «${suggestedDest}» لهذا السند وأصدر الفاتورة الآن`
-          : effectiveStatus === 'missing_price'
-          ? `⚡ اعتمد سعر ${suggestedPrice} ر.س/طن لهذا السند وأصدر الفاتورة الآن`
-          : `✅ اعتمد المراجعة البشرية للسندات وأصدر الفاتورة الآن`;
-
-        if (typeof setAwnSpotlightActive === 'function') setAwnSpotlightActive(true);
-        if (typeof renderDheebanStageCard === 'function') {
-          renderDheebanStageCard(
-            `حل عائق الفاتورة بلمسة موافقة أخيرة — سند #${effDocNo}`,
-            `<div class="p-3.5 rounded-2xl border-2 border-amber-400 bg-amber-50 dark:bg-amber-950/40 space-y-3">
-              <div class="text-sm sm:text-base font-extrabold text-amber-950 dark:text-amber-100 leading-relaxed">
-                🔓 ${esc(issueLabel)} — اختر لأكمل لك الفاتورة فوراً:
-              </div>
-              <div class="grid grid-cols-1 gap-2">
-                <button type="button" data-inv-lock-fix="assign_and_issue" class="zimam-touch-48 py-3 px-4 rounded-xl font-extrabold text-sm sm:text-base text-white shadow-sm" style="background:#059669;">
-                  ${esc(assignBtnLabel)}
-                </button>
-                ${otherReadyCount > 0 ? `<button type="button" data-inv-lock-fix="exclude_and_issue" class="zimam-touch-48 py-3 px-4 rounded-xl font-extrabold text-sm sm:text-base text-white" style="background:#0F172A;">
-                  ⏭️ استبعد هذا السند مؤقتاً وأصدر فاتورة الـ ${otherReadyCount} رد الجاهزة الآن
-                </button>` : ''}
-                <button type="button" data-dheeban-act="dismiss_stage" class="zimam-touch-48 py-2.5 px-4 rounded-xl font-bold text-xs sm:text-sm border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">
-                  ❌ إلغاء
-                </button>
-              </div>
-            </div>`,
-            issueLabel
-          );
-          if (typeof updateDheebanCaption === 'function') {
-            updateDheebanCaption(null, `${issueLabel} — جهزت لك الحل الفوري قدامك بضغطة موافقة.`);
-          }
-        }
-
-        return {
-          ok: false,
-          stagedResolution: true,
-          status: effectiveStatus,
-          docNo: effDocNo,
-          tripId: blockedTrip?.id || '',
-          suggestedDest,
-          suggestedPrice,
-          otherReadyCount,
-          msg: chk.msg
+        const price=v=>zimamFinance.units(v,4)/10000;
+        const missingDest=list.find(t=>!destination(t.dest));
+        const missingPrice=list.find(t=>!(price(t.unitPrice)>0));
+        const status=missingDest?'missing_dest':missingPrice?'missing_price':chk.status;
+        const row=missingDest||missingPrice||list.find(t=>t.id===chk.tripId);
+        if(!row||!['missing_dest','missing_price','human_audit_required'].includes(status))return chk;
+        const client=cleanClient(row.client||row.receiver||'');
+        const matches=t=>client&&client!=='غير محدد'&&cleanClient(t.client||t.receiver)===client&&
+          (!t.source||gate.sameSource(t.source,row.source));
+        const siblings=gate.trips.filter(t=>t!==row&&matches(t));
+        const contracts=(db.contractRates||[]).filter(r=>gate.live('contractRates',r)&&matches(r));
+        const unique=(values,empty)=>{
+          const choices=new Set(values.filter(Boolean));
+          return choices.size===1?choices.values().next().value:empty;
         };
+        const suggestedDest=unique([...contracts,...siblings].map(t=>destination(t.dest)),'');
+        const suggestedPrice=unique([...contracts,...siblings].filter(t=>destination(t.dest)===destination(row.dest))
+          .map(t=>price(t.rate??t.unitPrice)),0);
+        const docNo=String(row.sourceDocNo??row.docNo),tripId=row.id;
+        const otherReadyCount=list.filter(t=>t!==row&&gate.approved(t)&&destination(t.dest)&&zimamFinance.charge(t).valid).length;
+        const offer=status==='missing_dest'?suggestedDest:status==='missing_price'?suggestedPrice:'';
+        const label=status==='missing_dest'?'وجهة التنزيل':status==='missing_price'?'سعر النقل':'المراجعة البشرية';
+        const suggestion=offer?'القيمة المقترحة '+offer+'، راجعها قبل الحفظ.':'راجع أصل السند وأكمل البيانات يدويًا.';
+        const message='السند '+docNo+' يحتاج '+label+'. '+suggestion;
+        const button=(attrs,text)=>'<button type="button" '+attrs+' class="zimam-touch-48 py-3 px-3 rounded-xl font-bold text-sm bg-emerald-700 text-white">'+esc(text)+'</button>';
+        setAwnSpotlightActive(true);
+        renderDheebanStageCard('مراجعة السند '+docNo,
+          '<div class="space-y-2" data-invoice-review><p>'+esc(message)+'</p>'+
+          '<p>يخص التعديل هذا السند وحده. يتطلب الاعتماد وإصدار الفاتورة إجراءً منفصلًا.</p>'+
+          '<div class="grid gap-2">'+
+          (offer?button('data-inv-lock-fix="assign_and_issue"','احفظ '+label+' لهذا السند فقط'):'')+
+          button('data-inv-lock-fix="review"','افتح أصل السند للمراجعة')+
+          (otherReadyCount?button('data-inv-lock-fix="exclude_and_issue"','استبعد السند من الاختيار الحالي'):'')+
+          button('data-dheeban-act="dismiss_stage"','إلغاء')+'</div></div>',message);
+        updateDheebanCaption(null,message);
+        pendingInvoiceLockResolution={scope,row,stamp:JSON.stringify(row),status,offer,otherReadyCount,onResolvedRetry,
+          card:document.querySelector('#dheeban-result-stage [data-invoice-review]')};
+        return {ok:false,stagedResolution:true,status,docNo,tripId,suggestedDest,suggestedPrice,otherReadyCount,msg:message};
       }
 
-      function applyStagedInvoiceLockFix(mode = 'assign_and_issue') {
-        const ctx = pendingInvoiceLockResolution;
-        if (!ctx) return { ok: false, msg: 'لا يوجد عائق فوترة معلّق.' };
-        const actor = authSession?.userName || 'المالك';
-        const stamp = nowDate();
-        const inBatch = (t) =>
-          (t.id && ctx.batchIds?.has(t.id)) ||
-          ((t.docNo || t.tripNo) && ctx.batchDocs?.has(t.docNo || t.tripNo));
-        const isBlockedTarget = (t) =>
-          (ctx.tripId && t.id === ctx.tripId) ||
-          (ctx.docNo && (t.docNo || t.tripNo) === ctx.docNo);
-
-        if (mode === 'assign_and_issue') {
-          (db.trips || []).forEach((tr) => {
-            if (isScannedDraft(tr)||!isBlockedTarget(tr) && !inBatch(tr)) return;
-            if (isBlockedTarget(tr) || ctx.lockStatus === 'missing_dest') {
-              const dst = String(tr.dest || '').trim();
-              if (!dst || dst === 'غير محدد' || dst === 'متجه للتنزيل') {
-                tr.dest = ctx.suggestedDest || 'عنيزة';
-              }
-            }
-            if (isBlockedTarget(tr) || ctx.lockStatus === 'missing_price') {
-              if (Number(tr.unitPrice || 0) <= 0 && ctx.suggestedPrice > 0) {
-                tr.unitPrice = ctx.suggestedPrice;
-              }
-            }
-            const qty = Number(tr.netQty || 0);
-            const rate = Number(tr.unitPrice || 0);
-            if (qty > 0 && rate > 0) {
-              tr.netRevenue = Number((qty * rate).toFixed(2));
-              tr.vatAmount = Number((tr.netRevenue * 0.15).toFixed(2));
-              tr.grossAmount = Number((tr.netRevenue + tr.vatAmount).toFixed(2));
-            }
-            tr.auditStatus = 'approved';
-            tr.auditedBy = actor;
-            tr.auditedAt = stamp;
-          });
-          saveDB();
-          renderAll();
-        } else if (mode === 'exclude_and_issue' && ctx.tripId) {
-          excludedInvoiceTripIds.add(ctx.tripId);
-          (db.trips || []).forEach((tr) => {
-            if (!isScannedDraft(tr)&&!isBlockedTarget(tr) && inBatch(tr) && tr.auditStatus !== 'approved') {
-              tr.auditStatus = 'approved';
-              tr.auditedBy = actor;
-              tr.auditedAt = stamp;
-            }
-          });
-          saveDB();
-          renderAll();
+      function applyStagedInvoiceLockFix(mode='assign_and_issue') {
+        const ctx=pendingInvoiceLockResolution;
+        pendingInvoiceLockResolution=null;
+        const stop=message=>{clearDheebanResultStage();toast(message);return {ok:false,msg:message}};
+        if(!ctx||!ctx.card?.isConnected||!canPrepareInvoice()||!voiceEditAllowed(ctx.scope)||
+           JSON.stringify(ctx.row)!==ctx.stamp||!invoiceReviewCandidates(zimamLedgerGate(db)).includes(ctx.row))
+          return stop('تغيّر السند أو الجلسة. أعد فتح المراجعة.');
+        const row=ctx.row;
+        if(mode==='review'){
+          clearDheebanResultStage();
+          openSplitScreenVoucherModal(row.id);
+          return {ok:true,modeApplied:mode};
         }
-        const retryFn = ctx.onResolvedRetry;
-        pendingInvoiceLockResolution = null;
-        if (typeof clearDheebanResultStage === 'function') clearDheebanResultStage();
-        if (typeof setAwnSpotlightActive === 'function') setAwnSpotlightActive(false);
-        if (typeof retryFn === 'function') {
-          retryFn();
-        }
-        return { ok: true, modeApplied: mode, suggestedDest: ctx.suggestedDest };
+        if(mode==='exclude_and_issue'&&ctx.otherReadyCount){
+          excludedInvoiceTripIds.add(row.id);
+          renderClientInvoiceView();
+        }else if(mode==='assign_and_issue'&&ctx.offer){
+          const change=ctx.status==='missing_dest'?{dest:ctx.offer}:{unitPrice:ctx.offer};
+          const updated={...row,...change};
+          updated.fieldSources={...row.fieldSources,[Object.keys(change)[0]]:'suggested'};
+          const charge=zimamFinance.charge(updated);
+          if(charge.valid){
+            const tax=zimamFinance.vat(charge.amount);
+            Object.assign(updated,{netRevenue:charge.amount/100,vatAmount:tax/100,grossAmount:(charge.amount+tax)/100});
+          }
+          const before=db.trips;
+          db.trips=before.map(t=>t===row?updated:t);
+          let saved=false;
+          try{saved=saveDB(true)}catch{}
+          if(!saved){db.trips=before;return stop('تعذّر حفظ التعديل. بقي السند على حاله.')}
+          renderAll();
+        }else return stop('أكمل البيانات من أصل السند قبل المتابعة.');
+        clearDheebanResultStage();setAwnSpotlightActive(false);
+        if(typeof ctx.onResolvedRetry==='function')ctx.onResolvedRetry();
+        return {ok:true,modeApplied:mode};
       }
 
       function getFilteredReviewTrips() {
@@ -33516,25 +33448,26 @@ html[data-training] body{overflow-x:clip}
           [x.currency,x.currencyCode,x.currency_code].every(v=>v==null||str(v).toUpperCase()==='SAR')&&
           ![x.status,x.state,x.paymentStatus,x.auditStatus,x.lifecycleStage].some(v=>
             /pending|disput|adjust|proforma|معلّ?ق|بانتظار|معدّ?ل|ملغ|اعتراض|دائن|مدين/i.test(str(v)));
-        const docs=new Map(), trips=new Map(), locks=new Map(), numbers=new Map(), refs=new Map();
+        const trips=new Map(), locks=new Map(), numbers=new Map(), refs=new Map();
         const entries=new Map(), entryUses=new Map();
         const count=(m,k)=>m.set(k,(m.get(k)||0)+1);
-        const docKey=t=>JSON.stringify([key(normalizePlantNameAr(t.source)),key(t.sourceDocNo??t.docNo)]);
         const notes=new Set([...(tenant.creditNotes||[]),...(tenant.creditDebitNotes||[])]
-          .map(n=>key(n.originalInvoiceNo||n.invoiceNo)));
+          .filter(here).map(n=>key(n.originalInvoiceNo||n.invoiceNo)));
         for(const t of tenant.trips||[]){
+          if(!here(t))continue;
           const id=key(t.id);
           trips.set(id,trips.has(id)?null:t);
           if(t.lockedByInvoiceNo)count(locks,key(t.lockedByInvoiceNo));
-          if(t.auditStatus==='approved'&&!t.isDraft)count(docs,docKey(t));
         }
         for(const iv of tenant.clientInvoices||[]){
+          if(!here(iv))continue;
           count(numbers,key(iv.invoiceNo));
           count(entryUses,key(iv.entryNo));
           if(Array.isArray(iv.tripIds))for(const id of iv.tripIds)count(refs,key(id));
         }
         const reversed=new Set();
         for(const row of tenant.journalEntries||[]){
+          if(!here(row))continue;
           const entry=key(row.entryNo);
           if(!entries.has(entry))entries.set(entry,[]);
           entries.get(entry).push(row);
@@ -33587,7 +33520,7 @@ html[data-training] body{overflow-x:clip}
             const doc=str(t.sourceDocNo??t.docNo), plant=str(t.source);
             if(!live('trips',t)||!approved(t)||!str(t.auditedBy)||!str(t.auditedAt)||
                zimamDeliveryDay(t)>date||!plant||plant==='غير محدد'||!doc||doc==='غير محدد'||
-               (str(t.docNo)&&key(t.docNo)!==key(doc))||docs.get(docKey(t))!==1)
+               (str(t.docNo)&&key(t.docNo)!==key(doc)))
               return unknown('تحقّق من رقم سند الميزان ومصنعه واعتماده وتسليمه وعدم تكراره.');
             const weight=kg(t.netQty), tare=kg(t.tareWt), loaded=kg(t.grossWt), rate=postingUnits(t.unitPrice,4);
             if(t.unit!=='طن'||t.pricingBasis!=='بالطن'||!(tare>0&&weight>0&&loaded-tare===weight&&rate>0&&valid(weight*rate)))
@@ -34729,22 +34662,35 @@ html[data-training] body{overflow-x:clip}
         if (typeof renderProactiveAiStrip === 'function') renderProactiveAiStrip();
 
         let deb = 0, cred = 0;
-        const tProf = {};
-        db.trucks.forEach((tr) => { tProf[tr.code] = { nick: tr.nickname, rev: 0, maint: 0 }; });
-
-        db.journalEntries.forEach((j) => {
+        const tProf = Object.create(null),visibleGate=zimamLedgerGate(db);
+        db.trucks.filter(t=>visibleGate.live('trucks',t)).forEach(tr=>{
+          tProf[tr.code]={nick:tr.nickname,rev:0,maint:0};
+        });
+        db.journalEntries.filter(visibleGate.here).forEach((j) => {
           deb += Number(j.debit) || 0; cred += Number(j.credit) || 0;
           if (j.accountCode === '601010002' && tProf[j.costCenter]) tProf[j.costCenter].rev += (Number(j.credit) || 0) - (Number(j.debit) || 0);
           if ((j.accountCode === '53020006' || j.accountCode === '53020008') && tProf[j.costCenter]) tProf[j.costCenter].maint += (Number(j.debit) || 0) - (Number(j.credit) || 0);
         });
-        db.trips.forEach((tr) => {
-          if (tProf[tr.plate]) {
-            tProf[tr.plate].rev = Math.max(tProf[tr.plate].rev, db.trips.filter((x) => x.plate === tr.plate).reduce((s, x) => s + Number(x.netRevenue || 0), 0));
-            const partsForTr = (db.partsHistory || []).filter((p) => p.truck === tr.plate).reduce((s, p) => s + Number(p.unitNetPrice || 0) * Number(p.qty || 1), 0);
-            const dslForTr = db.trips.filter((x) => x.plate === tr.plate).reduce((s, x) => s + Number(x.dieselTripCost || 0), 0);
-            tProf[tr.plate].maint = Math.max(tProf[tr.plate].maint, partsForTr + dslForTr);
-          }
-        });
+        // Keep truck cards in step with the ledger and aggregate once for the full archive.
+        const operations=new Map();
+        for(const tr of visibleGate.trips){
+          const plate=tr.plate||tr.plateNo;
+          if(!tProf[plate])continue;
+          const amounts=operations.get(plate)||{net:0,cost:0};
+          amounts.net+=zimamFinance.recognized(tr).net;
+          amounts.cost+=zimamFinance.units(tr.dieselTripCost,2)||0;
+          operations.set(plate,amounts);
+        }
+        for(const part of db.partsHistory||[]){
+          const amounts=operations.get(part.truck);
+          if(!amounts||!visibleGate.live('partsHistory',part))continue;
+          const price=zimamFinance.units(part.unitNetPrice,2),qty=zimamFinance.units(part.qty??1,3);
+          if(Number.isSafeInteger(price*qty))amounts.cost+=Math.round(price*qty/1000);
+        }
+        for(const [plate,amounts] of operations){
+          tProf[plate].rev=Math.max(tProf[plate].rev,amounts.net/100);
+          tProf[plate].maint=Math.max(tProf[plate].maint,amounts.cost/100);
+        }
 
         const m = getUnifiedCompanyMetrics(db);
         const pl = computeTruePL(db);
@@ -34872,8 +34818,10 @@ html[data-training] body{overflow-x:clip}
           pillsWrap.innerHTML = mkPill('', '✨ التعرف التلقائي من صورة السند') + (db.trucks || []).slice(0, 12).map((tr) => mkPill(tr.code, `🚛 ${tr.plateNo || tr.code}${tr.driverName ? ' — ' + tr.driverName : ''}`)).join('');
         }
 
-        document.getElementById('trips-cards-list').innerHTML = db.trips.map((tr) => {
-          const pend = String(tr.billingStatus).includes('بانتظار');
+        const issueDay=zimamRiyadhDay(),canIssue=canPrepareInvoice()&&!db.dailyJournals?.[issueDay]?.closed;
+        const available=new Set(visibleGate.trips.filter(t=>!visibleGate.billed(t)&&zimamDeliveryDay(t)<=issueDay));
+        document.getElementById('trips-cards-list').innerHTML = db.trips.filter(tr=>visibleGate.live('trips',tr)).map((tr) => {
+          const pend=canIssue&&!!tr.id&&available.has(tr);
           const tare = Number(tr.tareWt || 0), gross = Number(tr.grossWt || 0);
           const d45 = calcDefect45(gross, tr.unitPrice || 0);
           const destShow = (!tr.dest || tr.dest === 'متجه للتنزيل') ? 'غير محدد' : tr.dest;
@@ -34898,9 +34846,11 @@ html[data-training] body{overflow-x:clip}
                       <option value="مورد وممول وناقل (Buy, Sell & Haul)" ${mdl.includes('مورد') ? 'selected' : ''}>٢- مورد وممول وناقل</option>
                       <option value="مقاول بالباطن (Subcontractor)" ${mdl.includes('الباطن') ? 'selected' : ''}>٣- مقاول بالباطن</option>
                     </select>
-                    <input type="number" id="tr-rate-${esc(tr.id)}" value="${Number(tr.unitPrice || 0)}" placeholder="السعر" class="w-20 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] text-center font-bold num">
+                    <input type="text" inputmode="decimal" id="tr-rate-${esc(tr.id)}" aria-label="سعر السند ${esc(tr.docNo)}" value="${esc(String(tr.unitPrice??''))}" placeholder="السعر" class="w-20 px-2 py-1.5 rounded border border-[var(--border)] bg-[var(--card)] text-center font-bold num">
                     <button type="button" data-bill="${esc(tr.id)}" class="px-3 py-1.5 rounded-lg font-extrabold" style="background:#0B1215;color:#E5C158;">اعتماد الفوترة + ترب 10%</button>
                   </div>
+                ` : !visibleGate.billed(tr) ? `
+                  <div class="text-amber-800">${available.has(tr)?'راجع صلاحية الفوترة واليوم المالي.':'راجع السند والتسليم والتكرار قبل إصدار الفاتورة.'}</div>
                 ` : `
                   <div class="text-left space-y-0.5">
                     <div class="font-extrabold text-sm text-[var(--success)] num">${money(tr.grossAmount)} ر.س</div>
@@ -35496,7 +35446,7 @@ html[data-training] body{overflow-x:clip}
           const isL=charge.flat,rate=charge.rate/10000;
           const net=line.amount/100,vat=line.tax/100,gr=line.gross/100;
           const cm=Number((BigInt(line.amount)*BigInt(commPct)+5000n)/10000n)/100;
-          if(disc)tr.invoiceDiscountSar=line.discount/100;
+          if(disc)tr.invoiceDiscountSar=line.discount/100;else delete tr.invoiceDiscountSar;
           tr.client = displayClient;
           tr.unitPrice = rate; tr.netRevenue = net; tr.vatAmount = vat; tr.grossAmount = gr; tr.driverCommission = cm;
           tr.lockedByInvoiceNo = invCode;
@@ -39052,8 +39002,10 @@ html[data-training] body{overflow-x:clip}
         const bl = e.target.closest('[data-bill]');
         if (bl) {
           const id = bl.dataset.bill;
-          const tr = db.trips.find((x) => x.id === id);
-          if (!tr) return;
+          const gate=zimamLedgerGate(db);
+          const available=gate.trips.filter(t=>String(t.id)===id&&!gate.billed(t));
+          if(!id||available.length!==1)return toast('تغيّر السند أو أهليته. راجع القائمة من جديد.');
+          const original=available[0],tr={...original};
           if(!canPrepareInvoice()||db.dailyJournals?.[zimamRiyadhDay()]?.closed||zimamDeliveryDay(tr)>zimamRiyadhDay())
             return toast('راجع صلاحية الفوترة وتاريخ التسليم واليوم المالي.');
           const rate=zimamFinance.units(document.getElementById('tr-rate-'+id)?.value??tr.unitPrice,4)/10000;
@@ -39064,21 +39016,32 @@ html[data-training] body{overflow-x:clip}
           const isSub = mdl.includes('الباطن');
           const {flat:isL,amount}=zimamFinance.charge(checked);
           const net=amount/100,vat=zimamFinance.vat(amount)/100,gr=(amount+zimamFinance.vat(amount))/100;
-          const cm = isSub ? 0 : Number((net * 0.10).toFixed(2));
-          const subCarrierCost = isSub ? Number((net * 0.85).toFixed(2)) : 0;
-          const invNo = db.nextInvoiceNo++, entryNo = db.nextEntryNo++;
-          tr.contractModel = mdl;
-          const invCode = 'INV-' + invNo;
+          const share=pct=>Number((BigInt(amount)*pct+50n)/100n)/100;
+          const cm=isSub?0:share(10n),subCarrierCost=isSub?share(85n):0;
+          const invNo=db.nextInvoiceNo,entryNo=db.nextEntryNo,invCode='INV-'+invNo;
+          if(![invNo,entryNo].every(n=>Number.isSafeInteger(n)&&n>0&&Number.isSafeInteger(n+1))||
+             (db.clientInvoices||[]).some(v=>gate.here(v)&&toAsciiDigits(v.invoiceNo).trim().toUpperCase()===invCode)||
+             db.journalEntries.some(r=>gate.here(r)&&Number(r.entryNo)===entryNo))
+            return toast('راجع تسلسل الفواتير والقيود. لا يمكن إعادة استخدام الرقم.');
+          const before={...db};
+          db.trips=db.trips.map(t=>t===original?tr:t);
+          db.drivers=(db.drivers||[]).map(d=>({...d}));
+          db.clientInvoices=[...(db.clientInvoices||[])];db.auditLogs=[...(db.auditLogs||[])];
+          db.nextInvoiceNo++;db.nextEntryNo++;
+          tr.contractModel=mdl;delete tr.invoiceDiscountSar;
+          if(zimamFinance.units(tr.unitPrice,4)!==zimamFinance.units(rate,4))
+            tr.fieldSources={...tr.fieldSources,unitPrice:'manual'};
           tr.unitPrice = rate; tr.netRevenue = net; tr.vatAmount = vat; tr.grossAmount = gr; tr.driverCommission = cm;
           tr.lockedByInvoiceNo = invCode;
           tr.billingStatus = `مفوترة وممرحلة (${invCode})`;
           if (!isSub) {
-            const drv = (db.drivers || []).find((d) => d.name && tr.driver && (d.name === tr.driver || tr.driver.includes(d.name.split(' ')[0])));
+            const matches=db.drivers.filter(d=>gate.live('drivers',d)&&(tr.driverId?String(d.id)===String(tr.driverId):tr.driver&&d.name===tr.driver));
+            const drv=matches.length===1?matches[0]:null;
             if (drv) drv.earnedCommissionsSar = Number((Number(drv.earnedCommissionsSar || 0) + cm).toFixed(2));
           }
           const clientTitle = cleanClient(tr.client);
           db.clientInvoices = db.clientInvoices || [];
-          db.clientInvoices.unshift({ invoiceNo: invCode, entryNo, date: nowDate(), clientName: clientTitle, tripsCount: 1, tripIds: [tr.id], totalTons: isL ? 0 : Number(tr.netQty || 0), cargoValueNet: net, vatAmount: vat, totalWithVat: gr, driverCommissionTotal: cm, paidAmount: 0, creditNotesTotal: 0, remainingBalance: gr, paymentStatus: 'غير مسددة', lifecycleStage: 'POSTED', destinationsSummary: `${tr.source} ⬅️ ${tr.dest}` });
+          db.clientInvoices.unshift({ invoiceNo: invCode, entryNo, date: nowDate(), clientName: clientTitle, tripsCount: 1, tripIds: [tr.id], totalTons: isL ? 0 : zimamFinance.units(tr.netQty,3)/1000, cargoValueNet: net, vatAmount: vat, totalWithVat: gr, driverCommissionTotal: cm, paidAmount: 0, creditNotesTotal: 0, remainingBalance: gr, paymentStatus: 'غير مسددة', lifecycleStage: 'POSTED', destinationsSummary: `${tr.source} ⬅️ ${tr.dest}` });
           const newRows = [
             { entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: tr.clientAccount || '11030155', accountName: 'العميل: ' + clientTitle, statement: `فاتورة مبيعات ${invCode} (${mdl}) | سند ${tr.docNo}`, costCenter: tr.plate, debit: gr, credit: 0, vendor: clientTitle, status: 'معتمد ✓' },
             { entryNo, date: nowDate(), uploadedAt: nowDate(), accountCode: '601010002', accountName: 'إيرادات النقل البري والمنتجات', statement: `إيراد رحلة #${tr.tripNo} (${tr.source} ⬅️ ${tr.dest})`, costCenter: tr.plate, debit: 0, credit: net, vendor: clientTitle, status: 'معتمد ✓' },
@@ -39098,7 +39061,12 @@ html[data-training] body{overflow-x:clip}
           }
           db.journalEntries = newRows.concat(db.journalEntries);
           logAuditEntry('محرك العقود والفوترة — زِمَام', `فوترة رحلة #${tr.tripNo} (${mdl})`, `سند ${tr.docNo} | الإجمالي: ${money(gr)} ر.س`);
-          saveDB();
+          let saved=false;
+          try{saved=saveDB(true)}catch{}
+          if(!saved){
+            Object.assign(db,before);
+            return toast('تعذّر حفظ الفاتورة. لم يتغير السند أو القيد أو العمولة.');
+          }
           toast(`تم إصدار الفاتورة بنموذج «${mdl}» وترحيل الإيراد والضريبة ✓`);
           renderAll();
           return;
@@ -47945,7 +47913,7 @@ html[data-training] body{overflow-x:clip}
             const unbilled = (db.trips || []).filter((t) => !t.lockedByInvoiceNo);
             const lockRes = resolveInvoiceLockSmartly(unbilled, unbilled[0]?.client || '');
             if (!lockRes.ok && lockRes.stagedResolution) {
-              const lockReply = `سبب قفل الفاتورة: السند ${lockRes.docNo} يحتاج اعتماد (${lockRes.suggestedDest}) — جهزت لك الحل الفوري قدامك بضغطة موافقة.`;
+              const lockReply = lockRes.msg;
               return { ok: true, totalAlerts: b.total, stagedResolution: true, lockRes, spokenReply: lockReply };
             }
           }
@@ -48580,6 +48548,7 @@ html[data-training] body{overflow-x:clip}
             if (!line) return t;
             const updated = {...t, netRevenue:line.netRevenue, vatAmount:line.vatAmount, grossAmount:line.grossAmount,
               lockedByInvoiceNo:invCode, billingStatus:'مفوترة وممرحلة ('+invCode+')'};
+            delete updated.invoiceDiscountSar;
             matchedTrips.push(updated);
             return updated;
           });
@@ -56394,7 +56363,7 @@ const zimamScan = (() => {
     return hash;
   }
   const sourceLabels={pdf_text:'نص PDF',ocr:'قراءة آلية OCR',manual:'إدخال يدوي',imported:'ملف مستورد',
-    calculated:'محسوب',default:'قيمة افتراضية',driver:'بوابة السائق',existing:'السجل السابق',empty:'بانتظار الإدخال'};
+    calculated:'محسوب',suggested:'اقتراح وافق عليه المراجع',default:'قيمة افتراضية',driver:'بوابة السائق',existing:'السجل السابق',empty:'بانتظار الإدخال'};
   function badge(node,source) {
     const value=Object.hasOwn(sourceLabels,source)?source:'existing';
     node.dataset.source=value;node.dataset.fieldSource=value;
