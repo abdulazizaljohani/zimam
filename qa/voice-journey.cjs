@@ -97,9 +97,27 @@ const app='https://abdulazizaljohani.github.io/zimam/?v=9.0&ota=6ba90632',bridge
  assert.match((await ask('افتح سند الرحلة ٠٠٠٧١')).spokenReply,/00071/);
  await run(()=>resetWorkspaceToInitialHeroState());
  await p.locator('#z-week').tap();
+ const quick=p.locator('#zs-trip-preview');
+ assert.doesNotMatch(await quick.innerText(),/00071/);
+ assert.equal(await quick.locator('tbody tr').count(),0);
+ assert.equal(await quick.locator('#zs-excel').count(),0);
+ await run(()=>{
+   window.pendingTicket=db.trips[0];
+   db.trips[0]={...window.pendingTicket,auditStatus:'approved',delivered:false};
+   resetWorkspaceToInitialHeroState();
+ });
+ await p.locator('#z-week').tap();
+ assert.doesNotMatch(await quick.innerText(),/00071/);
+ await run(()=>{
+   db.trips[0]={...db.trips[0],delivered:true,unloadingDate:zimamRiyadhDay()};
+   resetWorkspaceToInitialHeroState();
+ });
+ await p.locator('#z-week').tap();
  assert.match(await p.locator('#zs-trip-preview').innerText(),/00071/);
+ assert.equal(await quick.locator('tbody tr').count(),1);
+ await run(()=>{db.trips[0]=window.pendingTicket;delete window.pendingTicket;zFocus.check(true)});
  assert.equal(calls.length,0);
- done('Priorities drill into the correct record, and quick report remains local');
+ done('Priorities find a pending record. The local quick report includes the same ticket only after both approval and delivery');
  await ask('اختصر الردود');
  const first=await ask('وش يحتاج مني اليوم؟');
  assert(!first.spokenReply.includes('00071'));

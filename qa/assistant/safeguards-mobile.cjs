@@ -71,6 +71,11 @@ async function answer(c){
     await p.waitForFunction(()=>document.body.innerText.includes('قطع الغيار'));
     assert.equal(await $('zc-advice').count(),0);assert(!((await p.locator('body').innerText()).includes(late)));
     pass('A second local command supersedes a slow chat request without waiting for a provider response');
+    await start();await $('zc-cancel').tap();
+    await words.getByText(/أوقفت انتظار الرد/).waitFor();await idle();
+    release();assert(!await $('zc-cancel').isVisible());
+    assert.equal(await $('zc-advice').count(),0);
+    pass('Explicit stop restores the input without automatically retrying a billed request');
     await start();await run(()=>{authSession={...authSession,userName:'different-operator'};zimamConnections.check()});
     release();
     assert.equal(await run(()=>zimamCopilot.enabled()),false);

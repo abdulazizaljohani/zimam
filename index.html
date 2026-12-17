@@ -24622,6 +24622,10 @@ html body #awn-action-stage :is(p,li,h3,h4,.zc-answer,#voice-action-review),html
   font-size:var(--zc-size,22px)!important;line-height:1.7!important;overflow-wrap:anywhere;white-space:pre-line}
 html body #awn-action-stage button{font-size:clamp(17px,var(--zc-size,22px),21px)!important;white-space:normal;min-height:48px}
 html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-size,22px),22px)!important;line-height:1.5}
+#zc-cancel[hidden]{display:none!important}
+#zc-cancel{font:inherit;font-size:19px;font-weight:800;border:1px solid var(--border);border-radius:12px;background:var(--card);min-height:48px;width:100%;color:var(--foreground)}
+#zs-trip-preview table{font-size:clamp(16px,var(--zc-size,22px),20px)!important}
+#zs-trip-preview small{font-size:16px}
 #zc-advice{font-size:var(--zc-size,22px);line-height:1.68;white-space:pre-line;overflow-wrap:anywhere;unicode-bidi:plaintext}
 #zc-endpoint{white-space:pre-line;unicode-bidi:plaintext;text-align:start}
 #awn-spotlight-panel:has(#zc-advice,.zc-impact,#zc-local) #z-demo-launch{display:none}
@@ -25041,6 +25045,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         <!-- Live Dictation & Direct Answer Display (Hidden on Initial Hero until User Speaks/Types!) -->
         <div id="dheeban-live-caption" class="hidden w-full px-4 py-3 rounded-2xl border bg-[var(--background)] border-[var(--border)] space-y-1.5 select-text text-center sm:text-right">
           <div id="dheeban-agent-transcript" role="status" class="text-base sm:text-lg font-extrabold leading-relaxed text-[var(--foreground)]"></div>
+          <button id="zc-cancel" hidden type="button">إيقاف انتظار الرد</button>
           <div id="zimam-speech-notice" role="status" class="hidden text-xs font-bold text-[var(--muted-foreground)]"></div>
         </div>
       </div>
@@ -51138,8 +51143,12 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
       }
 
       // Static, local explanations. Advice cannot construct or approve transactions.
-      function zReviewImpact(kind){
-        const effects={
+      function zReviewImpact(kind,en=false){
+        const effects=en?{
+          add:['The new record will be available for future work.','A typo may create a duplicate.','Check the list and the spelling first.'],
+          remove:['The selected record leaves the list.','You may lose its reference. Linked records must be reviewed first.','Keep the record and correct its details.'],
+          diesel:['Records fuel and cost for this truck.','A wrong plate or amount changes costs and the journal.','Compare the litres and plate with the receipt.']
+        }:{
           remove:['يخرج السجل المحدد من القائمة.','قد تفقد مرجعه في العمل اليومي. لا يُحذف أي سجل مرتبط به.','احتفظ به وراجع الارتباطات أولًا.'],
           ticket:['ينتقل السند المحدد إلى المحذوفات.','ستتغيّر إحصاءات الرحلات والمبالغ غير المفوترة.','صحّح الحقول فقط إذا كان الخطأ بسيطًا.'],
           price:['يوحّد سعر الطن للعمليات المقبلة.','السعر الخطأ يغيّر حساب الرحلات الجديدة، ولا يصحّح السابقة.','طابق العقد قبل تعديل السعر.'],
@@ -51156,7 +51165,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
           file:['تُضاف البيانات إلى المكان المحدد في زمام.','الوجهة الخطأ أو التكرار قد يغيّر تقاريرك. راجع الحقول المستخرجة.','احتفظ بالأصل واعرض المعاينة مرة أخرى.'],
           layout:['يتغيّر تنظيم الواجهة.','قد يصعب الوصول إلى القسم بعد التغيير.','اترك ترتيب الواجهة الحالي.']
         };
-        const [benefit,risk,alternative]=effects[kind]||effects.edit;
+        const [benefit,risk,alternative]=effects[kind]||effects.edit||effects.add;
         return {benefit,risk,alternative};
       }
       function zReviewKind(intent,plan){
@@ -51173,8 +51182,12 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         if(args.entityType==='client_contract')return 'price';
         return 'add';
       }
-      function zReviewHtml(kind,blocked=''){
-        const r=zReviewImpact(kind);
+      function zReviewHtml(kind,blocked='',en=false){
+        const r=zReviewImpact(kind,en);
+        if(en)return '<section class="zc-impact" data-review="'+esc(kind)+'" lang="en" dir="ltr" aria-label="Review">'+
+          '<strong>'+(blocked?'Action unavailable':'Are you sure?')+'</strong>'+
+          (blocked?'<p>Check any linked records first.</p><p dir="rtl">'+esc(blocked)+'</p>':'')+
+          '<p><b>Benefit</b> '+esc(r.benefit)+'</p><p><b>Risk</b> '+esc(r.risk)+'</p><p><b>Alternative</b> '+esc(r.alternative)+'</p></section>';
         return '<section class="zc-impact" data-review="'+esc(kind)+'" aria-label="نتيجة الإجراء">'+
           '<strong>'+(blocked?'يتعذّر التنفيذ الآن':'هل أنت متأكّد؟')+'</strong>'+
           (blocked?'<p>'+esc(blocked)+'</p>':'')+
@@ -51191,8 +51204,9 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
           clearDheebanResultStage();return 'انتهت المراجعة أو تغيّر السجل. أعد الطلب.';
         }
         if(!pending&&!z21Session?.item?.draft&&!z21Session?.pending&&!zFileAllowed(lastUniversalFileAnalysisBatch))return;
-        const r=zReviewImpact(card.dataset.review);
+        const r=zReviewImpact(card.dataset.review,card.lang==='en');
         card.scrollIntoView({block:'center',behavior:'instant'});
+        if(card.lang==='en')return 'Benefit. '+r.benefit+' Risk. '+r.risk+' Alternative. '+r.alternative+' No changes yet.';
         return 'الفائدة '+r.benefit+' المخاطر '+r.risk+' البديل '+r.alternative+' لم أنفّذ شيئًا.';
       }
       function zLinkedRecord(entity,target,gate){
@@ -51303,20 +51317,24 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         return null;
       }
 
-      function previewAssistantAction(intent, plan, mount=null) {
+      function previewAssistantAction(intent, plan, mount=null, original='') {
         const scope = voiceEditScope();
         if (!voiceEditAllowed(scope)) return {ok:false,spokenReply:'راجع صلاحية الحساب والشركة وحالة اليوم المالي.'};
         if (!plan.ok) return plan;
         const summary = plan.summary;
-        const spokenReply = plan.blocked||summary + '. لم أنفّذ بعد. قل «أكّد التنفيذ» أو «إلغاء».';
+        const kind=zReviewKind(intent,plan);
+        const language=typeof zimamCopilot!=='undefined'&&zimamCopilot?.reply();
+        const prompt=original||document.getElementById('dheeban-user-transcript')?.textContent?.trim()||'';
+        const en=['add','remove','diesel'].includes(kind)&&(/^en\b/i.test(language)||language==='auto'&&/^[a-z]/i.test(prompt));
+        const spokenReply=plan.blocked||summary+(en?'. Say "Confirm execution" or "Cancel" after reviewing.':'. لم أنفّذ بعد. قل «أكّد التنفيذ» أو «إلغاء».');
         const html=
           '<div id="voice-action-review" role="status"><p class="font-bold">' + esc(summary) + '</p>' +
-          zReviewHtml(zReviewKind(intent,plan),plan.blocked)+
-          (plan.blocked?'':'<p class="text-xs">التأكيد متاح لثلاث دقائق ما دامت البيانات لم تتغير.</p>') +
-          '<div class="flex flex-wrap gap-3 pt-2">'+(plan.blocked?'':'<button type="button" class="zimam-touch-48 rounded-xl px-4 text-white font-bold" style="background:#047857">أكّد التنفيذ</button>') +
-          '<button type="button" class="zimam-touch-48 rounded-xl border px-4 font-bold">إلغاء</button></div></div>';
+          zReviewHtml(kind,plan.blocked,en)+
+          (plan.blocked?'':'<p class="text-xs">'+(en?'Review expires after three minutes or a change to the data.':'التأكيد متاح لثلاث دقائق ما دامت البيانات لم تتغير.')+'</p>') +
+          '<div class="flex flex-wrap gap-3 pt-2">'+(plan.blocked?'':'<button type="button" class="zimam-touch-48 rounded-xl px-4 text-white font-bold" style="background:#047857">'+(en?'Confirm execution':'أكّد التنفيذ')+'</button>') +
+          '<button type="button" class="zimam-touch-48 rounded-xl border px-4 font-bold">'+(en?'Cancel':'إلغاء')+'</button></div></div>';
         if(mount){mount.insertAdjacentHTML('beforeend',html);mount.scrollIntoView({block:'start',behavior:'instant'})}
-        else renderDheebanStageCard('مراجعة قبل التنفيذ',html,summary);
+        else renderDheebanStageCard(en?'Review before saving':'مراجعة قبل التنفيذ',html,summary);
         const el=document.getElementById('voice-action-review');
         if (!el) return {ok:false,spokenReply:'تعذر عرض المراجعة. أعد طلبك.'};
         const pending = {scope,intent,el,stamp:JSON.stringify(plan),updatedAt:saasStore.updatedAt};
@@ -51617,7 +51635,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
             clearDheebanResultStage();
             if (/^(?:كيف|هل|وش|ما |متى|لو |ممكن اعرف|ايش|لماذا|ليش|اشرح)|[؟?]$/.test(cleanTxt))
               return refuse('لم يتم التنفيذ. للمراجعة قل الأمر مباشرة مع الاسم أو الرقم والمبلغ.');
-            return finish(previewAssistantAction(localIntent,plan));
+            return finish(previewAssistantAction(localIntent,plan,null,originalCommandWords));
           }
         }
 
@@ -57904,10 +57922,15 @@ var zSheets=(()=>{
         const profileSlot=p=>'zimam.assistant.style.v1/'+JSON.stringify([slot(),session?.host,p.provider,p.model,p.id,p.origin]);
         function interrupt(){
           if(!controller)return;
-          controller.abort();controller=null;
+          controller.abort();controller=null;el('cancel').hidden=true;
           updateDheebanCaption('','');
           setDheebanVisualState('idle','ساحة العمل جاهزة');
         }
+        el('cancel').onclick=()=>{
+          if(!controller)return;
+          interrupt();
+          updateDheebanCaption(null,'أوقفت انتظار الرد. قد تُحتسب المحاولة إذا وصلت إلى المزوّد. تقدر تسأل الآن.');
+        };
         function clear(){
           history=[];interrupt();
           if($('zc-advice')||$('zc-reopen')){
@@ -58251,6 +58274,7 @@ var zSheets=(()=>{
           const live=()=>op===controller&&turn===activeTurnId&&active===p&&z21Allowed(scope)&&enabled()&&!op.signal.aborted;
           clearDheebanResultStage();
           setDheebanVisualState('thinking','أراجع سؤالك…');
+          el('cancel').hidden=false;
           updateDheebanCaption(null,'أراجع سؤالك مع '+title(p)+'…');
           try{
             const data={question,language:prefs.reply,history:p.history?history:[],preference:p.preference};
@@ -58276,7 +58300,7 @@ var zSheets=(()=>{
             renderDheebanStageCard('متابعة الاستشارة','<p>'+esc(message)+'</p><button id="zc-reopen" class="zimam-action-link-green" type="button">مراجعة الإعدادات</button>');
             el('reopen').onclick=openDheebanConnectModal;
             return {ok:false,spokenReply:message};
-          }finally{if(op===controller)controller=null}
+          }finally{if(op===controller){controller=null;el('cancel').hidden=true}}
         }
         check();
         return {check,open,close,ask,enabled,exclusive:()=>prefs.route!=='legacy',
