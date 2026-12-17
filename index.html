@@ -9194,72 +9194,158 @@ function extractPdfOperatorsText(content) {
   return chunks.join('\n').trim();
 }
 
-/**
- * Full Multi-Page PDF Text Extractor (Zero Page Truncation — Reads EVERY Page).
- * Supports raw uncompressed PDF content streams and FlateDecode zlib streams in browser & Node.js.
- * @param {Uint8Array | ArrayBuffer} input
- */
-async function extractFullPdfTextAllPages(input) {
-  const u8 = input instanceof Uint8Array ? input : new Uint8Array(input || 0);
-  if (!u8.length) return { ok: false, pagesCount: 0, text: '', truncated: false };
-
-  const latin = new TextDecoder('latin1').decode(u8);
-  const utfDec = new TextDecoder('utf-8', { fatal: false });
-  const pageMarkers = (latin.match(/\/Type\s*\/Page(?!\s*s)\b/g) || []).length;
-
-  /** @type {string[]} */
-  const pageTexts = [];
-  const streamRe = /stream\r?\n([\s\S]*?)\r?\nendstream/g;
-  let sm;
-  while ((sm = streamRe.exec(latin)) !== null) {
-    const headerSlice = latin.slice(Math.max(0, sm.index - 260), sm.index);
-    const bodyStr = sm[1];
-    const startOffset = sm.index + sm[0].indexOf(bodyStr);
-    const rawBytes = u8.subarray(startOffset, startOffset + bodyStr.length);
-    let decodedStr = bodyStr;
-
-    if (/\/FlateDecode/i.test(headerSlice) && typeof DecompressionStream === 'function') {
-      let inflated = null;
-      for (const fmt of ['deflate', 'deflate-raw']) {
-        try {
-          const ds = new DecompressionStream(fmt);
-          const writer = ds.writable.getWriter();
-          writer.write(rawBytes);
-          writer.close();
-          const buf = await new Response(ds.readable).arrayBuffer();
-          inflated = new Uint8Array(buf);
-          break;
-        } catch (_) {}
-      }
-      if (inflated && inflated.length) {
-        decodedStr = utfDec.decode(inflated);
-      }
-    }
-
-    if (/\bBT\b/.test(decodedStr) || /\bTj\b|\bTJ\b/.test(decodedStr)) {
-      const txt = extractPdfOperatorsText(decodedStr);
-      if (txt) pageTexts.push(txt);
-    }
-  }
-
-  if (!pageTexts.length) {
-    const direct = extractPdfOperatorsText(latin);
-    if (direct) pageTexts.push(direct);
-  }
-
-  const fullText = pageTexts
-    .map((t, idx) => (pageTexts.length > 1 ? `[صفحة ${idx + 1}] ${t}` : t))
-    .join('\n')
-    .trim();
-
-  return {
-    ok: fullText.length > 0,
-    pagesCount: Math.max(pageMarkers, pageTexts.length, fullText ? 1 : 0),
-    extractedPagesCount: pageTexts.length,
-    text: fullText,
-    truncated: false
+// Read data only, never the file's links, form actions or embedded scripts.
+// PDF.js follows the stream's declared filter chain (including ASCII85Decode
+// before FlateDecode). Keep the selected page separate from the all-pages text.
+async function extractFullPdfTextAllPages(input, options={}) {
+  const bytes=input instanceof Uint8Array?input:new Uint8Array(input||0);
+  const fail=reason=>({ok:false,kind:'invalid',reason,pagesCount:0,extractedPagesCount:0,text:'',truncated:false});
+  if(bytes.length>16*1024*1024)return fail('limit');
+  const latin=new TextDecoder('latin1');
+  const header=latin.decode(bytes.subarray(0,24)),end=latin.decode(bytes.subarray(Math.max(0,bytes.length-4096)));
+  const trailer=end.match(/\bstartxref\s+(\d+)\s+%%EOF[\s\0]*$/);
+  if(!/^%PDF-(?:1\.[0-7]|2\.0)(?:\r|\n)/.test(header)||!trailer)return fail('structure');
+  const offset=Number(trailer[1]);
+  if(!(offset>0&&offset<bytes.length)||!/^(?:xref\b|\d+\s+\d+\s+obj\b)/.test(latin.decode(bytes.subarray(offset,offset+64))))
+    return fail('xref');
+  const selected=options.previewPage||0;
+  const collect=(pages,kinds,canvas)=>{
+    const n=pages.filter(Boolean).length;
+    return {ok:true,kind:n===pages.length?'text':n?'mixed':kinds.includes('image')?'image':'blank',
+      pagesCount:pages.length,extractedPagesCount:n,truncated:false,
+      text:pages.map((s,i)=>s&&pages.length>1?'[صفحة '+(i+1)+'] '+s:s).filter(Boolean).join('\n'),
+      ...(selected?{canvas,pageText:pages[selected-1],pageKind:kinds[selected-1]}:{})};
   };
+  if(typeof document==='undefined'||typeof location==='undefined'||location.protocol==='file:'){
+    // A standalone HTML file cannot use module workers. The local text
+    // fallback deliberately refuses previews or unsupported filter chains.
+    if(selected)return fail('reader');
+    return extractSimplePdfStreams(bytes,collect,fail);
+  }
+  let reader;
+  try{
+    const url=new URL('vendor/pdfjs/',location.href);
+    reader=await import(new URL('pdf.min.mjs',url).href);
+    reader.GlobalWorkerOptions.workerSrc=new URL('pdf.worker.min.mjs',url).href;
+  }catch(_){return fail('reader')}
+  let task;
+  try{
+    task=reader.getDocument({data:bytes.slice(),isEvalSupported:false,useWorkerFetch:false,
+      useSystemFonts:true,useWasm:false,disableAutoFetch:true,disableStream:true,disableRange:true,
+      stopAtErrors:true,maxImageSize:24000000,canvasMaxAreaInBytes:16000000,verbosity:0});
+    const pdf=await task.promise;
+    if(!pdf.numPages||pdf.numPages>80||!Number.isInteger(selected)||selected<0||selected>pdf.numPages)return fail('limit');
+    const pages=[],kinds=[];
+    let canvas=null,totalChars=0;
+    for(let i=1;i<=pdf.numPages;i++){
+      const page=await pdf.getPage(i);
+      const data=await page.getTextContent();
+      let text='',y=null;
+      for(const item of data.items){
+        if(typeof item.str!=='string')continue;
+        const line=item.transform?.[5];
+        if(y!=null&&line!=null&&Math.abs(y-line)>2&&!text.endsWith('\n'))text+='\n';
+        text+=item.str+(item.hasEOL?'\n':'');
+        y=line;
+      }
+      text=text.trim();totalChars+=text.length;
+      if(totalChars>2_000_000)return fail('limit');
+      pages.push(text);
+      let kind='text';
+      if(!text){
+        const ops=await page.getOperatorList(),op=reader.OPS;
+        const visible=new Set([op.paintImageXObject,op.paintInlineImageXObject,op.paintImageMaskXObject,
+          op.paintImageXObjectRepeat,op.paintImageMaskXObjectRepeat,op.paintSolidColorImageMask,op.constructPath,op.shadingFill]);
+        kind=ops.fnArray.some(key=>visible.has(key))?'image':'blank';
+      }
+      kinds.push(kind);
+      if(i===selected){
+        const size=page.getViewport({scale:1}),max=Math.max(size.width,size.height);
+        if(!Number.isFinite(max)||max<=0)return fail('structure');
+        const viewport=page.getViewport({scale:Math.min(3,1800/max)});
+        canvas=document.createElement('canvas');
+        canvas.width=Math.max(1,Math.ceil(viewport.width));canvas.height=Math.max(1,Math.ceil(viewport.height));
+        await page.render({canvas,viewport,annotationMode:reader.AnnotationMode.DISABLE,background:'rgb(255,255,255)'}).promise;
+      }
+      page.cleanup();
+    }
+    return collect(pages,kinds,canvas);
+  }catch(e){return fail(e?.name==='PasswordException'?'password':/worker|import.*module/i.test(e?.message)?'reader':'structure')}
+  finally{if(task)try{await task.destroy()}catch(_){}}
 }
+
+// Bounded stream reader for local/Node extraction without a PDF renderer.
+// Do not search compressed bytes for strings that merely resemble operators.
+async function extractSimplePdfStreams(bytes,collect,fail){
+  const limit=8*1024*1024;
+  function ascii85(data){
+    const text=new TextDecoder('ascii').decode(data).replace(/\s/g,'').replace(/^<~/,'');
+    if(!text.endsWith('~>'))throw Error();
+    const out=new Uint8Array(Math.min(limit,data.length*4));
+    let n=0,count=0,word=0;
+    function emit(len){
+      if(word>0xffffffff||n+len>out.length)throw Error();
+      for(let i=0;i<len;i++)out[n++]=(word>>>(24-8*i))&255;
+      word=count=0;
+    }
+    for(const c of text.slice(0,-2)){
+      if(c==='z'&&!count){emit(4);continue}
+      const digit=c.charCodeAt(0)-33;
+      if(digit<0||digit>84)throw Error();
+      word=word*85+digit;
+      if(++count===5)emit(4);
+    }
+    if(count===1)throw Error();
+    if(count){const len=count-1;while(count++<5)word=word*85+84;emit(len)}
+    return out.subarray(0,n);
+  }
+  async function inflate(data){
+    const reader=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate')).getReader();
+    const chunks=[];let length=0;
+    for(;;){
+      const {done,value}=await reader.read();if(done)break;
+      if((length+=value.length)>limit){await reader.cancel();throw Error()}
+      chunks.push(value);
+    }
+    return new Uint8Array(await new Blob(chunks).arrayBuffer());
+  }
+  try{
+    const doc=new TextDecoder('latin1').decode(bytes);
+    if(!/\/Type\s*\/Catalog\b/.test(doc)||/\/Encrypt\b/.test(doc))return fail('reader');
+    const objects=new Map(),pages=[];
+    for(const m of doc.matchAll(/(?:^|[\r\n])(\d+)\s+0\s+obj\b([\s\S]*?)endobj/g)){
+      const body=m[2];objects.set(m[1],{body,at:m.index+m[0].length-6-body.length});
+      if(/\/Type\s*\/Page\b/.test(body))pages.push(body);
+    }
+    if(!pages.length||pages.length>80)return fail('reader');
+    const texts=[],kinds=[];
+    for(const page of pages){
+      const ids=page.match(/\/Contents\s*(\[[^\]]*\]|\d+\s+0\s+R)/)?.[1]||'';
+      const content=[];let image=false;
+      for(const ref of ids.matchAll(/(\d+)\s+0\s+R/g)){
+        const {body,at}=objects.get(ref[1])||{};
+        const start=body?.match(/\bstream(?:\r\n|\r|\n)/);
+        if(!start)return fail('structure');
+        const dict=body.slice(0,start.index),pos=start.index+start[0].length;
+        const length=Number(dict.match(/\/Length\s+(\d+)\b/)?.[1]);
+        if(!Number.isSafeInteger(length)||length>limit||!/^(\r?\n|\r)?endstream\b/.test(body.slice(pos+length)))return fail('reader');
+        let data=bytes.subarray(at+pos,at+pos+length);
+        const filters=dict.match(/\/Filter\s*(\[[^\]]*\]|\/\w+)/)?.[1]||'';
+        for(const [,f] of filters.matchAll(/\/(\w+)/g)){
+          if(f==='ASCII85Decode'||f==='A85')data=ascii85(data);
+          else if(f==='FlateDecode'||f==='Fl')data=await inflate(data);
+          else return fail('reader');
+        }
+        const stream=new TextDecoder().decode(data);
+        image||=/\bDo\b/.test(stream);
+        if(/\bBT\b/.test(stream))content.push(extractPdfOperatorsText(stream));
+      }
+      const text=content.join('\n').trim();texts.push(text);kinds.push(text?'text':image?'image':'blank');
+    }
+    return collect(texts,kinds);
+  }catch(_){return fail('structure')}
+}
+
 
 /**
  * 4-Domain Smart Document Classifier for scanned images & PDFs:
@@ -27072,7 +27158,7 @@ html[data-training] body{overflow-x:clip}
             <div class="bg-[var(--card)] border border-[var(--border)] rounded-2xl p-4 space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h2 class="text-base font-extrabold m-0">🏢 بيانات المنشأة الضريبية والعنوان الوطني</h2>
-                <button type="button" onclick="window._zimamNextUploadPurpose='company_logo';document.getElementById('dheeban-file-in')?.click();" class="cursor-pointer px-3.5 py-2 rounded-xl font-extrabold text-xs" style="background:#D4AF37;color:#08121B;">🖼️ تغيير الشعار</button>
+                <button type="button" id="zimam-logo-picker" class="cursor-pointer px-3.5 py-2 rounded-xl font-extrabold text-xs" style="background:#D4AF37;color:#08121B;">🖼️ تغيير الشعار</button>
               </div>
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
@@ -32542,12 +32628,16 @@ html[data-training] body{overflow-x:clip}
           }
           const stamp=new Date().toISOString(), actor=opened.scope.actor, cents=Math.floor((kg*price+50000)/100000);
           const patch={...fields,unloadingDate:end?normalizeDdMmYyyy(end):'',unitPrice:price/10000};
+          patch.fieldSources={...t.fieldSources};
+          for(const [key,value] of Object.entries(patch)){
+            if(key!=='fieldSources'&&value!==t[key]&&value!=='')patch.fieldSources[key]='manual';
+          }
           if(approve){
             const tax=Math.round(cents*15/100);
             Object.assign(patch,{isDraft:false,delivered:true,needsReview:false,auditStatus:'approved',auditedBy:actor,auditedAt:stamp,
               netQty:kg/1000,grossWt:gross/1000,tareWt:tare/1000,netRevenue:cents/100,vatAmount:tax/100,grossAmount:(cents+tax)/100,
               notes:String(t.notes||'').replace(/^مسودة صورة • (?:بانتظار المراجعة|الصافي المطبوع غير مقروء)$/,'سند صورة تمت مراجعته'),
-              scanDocuments:t.scanDocuments.map(x=>x===d?{...x,reviewedPrintedKg:printed,reviewedBy:actor,reviewedAt:stamp,status:'reviewed'}:x)});
+              scanDocuments:t.scanDocuments.map(x=>x===d?{...x,fieldSources:{...x.fieldSources,printedKg:x.fieldSources?.printedKg||'manual'},reviewedPrintedKg:printed,reviewedBy:actor,reviewedAt:stamp,status:'reviewed'}:x)});
           }
           const message=(approve?'اعتمدت الرحلة للتقرير دون إصدار فاتورة أو قيد.':'حفظت المسودة دون اعتمادها.');
           const result=commitVoiceData(['trips'],()=>{Object.assign(t,patch);return message},'scan_review',message+' '+d.docNo);
@@ -37262,22 +37352,147 @@ html[data-training] body{overflow-x:clip}
         if (btn) btn.textContent = hidden ? '◀️ توسيع الطابور' : '🔽 طي / توسيع';
       });
 
+      // File acceptance belongs at the read boundary. An accept attribute is
+      // just a picker hint, and a renamed file is not a conversion.
+      const zimamFiles=(()=>{
+        const max=16*1024*1024;
+        const mime={
+          pdf:['application/pdf'],png:['image/png'],jpg:['image/jpeg','image/jpg'],webp:['image/webp'],
+          gif:['image/gif'],bmp:['image/bmp'],heic:['image/heic','image/heif'],avif:['image/avif'],
+          csv:['text/csv','application/csv','text/plain','application/vnd.ms-excel'],
+          tsv:['text/tab-separated-values','text/tsv','text/plain'],txt:['text/plain'],
+          json:['application/json','text/json','text/plain'],xml:['text/xml','application/xml','text/plain'],
+          gsr:['text/plain','text/csv'],kml:['application/vnd.google-earth.kml+xml','application/xml','text/xml'],
+          rtf:['text/rtf','application/rtf','text/plain'],doc:['application/msword'],xls:['application/vnd.ms-excel'],
+          docx:['application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/zip'],
+          xlsx:['application/vnd.openxmlformats-officedocument.spreadsheetml.sheet','application/zip'],
+          mp3:['audio/mpeg','audio/mp3'],wav:['audio/wav','audio/x-wav','audio/wave'],
+          ogg:['audio/ogg','application/ogg'],aac:['audio/aac','audio/x-aac'],webm:['audio/webm','video/webm'],
+          m4a:['audio/mp4','audio/x-m4a','audio/m4a'],mp4:['video/mp4','audio/mp4'],mov:['video/quicktime'],mkv:['video/x-matroska']
+        };
+        const ext=f=>String(f?.name??'').toLowerCase().match(/\.([a-z0-9]+)$/)?.[1]?.replace(/^jpeg$/,'jpg').replace(/^heif$/,'heic');
+        const image=f=>['jpg','png','webp','heic','avif','gif','bmp'].includes(ext(f));
+        const receipt=f=>image(f)||ext(f)==='pdf';
+        const fail=message=>{throw Error(message||'صيغة الملف لا تطابق محتواه. راجع الأصل واختر ملفًا صالحًا.')};
+        function notice(message){
+          const old=document.getElementById('zimam-file-message');
+          old?.remove();
+          if(!message)return;
+          const el=document.createElement('div');
+          el.id='zimam-file-message';el.role='alert';el.dir='rtl';
+          el.style.cssText='position:fixed;z-index:20000;bottom:22px;inset-inline:12px;max-width:480px;margin:auto;padding:13px;background:#fff4e5;border:1px solid #d99236;border-radius:14px;color:#6e3810;box-shadow:0 4px 16px #07183025;font-size:14px';
+          const close=document.createElement('button');close.type='button';close.textContent='إغلاق';
+          close.style.cssText='margin-inline-start:10px;text-decoration:underline';close.onclick=()=>el.remove();
+          el.append(message,close);document.body.append(el);
+          setTimeout(()=>el.remove(),12000);
+        }
+        async function validate(f){
+          const e=ext(f),type=String(f?.type||'').toLowerCase().split(';')[0].trim();
+          if(!e||!Object.hasOwn(mime,e))fail('هذا الامتداد غير مدعوم. اختر مستندًا أو صورة بالصيغة الأصلية.');
+          if(!Number.isSafeInteger(f.size)||!f.size)fail('الملف فارغ أو غير قابل للقراءة.');
+          if(f.size>max)fail('الملف أكبر من 16 ميغابايت. اختر ملفًا أصغر.');
+          if(type&&type!=='application/octet-stream'&&!mime[e].includes(type))fail('نوع الملف لا يطابق امتداده. تحقق من الأصل.');
+          const b=new Uint8Array(await f.slice(0,40).arrayBuffer());
+          const sig=(...a)=>a.every((v,i)=>b[i]===v),s=String.fromCharCode(...b);
+          if(s.startsWith('MZ')||sig(0x7f,69,76,70))fail('ملف مرفوض. لا يقبل المساعد الملفات التنفيذية.');
+          if(image(f)){
+            const ok={jpg:sig(255,216,255),png:sig(137,80,78,71,13,10,26,10),webp:s.startsWith('RIFF')&&s.slice(8,12)==='WEBP',
+              gif:/^GIF8[79]a/.test(s),bmp:s.startsWith('BM'),heic:/^ftyp(?:heic|heif|heix|mif1)/.test(s.slice(4)),avif:/^ftyp(?:avif|avis)/.test(s.slice(4))};
+            if(!ok[e])fail();
+            let bmp;
+            try{
+              bmp=await createImageBitmap(f);
+              if(!bmp.width||!bmp.height||bmp.width*bmp.height>24000000)fail();
+            }catch(_){fail('صورة غير صالحة للمعاينة أو تتجاوز 24 ميغابكسل.')}
+            finally{bmp?.close()}
+            return;
+          }
+          if(e==='pdf'){
+            const tail=await f.slice(Math.max(0,f.size-4096)).text();
+            if(!/^%PDF-(?:1\.[0-7]|2\.0)[\r\n]/.test(s)||!/\bstartxref\s+\d+\s+%%EOF[\s\0]*$/.test(tail))
+              fail('ملف PDF تالف أو ناقص. اطلب نسخة سليمة.');
+            return;
+          }
+          if(e==='xlsx'||e==='docx'){
+            if(!sig(80,75,3,4))fail();
+            const raw=new TextDecoder('latin1').decode(await f.arrayBuffer());
+            if(!raw.slice(-65557).includes('PK\u0005\u0006')||!raw.includes('[Content_Types].xml')||
+              !raw.includes(e==='xlsx'?'xl/workbook.xml':'word/document.xml'))fail();
+            return;
+          }
+          if(e==='xls'||e==='doc'){
+            if(!sig(208,207,17,224,161,177,26,225))fail();
+            const book=new TextDecoder('utf-16le').decode(await f.arrayBuffer());
+            if(!(e==='doc'?/WordDocument/:/Workbook|Book/).test(book))fail();
+            return;
+          }
+          if(['mp3','wav','aac','ogg','webm','m4a','mp4','mov','mkv'].includes(e)){
+            const valid=e==='mp3'?s.startsWith('ID3')||b[0]===255&&(b[1]&224)===224:e==='aac'?b[0]===255&&(b[1]&240)===240:
+              e==='wav'?s.startsWith('RIFF')&&s.slice(8,12)==='WAVE':e==='ogg'?s.startsWith('OggS'):
+              e==='webm'||e==='mkv'?sig(26,69,223,163):s.slice(4,8)==='ftyp';
+            if(!valid||f.size<40)fail();
+            return;
+          }
+          let text;
+          try{text=new TextDecoder('utf-8',{fatal:true}).decode(await f.arrayBuffer()).trim()}catch(_){fail()}
+          if(!text||/[\u0000-\u0008\u000b\u000e-\u001f]/.test(text))fail();
+          if(e==='csv'&&!/[,;\t،]/.test(text)||e==='tsv'&&!/\t/.test(text)||e==='rtf'&&!/^\{\\rtf[\s\S]*\}$/.test(text))fail();
+          if(e==='xml'||e==='kml'){
+            const doc=new DOMParser().parseFromString(text,'application/xml');
+            if(doc.querySelector('parsererror')||e==='kml'&&doc.documentElement.localName!=='kml')fail();
+          }
+          if(e==='json'){
+            let obj;try{obj=JSON.parse(text)}catch(_){fail()}
+            if(!obj||typeof obj!=='object')fail();
+            if(obj.tenants||obj.activeTenantId)fail('استخدم استعادة النسخ الاحتياطية في الإعدادات. لم يتغير دفتر الشركة.');
+          }
+        }
+        async function check(files){
+          notice('');
+          try{
+            if(!files.length||files.reduce((s,f)=>s+f.size,0)>64*1024*1024)fail('حجم الدفعة غير صالح. اختر حتى 64 ميغابايت في المرة الواحدة.');
+            for(const f of files)await validate(f);
+            return true;
+          }catch(e){notice(e?.message&&/[\u0600-\u06ff]/.test(e.message)?e.message:'تعذرت قراءة الملف. راجع صيغته.');return false}
+        }
+        async function review(files){
+          if(!files.length)return;
+          const scope=voiceEditScope();
+          if(!voiceEditAllowed(scope))return notice('تعذر فتح المستند. راجع صلاحية الجلسة واليوم المالي.');
+          if(files.length===1)return zimamScan.start(files[0]);
+          if(!await check(files)||!voiceEditAllowed(scope))return;
+          // No automated batch posting. Each attachment gets a distinct preview.
+          document.getElementById('zimam-review-files')?.remove();
+          const box=document.createElement('details');box.id='zimam-review-files';box.open=true;box.dir='rtl';
+          box.style.cssText='position:fixed;z-index:1050;bottom:12px;inset-inline:12px;max-width:430px;margin:auto;padding:12px 16px;background:var(--card);color:var(--foreground);border:1px solid #6ba498;border-radius:15px;box-shadow:0 5px 20px #04172b30;max-height:40dvh;overflow:auto';
+          const title=document.createElement('summary');title.textContent='اختر مرفقًا للمراجعة · '+files.length;box.append(title);
+          const close=()=>{box.remove();clearInterval(timer)};
+          const timer=setInterval(()=>{if(!box.isConnected||!voiceEditAllowed(scope))close()},500);
+          for(const file of files){
+            const button=document.createElement('button');button.type='button';button.textContent=file.name;
+            button.style.cssText='display:block;width:100%;text-align:start;min-height:44px;overflow-wrap:anywhere;border-bottom:1px solid #819d9744';
+            button.onclick=()=>{
+              if(!voiceEditAllowed(scope))return close();
+              box.open=false;
+              if(receipt(file))return zimamScan.start(file);
+              return ingestUniversalFilesIntelligently([file],{source:'assistant',interactiveProposal:true});
+            };
+            box.append(button);
+          }
+          const cancel=document.createElement('button');cancel.type='button';cancel.textContent='إنهاء مراجعة الدفعة';cancel.onclick=close;
+          cancel.style.cssText='min-height:44px;color:#ac3a16';box.append(cancel);
+          document.body.append(box);
+        }
+        return {check,receipt,image,ext,review,notice};
+      })();
+
+
       // Chrome & Mobile Fast Batch File Input & Drag-and-Drop (Images OR Mixed PDF / Word / Excel)
       document.getElementById('cfo-multi-in')?.addEventListener('change', async (e) => {
         const rawFiles = Array.from(e.target.files || []);
         e.target.value = '';
         if (!rawFiles.length) return;
-        const hasNonImg = rawFiles.some((f) => {
-          const nm = String(f.name || '').toLowerCase();
-          const tp = String(f.type || '').toLowerCase();
-          return !tp.startsWith('image/') && !/\.(jpe?g|png|webp|heic|gif|bmp)$/i.test(nm);
-        });
-        if (hasNonImg && typeof ingestUniversalFilesIntelligently === 'function') {
-          return ingestUniversalFilesIntelligently(rawFiles, { source: 'scanner' });
-        }
-        toast(`⚡ جاري تجهيز الصور للقراءة الذكية السريعة (${rawFiles.length} صورة)...`);
-        const safeMemItems = await snapshotFilesToMemoryBlobs(rawFiles);
-        await processRealImageFilesBatch(safeMemItems);
+        return ingestUniversalFilesIntelligently(rawFiles,{source:'scanner',interactiveProposal:true});
       });
 
       const scanDropzone = document.getElementById('scanner-upload-dropzone');
@@ -37289,16 +37504,7 @@ html[data-training] body{overflow-x:clip}
           scanDropzone.classList.remove('ring-2', 'ring-amber-400');
           const rawFiles = Array.from(e.dataTransfer?.files || []);
           if (!rawFiles.length) return;
-          const hasNonImg = rawFiles.some((f) => {
-            const nm = String(f.name || '').toLowerCase();
-            const tp = String(f.type || '').toLowerCase();
-            return !tp.startsWith('image/') && !/\.(jpe?g|png|webp|heic|gif|bmp)$/i.test(nm);
-          });
-          if (hasNonImg && typeof ingestUniversalFilesIntelligently === 'function') {
-            return ingestUniversalFilesIntelligently(rawFiles, { source: 'scanner' });
-          }
-          const safeMemItems = await snapshotFilesToMemoryBlobs(rawFiles);
-          await processRealImageFilesBatch(safeMemItems);
+          return ingestUniversalFilesIntelligently(rawFiles,{source:'scanner',interactiveProposal:true});
         });
       }
 
@@ -37322,7 +37528,8 @@ html[data-training] body{overflow-x:clip}
       document.getElementById('cfo-cam-in')?.addEventListener('change', async (e) => {
         const rawFiles = Array.from(e.target.files || []);
         if (!rawFiles.length) { e.target.value = ''; return; }
-        const memSnap = await snapshotFileToMemoryBlob(rawFiles[0], 'صورة-' + (burstBasket.length + 1) + '.jpg');
+        if(!await zimamFiles.check(rawFiles)||!rawFiles.every(zimamFiles.image)){e.target.value='';return}
+        const memSnap = await snapshotFileToMemoryBlob(rawFiles[0], rawFiles[0].name);
         e.target.value = '';
         const mediaRef = await storeMediaInIdb(memSnap.blob);
         burstBasket.push({ name: memSnap.name, blob: memSnap.blob, mediaRef });
@@ -37334,7 +37541,7 @@ html[data-training] body{overflow-x:clip}
         if (!burstBasket.length) return;
         const items = burstBasket.splice(0, burstBasket.length);
         renderBurstBasket();
-        await processRealImageFilesBatch(items);
+        await zimamFiles.review(items.map(x=>new File([x.blob],x.name,{type:x.blob.type})));
       });
 
       document.getElementById('btn-sel-filtered')?.addEventListener('click', () => {
@@ -37879,6 +38086,7 @@ html[data-training] body{overflow-x:clip}
           </div>
         `;
         modal.classList.remove('hidden');
+        zimamScan.showSources(tr,body);
         if(scannedTicket(tr)){zReviewedScan.open(tr,body);return;}
         // Async hydration from zimam_voucher_images (by voucher.id or dvNo) so image appears even after sync!
         loadVoucherPreviewFromIdb(tr).then((hydratedUrl) => {
@@ -48424,6 +48632,7 @@ html[data-training] body{overflow-x:clip}
       }
 
       async function commitUniversalFileBatchToErp(batch = lastUniversalFileAnalysisBatch) {
+        if(batch?.reviewScope&&!voiceEditAllowed(batch.reviewScope))return {ok:false,msg:'تغيّرت جلسة المراجعة. افتح الملف من جديد.'};
         if (!batch) return { ok: false, committedCount: 0, msg: 'لا توجد ملفات محللة لإضافتها.' };
         const editSnapshot = beginVoiceUndo(['trips', 'drivers', 'employees', 'trucks', 'clientInvoices', 'invoices', 'govComplianceDocs', 'driverAdvances', 'payrollRuns', 'journalEntries', 'qoyodCustomers', 'qoyodAccounts', 'customSheets', 'gpsFuelLogs']);
         const sEng = globalThis.__ZIMAM_SMART_ENGINE__;
@@ -48523,6 +48732,7 @@ html[data-training] body{overflow-x:clip}
             grossAmount: Number((netRev + vatAmt).toFixed(2)),
             billingStatus: 'بانتظار الفوترة',
             auditStatus: 'pending_audit',
+            fieldSources:Object.fromEntries(Object.keys(tr).filter(k=>tr[k]!=null&&tr[k]!=='').map(k=>[k,'imported'])),
             extraColumns: tr.extraColumns || {}
           });
           addedTrips++;
@@ -49007,6 +49217,7 @@ html[data-training] body{overflow-x:clip}
 
       async function executeSmartFileProposalPlacement(proposalId = '', customNameOverride = '') {
         const batch = lastUniversalFileAnalysisBatch;
+        if(batch?.reviewScope&&!voiceEditAllowed(batch.reviewScope))return {ok:false,msg:'تغيّرت جلسة المراجعة. افتح الملف من جديد.'};
         if (!batch) return { ok: false, msg: 'لا يوجد ملف بانتظار الموافقة حالياً.' };
         const comp = batch.fileComprehension || {};
         const targetId = proposalId || comp.recommendedProposalId || 'commit_matched_erp';
@@ -49237,6 +49448,7 @@ html[data-training] body{overflow-x:clip}
 
       // v21.0.0 Pillar #6: Direct Command Classification & Immediate Save Without Re-Asking!
       async function commitBatchDirectlyToExplicitTarget(batch, explicitSpec) {
+        if(batch?.reviewScope&&!voiceEditAllowed(batch.reviewScope))return {ok:false,msg:'تغيّرت جلسة المراجعة. افتح الملف من جديد.'};
         if (!batch || !explicitSpec) return { ok: false, msg: 'لا توجد بيانات أو وجهة محددة.' };
         const sEng = globalThis.__ZIMAM_SMART_ENGINE__;
         const qMod = globalThis.__ZIMAM_QOYOD__;
@@ -49329,6 +49541,7 @@ html[data-training] body{overflow-x:clip}
           }
         }
 
+        if(batch.reviewScope)Object.defineProperty(customClone,'reviewScope',{value:batch.reviewScope});
         const committed = await commitUniversalFileBatchToErp(customClone);
         const directMsg = `تم تصنيف وحفظ الملف مباشرة في «${labelAr}» بناءً على أمرك (${committed.totalCommitted || batch.combinedRows?.length || 1} سجل) بدون انتظار تأكيد إضافي.`;
         updateLiveIngestProgress(100, `✅ ${directMsg}`, 'done');
@@ -49347,7 +49560,16 @@ html[data-training] body{overflow-x:clip}
       async function ingestUniversalFilesIntelligently(rawFilesList, opts = {}) {
         const rawFiles = Array.from(rawFilesList || []);
         if (!rawFiles.length) return { ok: false, fileCount: 0, msg: 'لم يتم تحديد ملفات.' };
-        const fileNames = rawFiles.map((f, idx) => String(f?.name || `ملف_${idx + 1}`));
+        const scope=voiceEditScope();
+        if(!voiceEditAllowed(scope)||zTraining&&rawFiles.some(f=>!zimamFiles.image(f))){
+          zimamFiles.notice('استيراد هذا الملف غير متاح في الجلسة الحالية.');return {ok:false}
+        }
+        if(rawFiles.some(zimamFiles.receipt)){
+          pendingDirectPlacementIntent=null;
+          return zimamFiles.review(rawFiles);
+        }
+        if(!await zimamFiles.check(rawFiles)||!voiceEditAllowed(scope))return {ok:false};
+        const fileNames=rawFiles.map(f=>f.name);
 
         try {
           setWorkspaceControlState('dock');
@@ -49363,58 +49585,6 @@ html[data-training] body{overflow-x:clip}
             const tp = String(f.type || '').toLowerCase();
             if (tp.startsWith('image/') || /\.(jpe?g|png|webp|heic|gif|bmp)$/i.test(nm)) imgFiles.push(f);
             else docFiles.push(f);
-          }
-
-          // Special Company Logo Upload Intent Routed Through Single Input
-          if (window._zimamNextUploadPurpose === 'company_logo' && imgFiles.length) {
-            window._zimamNextUploadPurpose = '';
-            try {
-              const frozenLogo = await snapshotFilesToMemoryBlobs([imgFiles[0]]);
-              const logoUrl = frozenLogo[0]?.previewUrl || frozenLogo[0]?.dataUrl || '';
-              if (logoUrl) {
-                db.profile = db.profile || {};
-                db.profile.logoDataUrl = logoUrl;
-                saveDB();
-                renderAll();
-                const msgLogo = '✅ تم تحديث وحفظ شعار المنشأة في ملفك.';
-                renderAttachedFilesNotificationTray(rawFiles, 'done', 100);
-                updateLiveIngestProgress(100, msgLogo, 'done');
-                lastUploadedFileStatus = {
-                  hasFile: true,
-                  fileNames,
-                  timestamp: Date.now(),
-                  ok: true,
-                  recordsCommitted: 1,
-                  sheetsRead: 0,
-                  targetSections: ['هوية وشعار المنشأة'],
-                  error: ''
-                };
-                updateDheebanCaption(null, msgLogo);
-                toast(msgLogo);
-                return { ok: true, logoUpdated: true, msg: msgLogo, spokenReply: msgLogo };
-              }
-            } catch (_) {}
-          }
-
-          // Pure scanner image batch retains native ultra-fast voucher scanner flow
-          if (opts.source === 'scanner' && !docFiles.length && imgFiles.length) {
-            updateLiveIngestProgress(28, `قراءة بايتات ${imgFiles.length} صورة سند...`, 'running');
-            const safeImgs = await snapshotFilesToMemoryBlobs(imgFiles);
-            await processRealImageFilesBatch(safeImgs);
-            renderAttachedFilesNotificationTray(rawFiles, 'done', 100);
-            updateLiveIngestProgress(100, `تم استلام وفحص ${imgFiles.length} صورة سند بنجاح`, 'done');
-            lastUploadedFileStatus = {
-              hasFile: true,
-              fileNames,
-              timestamp: Date.now(),
-              ok: true,
-              recordsCommitted: imgFiles.length,
-              sheetsRead: 0,
-              targetSections: ['السندات والرحلات'],
-              error: ''
-            };
-            renderAwnProactiveRadar();
-            return { ok: true, routedToFastScanner: true, fileCount: imgFiles.length };
           }
 
           setAwnSpotlightActive(true);
@@ -49451,36 +49621,6 @@ html[data-training] body{overflow-x:clip}
           for (const df of frozenDocs) {
             const fnLow = df.name.toLowerCase();
             const u8 = new Uint8Array(df.buf || 0);
-            if (fnLow.endsWith('.json')) {
-              try {
-                const parsedJson = JSON.parse(new TextDecoder('utf-8').decode(u8) || '{}');
-                if (parsedJson && typeof parsedJson === 'object' && parsedJson.tenants && parsedJson.activeTenantId) {
-                  saasStore = parsedJson;
-                  db = saasStore.tenants[saasStore.activeTenantId] || db;
-                  if (sEng && typeof sEng.autoSanitizeCorruptedRecords === 'function') {
-                    sEng.autoSanitizeCorruptedRecords(db);
-                  }
-                  saveDB();
-                  renderAll();
-                  renderAwnProactiveRadar();
-                  const restoreMsg = `تم استرجاع النسخة الاحتياطية (${Object.keys(saasStore.tenants).length} شركة، ${(db.trips || []).length} رحلة، ${(db.drivers || []).length} سائق).`;
-                  updateLiveIngestProgress(100, `تم الاستلام والقراءة والحفظ بنجاح — ${restoreMsg}`, 'done');
-                  lastUploadedFileStatus = {
-                    hasFile: true,
-                    fileNames,
-                    timestamp: Date.now(),
-                    ok: true,
-                    recordsCommitted: (db.trips || []).length + (db.drivers || []).length,
-                    sheetsRead: 1,
-                    targetSections: ['قاعدة البيانات الكاملة'],
-                    error: ''
-                  };
-                  renderDheebanStageCard('تم استرجاع النسخة الاحتياطية', `<div class="zimam-calm-explain">${esc(restoreMsg)}</div>`, restoreMsg);
-                  return { ok: true, restoredBackup: true, fileCount: rawFiles.length, msg: restoreMsg, spokenReply: restoreMsg };
-                }
-              } catch (_) {}
-            }
-
             if (fnLow.endsWith('.gsr') || fnLow.endsWith('.kml')) {
               const rawTele = new TextDecoder('utf-8', { fatal: false }).decode(u8);
               const stsEng = globalThis.__ZIMAM_STS_TELEMATICS__;
@@ -49567,37 +49707,6 @@ html[data-training] body{overflow-x:clip}
               aiW?.salesInvoices?.forEach((si) => extractedSalesInvoices.push(si));
               confidenceScores.push((extractedDrivers.length || extractedTrips.length || extractedExpenses.length) ? 0.9 : 0.78);
               summaries.push({ fileName: df.name, kindLabel: '📝 مستند Word', summary: aiW?.summary || wParas.slice(0, 2).join(' — ') || 'مستند مقروء' });
-            } else if (fnLow.endsWith('.pdf') || df.type === 'application/pdf') {
-              let bin = '';
-              for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
-              const b64 = typeof btoa === 'function' ? btoa(bin) : '';
-              const pdfFull = (sEng && typeof sEng.extractFullPdfTextAllPages === 'function')
-                ? await sEng.extractFullPdfTextAllPages(u8)
-                : { pagesCount: 1, text: new TextDecoder('utf-8', { fatal: false }).decode(u8) };
-              const fullPdfText = String(pdfFull?.text || '').trim();
-              const aiPdf = await analyzeDocumentViaGeminiOrLocal({ fileName: df.name, mimeType: 'application/pdf', base64Data: b64, textContent: fullPdfText });
-              aiPdf?.drivers?.forEach((d) => extractedDrivers.push(d));
-              aiPdf?.trips?.forEach((t) => extractedTrips.push(t));
-              aiPdf?.expenses?.forEach((ex) => extractedExpenses.push(ex));
-              aiPdf?.salesInvoices?.forEach((si) => extractedSalesInvoices.push(si));
-              if (aiPdf?.tableHeaders?.length && !combinedHeaders.length) combinedHeaders = aiPdf.tableHeaders;
-              if (aiPdf?.tableRows?.length) aiPdf.tableRows.forEach((r) => combinedRows.push(r));
-
-              if (fullPdfText && !aiPdf?.drivers?.length && !aiPdf?.trips?.length) {
-                const pdfLines = fullPdfText.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-                const pdfGrid = pdfLines.map((l) => l.split(/\s{2,}|\t|\||،/).map((c) => c.trim()).filter(Boolean)).filter((r) => r.length >= 2);
-                if (pdfGrid.length >= 2) {
-                  const infP = inferDriversOrTripsFromRows(pdfGrid);
-                  extractedDrivers.push(...(infP.drivers || []));
-                  extractedAdvances.push(...(infP.advances || []));
-                  extractedTrips.push(...(infP.trips || []));
-                }
-              }
-              const clsPdf = (sEng && typeof sEng.classifyDocumentPayloadSmart === 'function')
-                ? sEng.classifyDocumentPayloadSmart({ fileName: df.name, text: fullPdfText, extracted: aiPdf })
-                : { domain: 'weighbridge_trip', confidence: 0.85, labelAr: 'ملف PDF' };
-              confidenceScores.push(Number(clsPdf.confidence || 0.85));
-              summaries.push({ fileName: df.name, kindLabel: `📕 PDF (${pdfFull?.pagesCount || 1} صفحة)`, summary: aiPdf?.summary || `${clsPdf.labelAr} (${Math.max(1, Math.round(u8.length / 1024))} KB)` });
             } else if (/^(audio|video)\//i.test(df.type) || /\.(mp3|wav|m4a|ogg|webm|aac|mp4|mov|mkv)$/i.test(fnLow)) {
               let bin = '';
               for (let i = 0; i < u8.length; i += 8192) bin += String.fromCharCode.apply(null, u8.subarray(i, i + 8192));
@@ -49767,54 +49876,17 @@ html[data-training] body{overflow-x:clip}
             detailedSummaryText
           };
 
-          // v21.0.0 Pillar #6 — Direct Command Placement Rule:
-          // If the user explicitly commanded a target (e.g. "ارفع الملف وصنفه في الرواتب" or "ضعه في فواتير قيود"),
-          // classify and commit DIRECTLY into that specified target without asking confirmation!
-          const typedTextNow = typeof document !== 'undefined' ? String(document.getElementById('dheeban-text-in')?.value || '').trim() : '';
-          const explicitTarget =
-            opts.explicitTarget ||
-            pendingDirectPlacementIntent ||
-            ((opts.directCommandText || typedTextNow) && sEng && typeof sEng.detectExplicitTargetPlacementFromCommand === 'function'
-              ? sEng.detectExplicitTargetPlacementFromCommand(opts.directCommandText || typedTextNow)
-              : null);
-
-          if (explicitTarget && explicitTarget.targetKey) {
-            pendingDirectPlacementIntent = null;
-            if (typedTextNow && typeof document !== 'undefined') {
-              const tInEl = document.getElementById('dheeban-text-in');
-              if (tInEl) tInEl.value = '';
-            }
-            renderAttachedFilesNotificationTray(rawFiles, 'done', 100);
-            const directRes = await commitBatchDirectlyToExplicitTarget(lastUniversalFileAnalysisBatch, explicitTarget);
-            lastUploadedFileStatus = {
-              hasFile: true,
-              fileNames,
-              timestamp: Date.now(),
-              ok: true,
-              stagedAwaitingApproval: false,
-              recordsCommitted: Number(directRes.totalCommitted || combinedRows.length || 1),
-              sheetsRead: allAnalyzedSheets.length,
-              targetSections: [explicitTarget.labelAr || 'القسم المحدد'],
-              error: ''
-            };
-            setDheebanVisualState('idle', '✓ تم التصنيف والحفظ المباشر');
-            return directRes;
-          }
-
-          // Smart Classification (No Target Specified): Read Content First & Present Clickable Placement Options!
-          const shouldProposeAndAskApproval =
-            opts.autoCommit === false ||
-            (opts.autoCommit !== true && (
-              opts.interactiveProposal === true ||
-              batchConfidence < 0.75 ||
-              Boolean(fileComprehension?.isDifferentEntityFromActiveCompany) ||
-              Number(fileComprehension?.operationalCustomCount || 0) > 0
-            ));
-
-          if (shouldProposeAndAskApproval) {
+          // Read and stage only. The original file, a command, or an OCR
+          // suggestion cannot authorize posting or replacing a company store.
+          pendingDirectPlacementIntent=null;
+          if(!voiceEditAllowed(scope)){lastUniversalFileAnalysisBatch=null;return {ok:false}}
+          Object.defineProperty(lastUniversalFileAnalysisBatch,'reviewScope',{value:scope});
+          {
             if (opts.interactiveProposal === true && isDheebanGeminiConnected()) {
               updateLiveIngestProgress(88, '⚡ مراجعة محتوى الأوراق واقتراح المكان الأنسب...', 'running');
-              await consultHighNeonForFileComprehension(lastUniversalFileAnalysisBatch);
+              const staged=lastUniversalFileAnalysisBatch;
+              await consultHighNeonForFileComprehension(staged);
+              if(staged!==lastUniversalFileAnalysisBatch||!voiceEditAllowed(scope))return {ok:false};
             }
             const totalRowsOrRecs = fileComprehension?.totalRowsAllSheets || combinedRows.length || totalDetectedEntities;
             renderAttachedFilesNotificationTray(rawFiles, 'done', 100);
@@ -49829,7 +49901,7 @@ html[data-training] body{overflow-x:clip}
               timestamp: Date.now(),
               ok: true,
               stagedAwaitingApproval: true,
-              recordsCommitted: totalRowsOrRecs,
+              recordsCommitted: 0,
               sheetsRead: allAnalyzedSheets.length,
               targetSections: targetSections.length ? targetSections : ['بانتظار اختيار المسار المقترح'],
               error: ''
@@ -49857,62 +49929,6 @@ html[data-training] body{overflow-x:clip}
             };
           }
 
-          // Programmatic / Explicit Auto-Commit (`opts.autoCommit === true`)
-          if (totalDetectedEntities > 0) {
-            const committed = await commitUniversalFileBatchToErp(lastUniversalFileAnalysisBatch);
-            const committedCount = Number(committed.totalCommitted || totalDetectedEntities || 0);
-            const secSummary = targetSections.length ? targetSections.join('، ') : 'قاعدة البيانات';
-            renderAttachedFilesNotificationTray(rawFiles, 'done', 100);
-            updateLiveIngestProgress(
-              100,
-              `✅ تم الاستلام والقراءة والحفظ بنجاح (${committedCount} سجل في: ${secSummary})`,
-              'done'
-            );
-            lastUploadedFileStatus = {
-              hasFile: true,
-              fileNames,
-              timestamp: Date.now(),
-              ok: Boolean(committed.ok),
-              recordsCommitted: committedCount,
-              sheetsRead: allAnalyzedSheets.length,
-              targetSections,
-              error: committed.ok ? '' : 'لم تُعتمد سجلات'
-            };
-            renderAwnProactiveRadar();
-            const autoMsg = committed.msg || 'تمت قراءة الملف وحفظه مباشرة في قاعدة البيانات.';
-            updateDheebanCaption(null, autoMsg);
-            setDheebanVisualState('idle', '✓ تم الحفظ في قاعدة البيانات');
-            return {
-              ...committed,
-              autoCommitted: true,
-              batchConfidence,
-              batch: lastUniversalFileAnalysisBatch,
-              fileCount: rawFiles.length,
-              sheetsRead: allAnalyzedSheets.length,
-              targetSections,
-              extractedDriversCount: extractedDrivers.length,
-              extractedTripsCount: extractedTrips.length,
-              imageCount: remainingVoucherImages.length,
-              spokenReply: autoMsg
-            };
-          }
-
-          const emptyMsg = 'الملف فارغ أو لا يحتوي على صفوف قابلة للإدراج.';
-          renderAttachedFilesNotificationTray(rawFiles, 'error', 100);
-          updateLiveIngestProgress(100, `❌ ${emptyMsg}`, 'error');
-          lastUploadedFileStatus = {
-            hasFile: true,
-            fileNames,
-            timestamp: Date.now(),
-            ok: false,
-            recordsCommitted: 0,
-            sheetsRead: allAnalyzedSheets.length,
-            targetSections: [],
-            error: emptyMsg
-          };
-          updateDheebanCaption(null, emptyMsg);
-          setDheebanVisualState('idle', 'ساحة العمل جاهزة');
-          return { ok: false, fileCount: rawFiles.length, totalCommitted: 0, msg: emptyMsg, spokenReply: emptyMsg };
         } catch (err) {
           const crashMsg = `تعذّرت قراءة أو تحليل الملف: ${err?.message || 'ملف تالف أو غير مدعوم'}`;
           renderAttachedFilesNotificationTray(rawFiles, 'error', 100);
@@ -52355,63 +52371,43 @@ html[data-training] body{overflow-x:clip}
         e.preventDefault();e.stopPropagation();
         if(!e.repeat)document.getElementById('dheeban-file-in')?.click();
       });
+      // A cancelled logo chooser must never consume the next receipt upload.
+      document.getElementById('zimam-logo-picker')?.addEventListener('click',()=>{
+        const scope=voiceEditScope();
+        if(!voiceEditAllowed(scope)||zTraining)return toast('راجع صلاحية تعديل شعار المنشأة.');
+        const picker=document.createElement('input');
+        picker.type='file';picker.accept='image/jpeg,image/png,image/webp';
+        picker.onchange=async()=>{
+          const file=picker.files?.[0];
+          if(!file||!voiceEditAllowed(scope))return;
+          if(!zimamFiles.image(file)||!await zimamFiles.check([file]))return toast('اختر صورة شعار صالحة.');
+          try {
+            const logo=await readFileAsDataUrl(file);
+            if(!voiceEditAllowed(scope)||!logo)return;
+            db.profile ||= {};
+            const old=db.profile.logoDataUrl;
+            db.profile.logoDataUrl=logo;
+            if(saveDB(true)===false){db.profile.logoDataUrl=old;return toast('تعذّر حفظ الشعار. راجع مساحة الجهاز.')}
+            renderAll();toast('تم حفظ شعار المنشأة.');
+          } catch(_){toast('تعذرت قراءة صورة الشعار.')}
+        };
+        picker.click();
+      });
       document.getElementById('dheeban-file-in')?.addEventListener('change', async (e) => {
         const inputEl = e.target;
         const rawFiles = Array.from(inputEl?.files || []);
         if(zTraining&&rawFiles.some(f=>!/^image\/(png|jpeg|webp)$/i.test(f.type))){inputEl.value='';toast('استخدم صورة تدريبية فقط. استيراد ملفات الشركة متوقف.');return}
-        if(rawFiles.length===1&&/^image\/(jpeg|png|webp)$/i.test(rawFiles[0].type)&&!pendingDirectPlacementIntent){
-          inputEl.value='';
-          return zimamScanDocument(rawFiles[0]);
+        if(rawFiles.some(zimamFiles.receipt)){
+          inputEl.value='';pendingDirectPlacementIntent=null;
+          return zimamFiles.review(rawFiles);
         }
         if (!rawFiles.length) {
           if (inputEl) inputEl.value = '';
           return;
         }
         dheebanHasGreeted = true;
-        setAwnSpotlightActive(true);
-        setWorkspaceControlState('dock');
-        renderAttachedFilesNotificationTray(rawFiles, 'reading', 12);
-        updateLiveIngestProgress(12, `استلام ${rawFiles.length} ملف وبدء القراءة والفهم...`, 'running');
-        let preReadFiles = [];
-        try {
-          preReadFiles = await Promise.all(rawFiles.map(async (f) => {
-            const buf = await f.arrayBuffer();
-            return {
-              name: f.name || 'file',
-              type: f.type || '',
-              size: Number(f.size || buf.byteLength || 0),
-              lastModified: f.lastModified || Date.now(),
-              _preBuf: buf,
-              slice: (...args) => new Blob([buf], { type: f.type || 'application/octet-stream' }).slice(...args),
-              arrayBuffer: async () => buf
-            };
-          }));
-        } catch (readErr) {
-          const errMsg = `تعذّرت قراءة الملف من الجهاز: ${readErr?.message || 'ملف غير قابل للقراءة'}`;
-          renderAttachedFilesNotificationTray(rawFiles, 'error', 100);
-          lastUploadedFileStatus = {
-            hasFile: true,
-            fileNames: rawFiles.map((x) => String(x?.name || 'file')),
-            timestamp: Date.now(),
-            ok: false,
-            recordsCommitted: 0,
-            sheetsRead: 0,
-            targetSections: [],
-            error: errMsg
-          };
-          updateLiveIngestProgress(100, `❌ ${errMsg}`, 'error');
-          renderDheebanStageCard(
-            'تعذّرت قراءة الملف المرفوع',
-            `<div class="p-3 rounded-xl border border-red-400 bg-red-50 text-red-900 font-bold text-sm">${esc(errMsg)}</div>
-             <div class="pt-2"><button type="button" onclick="document.getElementById('dheeban-file-in')?.click()" class="zimam-action-link-green cursor-pointer">📎 إعادة اختيار الملف</button></div>`,
-            errMsg
-          );
-          updateDheebanCaption(null, errMsg);
-          return { ok: false, error: errMsg, spokenReply: errMsg };
-        } finally {
-          if (inputEl) inputEl.value = '';
-        }
-        return ingestUniversalFilesIntelligently(preReadFiles, { source: 'assistant', preReadDone: true, interactiveProposal: true });
+        inputEl.value='';
+        return ingestUniversalFilesIntelligently(rawFiles,{source:'assistant',interactiveProposal:true});
       });
 
       function triggerOpeningAutoGreetingOnce() {
@@ -55970,6 +55966,8 @@ const zimamScan = (() => {
       const doc={...item,tenantId:db.tenantId??db.tenant_id??db.id,actor:authSession.userName,createdAt:new Date().toISOString(),mediaRef:MEDIA_REF_PREFIX+k};
       row.scanDocuments=[...docs(row),doc];
       if(item.kind==='ticket'){
+        row.fieldSources={...row.fieldSources};
+        for(const [field,original] of Object.entries(fieldMap))if(item.fieldSources?.[original])row.fieldSources[field]=item.fieldSources[original];
         row.docUrl=doc.mediaRef;
         if(target?.isDraft&&!target.sourceDocNo){
           row.sourceDocNo=item.docNo;
@@ -56018,6 +56016,13 @@ const zimamScan = (() => {
       (doc.liters?doc.liters+' لتر • ':'')+money(doc.amountHalalas/100)+' ريال'].join('  ·  ');
     pic.dataset.mediaRef=doc.mediaRef;pic.src=resolveMediaSrcSync(doc.mediaRef);
     preview(pic);pic.click();body.append(pic);
+    for(const [key,source] of Object.entries(doc.fieldSources||{})){
+      const name=fields[key]||({kind:'نوع المستند',calculatedKg:'الصافي المحسوب'})[key];
+      if(!name)continue;
+      const line=document.createElement('p'),mark=document.createElement('small');
+      line.textContent=name+' · '+(key==='kind'?labels[doc.kind]:key==='amount'?money(doc.amountHalalas/100):doc[key]??'—');
+      badge(mark,source);line.append(mark);body.append(line);
+    }
   });
   function perceptualHash(image){
     const c=document.createElement('canvas');
@@ -56029,45 +56034,90 @@ const zimamScan = (() => {
     for(let j=0;j<8;j++)for(let i=j*9;i<j*9+8;i++)hash+=l(i)>l(i+1)?'1':'0';
     return hash;
   }
-  async function start(file) {
+  const sourceLabels={pdf_text:'نص PDF',ocr:'قراءة آلية OCR',manual:'إدخال يدوي',imported:'ملف مستورد',
+    calculated:'محسوب',driver:'بوابة السائق',existing:'السجل السابق',empty:'بانتظار الإدخال'};
+  function badge(node,source) {
+    const value=Object.hasOwn(sourceLabels,source)?source:'existing';
+    node.dataset.source=value;node.dataset.fieldSource=value;
+    node.textContent=sourceLabels[value];
+    node.style.cssText='display:inline-block;max-width:100%;font-size:11px;line-height:1.6;border-radius:6px;font-weight:700;padding:1px 5px;margin-inline-start:4px;background:'+
+      (value==='manual'?'#fff0d8;color:#854307':value==='empty'?'#eef2f5;color:#465967':'#e0f4ee;color:#085d51');
+  }
+  const fieldMap={docNo:'docNo',plateNo:'plate',loadingDate:'date',grossWt:'grossKg',tareWt:'tareKg',netQty:'calculatedKg'};
+  function showSources(t,body){
+    const doc=docs(t).find(d=>d?.kind==='ticket');
+    const sources=t.fieldSources||{};
+    for(const input of body.querySelectorAll('[id^=mdl-f-]')){
+      const key=input.id.slice(6),label=input.parentElement.querySelector('label');
+      if(!label)continue;
+      label.htmlFor=input.id;
+      const mark=document.createElement('small');label.append(mark);
+      badge(mark,sources[key]||doc?.fieldSources?.[fieldMap[key]]||(input.value?'existing':'empty'));
+      input.addEventListener('input',()=>badge(mark,input.value?'manual':'empty'));
+    }
+  }
+  async function prepare(file,number){
+    if(zimamFiles.ext(file)==='pdf'){
+      const reader=globalThis.__ZIMAM_SMART_ENGINE__;
+      const result=await reader.extractFullPdfTextAllPages(new Uint8Array(await file.arrayBuffer()),{previewPage:number});
+      if(!result.ok||!result.canvas){
+        const reasons={reader:'تعذر تحميل قارئ PDF المحلي. افتح الموقع من رابط الشركة وأعد المحاولة.',
+          limit:'ملف PDF يتجاوز الحد المدعوم للصفحات أو النص. قسّمه قبل المراجعة.',
+          password:'ملف PDF مشفّر. اختر نسخة مسموحة غير محمية.'};
+        throw Error(reasons[result.reason]||'ملف PDF غير صالح أو تالف. راجع الأصل.');
+      }
+      return {canvas:result.canvas,pdf:true,page: number,count:result.pagesCount,text:result.pageText,kind:result.pageKind};
+    }
+    const bmp=await createImageBitmap(file),canvas=document.createElement('canvas');
+    try {
+      const scale=Math.min(1,1900/Math.max(bmp.width,bmp.height));
+      canvas.width=Math.max(1,Math.round(bmp.width*scale));
+      canvas.height=Math.max(1,Math.round(bmp.height*scale));
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bmp,0,0,canvas.width,canvas.height);
+    } finally { bmp.close(); }
+    return {canvas,pdf:false,count:1,text:''};
+  }
+  async function start(file,options={}) {
     if(!file||document.getElementById('zimam-scan-review'))return;
     const scope=voiceEditScope();
     if(!scanAllowed(scope)||!voiceEditAllowed(scope))return toast('افتح شركة بصلاحية تعديل ويومًا غير مقفل.');
-    if(!/^image\/(jpeg|png|webp)$/i.test(file.type)||!file.size||file.size>16*1024*1024)
-      return toast('اختر صورة JPEG أو PNG أو WebP بحجم لا يتجاوز 16 ميغابايت.');
+    if(!await zimamFiles.check([file])||!scanAllowed(scope)||!voiceEditAllowed(scope)||document.getElementById('zimam-scan-review'))return;
+    if(!zimamFiles.receipt(file))return zimamFiles.notice('هذا النوع غير مدعوم في مراجعة السندات.');
     clearDheebanResultStage();
     const {el,body,valid}=modal(scope,'مراجعة مستند الرحلة');
-    const editable=()=>valid()&&voiceEditAllowed(scope);
+    const editable=()=>valid()&&voiceEditAllowed(scope)&&(!options.current||options.current());
     body.setAttribute('aria-live','polite');
-    body.textContent='أجهّز الصورة للمراجعة…';
+    body.textContent='أجهّز المستند للمراجعة…';
     try {
-      const bmp=await createImageBitmap(file),canvas=document.createElement('canvas');
-      try {
-        const scale=Math.min(1,1900/Math.max(bmp.width,bmp.height));
-        canvas.width=Math.max(1,Math.round(bmp.width*scale));
-        canvas.height=Math.max(1,Math.round(bmp.height*scale));
-        const ctx=canvas.getContext('2d');
-        ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bmp,0,0,canvas.width,canvas.height);
-      } finally { bmp.close(); }
+      const prepared=await prepare(file,options.page||1);
+      if(!editable())return el.close();
+      const {canvas,pdf}=prepared;
+
       let photo=canvas.toDataURL('image/jpeg',.86);
       if(photo.length>2150000)photo=canvas.toDataURL('image/jpeg',.67);
       const bytes=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(photo)));
       const digest=Array.from(bytes,n=>n.toString(16).padStart(2,'0')).join('');
       if(!editable())return el.close();
-      if(duplicate(digest)){body.textContent='هذه الصورة مرفقة من قبل. لم أرسلها أو أحفظها ثانية.';return;}
+      if(duplicate(digest)&&prepared.count===1){body.textContent='هذه الصورة مرفقة من قبل. لم أرسلها أو أحفظها ثانية.';return;}
       const visual=perceptualHash(canvas);
       const {records:rows,local}=index();
       // Similar forms can belong to distinct deliveries. Never drop a document on dHash alone.
       const similar=rows.some(t=>docs(t).some(d=>local(d)&&typeof d.visual==='string'&&d.visual.length===64&&
         [...visual].reduce((n,b,i)=>n+(b!==d.visual[i]?1:0),0)<=2));
       let source='القراءة الآلية غير متصلة. أدخل الحقول أو الصق نص المستند.',text='';
-      if(typeof TextDetector==='function')try {
+      if(pdf){
+        text=prepared.text;
+        source=text?'نص PDF · راجع كل حقل مع الصفحة الأصلية.':prepared.kind==='image'?
+          'PDF مصوّر بلا طبقة نصية. كبّر الصفحة وأدخل البيانات يدويًا.':'صفحة PDF فارغة. اختر صفحة تحتوي على المستند.';
+      }
+      if(!pdf&&typeof TextDetector==='function')try {
         const rows=await new TextDetector().detect(canvas);
         text=rows.map(r=>r.rawValue).join('\n');
         if(text)source='قراءة الجهاز • تحقّق من الحقول.';
       } catch(_){}
       if(!editable())return el.close();
-      if(!text&&photo.length<=2150000&&typeof zimamConnections!=='undefined'&&zimamConnections?.available?.('scan')){
+      if(!pdf&&!options.submission&&!text&&photo.length<=2150000&&typeof zimamConnections!=='undefined'&&zimamConnections?.available?.('scan')){
         if(similar){
           body.textContent='توجد صورة مشابهة. راجع المستند قبل إرساله للقراءة.';
           const more=document.createElement('button');
@@ -56085,6 +56135,7 @@ const zimamScan = (() => {
       }
       if(!editable())return el.close();
       if(similar)source+=' توجد صورة مشابهة. راجع الرقم.';
+      if(options.submission)source='من بوابة السائق · '+options.submission.name+' · '+options.submission.plate+' · '+source;
       const style='box-sizing:border-box;width:100%;min-width:0;min-height:42px;background:transparent;color:inherit;padding:6px 8px;border:1px solid #8697a977;border-radius:9px;font-size:16px';
       body.innerHTML='<p>'+esc(source)+'</p><img><details><summary style="padding-block:8px;cursor:pointer">نص الصورة ومصدر الحقول</summary>'+
         '<textarea maxlength="24000" rows="4" style="'+style+'" aria-label="نص الصورة"></textarea>'+
@@ -56100,7 +56151,40 @@ const zimamScan = (() => {
       const pic=body.querySelector('img');pic.src=photo;preview(pic);
       const get=k=>body.querySelector('#scan-'+k), keys=['kind',...Object.keys(fields)],saveBtn=get('save');
       const data=()=>Object.fromEntries(keys.map(k=>[k,get(k).value]));
-      const recheck=()=>plan(data(),digest);
+      const labelsByKey={},origins={};
+      for(const k of keys){
+        const tag=document.createElement('small');
+        tag.id='scan-source-'+k;get(k).before(tag);labelsByKey[k]=tag;
+        get(k).setAttribute('aria-describedby',tag.id);
+      }
+      const mark=(key,origin)=>{
+        origins[key]=!get(key).value||key==='kind'&&get(key).value==='unknown'?'empty':origin;
+        badge(labelsByKey[key],origins[key]);
+      };
+      const recheck=()=>{
+        const checked=plan(data(),digest);
+        const visible=keys.filter(k=>origins[k]!=='empty'&&get(k).parentElement.style.display!=='none');
+        checked.item.fieldSources=Object.fromEntries(visible.map(k=>[k,origins[k]]));
+        if(checked.item.calculatedKg)checked.item.fieldSources.calculatedKg='calculated';
+        if(pdf)checked.item.sourcePage=prepared.page;
+        if(options.submission)checked.item.submissionId=options.submission.id;
+        if(checked.stamp)checked.stamp=JSON.stringify([checked.stamp,checked.item.fieldSources,checked.item.sourcePage,checked.item.submissionId]);
+        return checked;
+      };
+      if(prepared.count>1){
+        const wrap=document.createElement('label'),select=document.createElement('select');
+        wrap.textContent='الصفحة المراد مراجعتها';select.id='scan-page';select.style.cssText=style;
+        for(let page=1;page<=prepared.count;page++)select.add(new Option('صفحة '+page+' من '+prepared.count,String(page)));
+        select.value=String(prepared.page);wrap.append(select);body.prepend(wrap);
+        select.onchange=()=>{
+          const next=Number(select.value);
+          if(!editable()||busy||next===prepared.page)return;
+          const resume=()=>{if(scanAllowed(scope)&&voiceEditAllowed(scope))start(file,{...options,page:next})};
+          el.addEventListener('close',resume,{once:true});el.close();
+        };
+      }
+
+
       let latest=null,busy=false;
       function refresh(){
         if(!editable())return el.close();
@@ -56112,20 +56196,27 @@ const zimamScan = (() => {
         const {error,item,target}=latest;
         get('calc').textContent=item.calculatedKg?'الصافي المحسوب '+item.calculatedKg.toLocaleString('en-US')+' كجم'+(item.printedKg?'':' • المطبوع غير مقروء'):'';
         get('hint').textContent=error||(target?'اقتراح إرفاق بالمسودة '+(target.docNo||target.tripNo||target.id)+' • '+(target.driver||item.plate):'سيُضاف السند كمسودة رحلة جديدة');
-        saveBtn.disabled=busy||!!error;saveBtn.style.opacity=error||busy?'.5':'1';
+        const blank=pdf&&prepared.kind==='blank';
+        if(blank)get('hint').textContent='الصفحة فارغة. اختر صفحة أخرى.';
+        if(get('page'))get('page').disabled=busy;
+        saveBtn.disabled=busy||!!error||blank;saveBtn.style.opacity=saveBtn.disabled?'.5':'1';
         saveBtn.textContent=busy?'جارٍ الحفظ…':error?'راجع البيانات':target?'إرفاق بالمسودة بعد المراجعة':'حفظ مسودة وفتح السند';
       }
       const input=body.querySelector('textarea');
       input.value=text.slice(0,24000);
       function extract(){
         const {data:read,ambiguous,evidence}=parse(input.value);
-        keys.forEach(k=>get(k).value=read[k]||'');
+        const origin=input.value!==text.slice(0,24000)?'manual':pdf?'pdf_text':text?'ocr':'manual';
+        keys.forEach(k=>{get(k).value=read[k]||'';mark(k,origin)});
+        if(options.submission&&!get('plate').value){
+          get('plate').value=options.submission.plate;mark('plate','driver');
+        }
         get('evidence').textContent=evidence.join(' • ');
         get('ambiguity').textContent=ambiguous.length?'وجدت أكثر من قيمة لـ '+ambiguous.join('، ')+'. تحقق يدويًا.':'';
         refresh();
       }
       get('parse').onclick=extract;
-      keys.forEach(k=>get(k).oninput=refresh);
+      keys.forEach(k=>get(k).oninput=()=>{mark(k,'manual');refresh()});
       extract();
       saveBtn.onclick=async()=>{
         if(busy||!editable()||!latest?.stamp||latest.stamp!==recheck().stamp){refresh();return;}
@@ -56134,6 +56225,7 @@ const zimamScan = (() => {
         const checkUnchanged=()=>!document.hidden&&editable()&&latest===check;
         try {
           const row=await save(check,photo,checkUnchanged,recheck);
+          if(options.saved)await options.saved(row);
           el.close();
           toast('حُفظ المرفق في مسودة الرحلة • لم يُرحّل شيء.');
           if(scanAllowed(scope)&&check.item.kind==='ticket')openSplitScreenVoucherModal(row.id);
@@ -56142,9 +56234,14 @@ const zimamScan = (() => {
           if(valid()){refresh();get('hint').textContent='تعذر حفظ المرفق. تحقق من السجل ومساحة الجهاز ثم أعد المحاولة.';}
         }
       };
-    }catch(_){if(valid())body.textContent='تعذر تجهيز الصورة. جرّب صورة أصغر أو الإدخال اليدوي من قسم السندات.';}
+    }catch(e){
+      if(valid()){
+        body.id='scan-error';body.setAttribute('role','alert');
+        body.textContent=/[ء-ي]/.test(e.message)?e.message:'تعذر تجهيز المستند. راجع نوع الملف وصلاحية الصورة.';
+      }
+    }
   }
-  return {start,parse,plan};
+  return {start,parse,plan,showSources,prepare};
 })();
 
       // ZIMAM 22 scan END
