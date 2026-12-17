@@ -54938,8 +54938,11 @@ html[data-training] body{overflow-x:clip}
             snapshot.mapped=a.rows.reduce((count,r)=>count+Number(goodPoint(r)),0);
           }
           pulse.draw();
-          if(!op.home&&(initial||fitAll))requestAnimationFrame(()=>revealMap(snapshot));
           message((mode==='live'?'استلام الخادم ':mode==='demo'?'أمثلة وهمية دون اتصال · ':'قراءة محلية دون حفظ · ')+when(at));
+          // The mini-map hides its placeholder on the next frame. Let that
+          // layout commit before the one explicit scroll to the full-size map.
+          if(!op.home&&(initial||fitAll))
+            requestAnimationFrame(()=>requestAnimationFrame(()=>revealMap(snapshot)));
         }
         function finish(op){if(op===busy){busy=null;$('btn-sts-sync-live').disabled=false;updateBar();showFixTime()}}
         function demo(){

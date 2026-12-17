@@ -94,6 +94,19 @@ module.exports=async({test,open,root,assert})=>{
     await id('zt-options').tap();
     const r=await refresh(0,pair(0),false,true);assert.equal(r.state,'first');assert.equal(r.markers,2);return r;
   });
+  await test('GPS-VIEW','ثبات شريط التحديث والخريطة بعد إخفاء إطار الانتظار في 360×800','GPS-sim',async()=>{
+    const position=await a.evaluate(async()=>{
+      // Sample a settled layout, not a transient pass while scroll anchoring is active.
+      for(let n=0;n<6;n++)await new Promise(resolve=>requestAnimationFrame(resolve));
+      const top=document.querySelector('#zo-map-bar').getBoundingClientRect().top;
+      const bottom=document.querySelector('#zo-map svg').getBoundingClientRect().bottom;
+      return {top,bottom,width:innerWidth,height:innerHeight,waiting:!document.getElementById('zo-waiting').hidden};
+    });
+    assert.equal(position.width,360);assert.equal(position.height,800);
+    assert.equal(position.waiting,false);
+    assert(position.top>=55&&position.top<=110&&position.bottom<position.height,JSON.stringify(position));
+    return {...position,preview:await a.shot('gps-pair-360')};
+  });
   await test('GPS-LOSS','محاكاة تعذّر الاتصال 60 ثانية مع الاحتفاظ بوقت الرصد','GPS-sim',async()=>{
     const evidence=[];
     for(const s of [1,31,60]){
