@@ -24165,6 +24165,13 @@ const ZIMAM_VOICE_OS = {
 #zl-modal .zl-subtitle{font-size:15px;font-weight:800;margin:0 0 6px}
 #zl-modal #zl-advanced{border-block-start:1px solid #d6e4e5;padding-top:10px}
 #zl-modal #zl-advanced[open]>summary{margin-bottom:12px}
+#zl-modal #zl-login-t,#zl-modal #zl-device-save{background:#006959;color:white}
+#zl-device{padding:12px;background:#eef8f5;border:1px solid #c2e3da;border-radius:16px;color:#153e3d;display:grid;gap:9px}
+#zl-device[hidden],#zl-modal[data-service="qoyod"] #zl-track-mode{display:none}
+#zl-device label,#zl-track-mode label{font-size:17px;font-weight:800}
+#zl-device select,#zl-track-mode select{width:100%;min-height:48px;padding:6px;font-size:16px;border:1px solid #9cbcb8;border-radius:10px;background:white;color:#174139}
+#zl-device p,#zl-track-mode small{font-size:15px;line-height:1.65;display:block}
+#zl-track-mode{margin-block:8px}
 .zlink *{box-sizing:border-box;min-width:0}
 .zlink header,.zlink .zl-actions,.zlink .zq-label{display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:space-between}
 .zlink header{padding:15px 18px;background:#102e3c;color:white;border-top:4px solid #d9b365}
@@ -25005,10 +25012,10 @@ html[data-training] body{overflow-x:clip}
         <h3 class="zl-subtitle">الدخول بحسابك</h3>
         <div class="zl-account">
           <a id="zl-login-q" href="https://app.qoyod.com/users/sign_in" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">دخول قيود</a>
-          <a id="zl-login-t" href="https://sactracking.com/" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">دخول التتبّع</a>
+          <button type="button" id="zl-login-t" aria-controls="zl-advanced">ربط التتبّع هنا</button>
         </div>
       </div>
-      <div class="zl-tip">سجّل دخولك في موقع الخدمة الذي يفتح في تبويب مستقل. لا يطّلع زِمام على كلمة مرورك أو جلستك. تسجيل الدخول وحده لا يحدّث البيانات هنا.</div>
+      <div class="zl-tip" id="zl-intro">تُضبط بيانات المزوّد على الخادم الخاص فقط.</div>
       <div>
         <h3 class="zl-subtitle">قراءة تقرير من حسابك</h3>
         <div class="zl-account">
@@ -25023,20 +25030,37 @@ html[data-training] body{overflow-x:clip}
       </div>
       <div class="zl-banner" id="zl-status" role="status" aria-live="polite"></div>
       <p class="zl-tip" id="zl-tools" hidden></p>
-      <details id="zl-advanced"><summary>إعدادات التحديث عبر بوابة الشركة</summary>
+      <section id="zl-device" hidden aria-label="تفضيلات قراءة المواقع">
+        <label for="zl-device-rate">متى تتحدّث المواقع؟</label>
+        <select id="zl-device-rate"></select>
+        <p id="zl-device-cost"></p>
+        <p id="zl-device-state" role="status"></p>
+        <button id="zl-device-save" type="button">تذكّر التتبّع على هذا الجهاز</button>
+      </section>
+      <details id="zl-advanced"><summary id="zl-advanced-label">إعدادات التحديث عبر بوابة الشركة</summary>
       <div id="zl-setup">
         <label for="zl-url">عنوان بوابة الشركة الموثوقة</label>
         <input id="zl-url" dir="ltr" type="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="https://…" maxlength="250">
         <label for="zl-code">رمز اقتران مؤقت من مسؤول البوابة</label>
         <input id="zl-code" dir="ltr" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="47" placeholder="zp1_…">
         <div class="zl-tip">لا تُدخل كلمة المرور أو مفتاح أي مزوّد. تأكد من عنوان البوابة قبل إرسال رمز الجلسة. لا يحفظ زِمام الرمز بعد إعادة تحميل الصفحة.</div>
+        <div id="zl-track-mode">
+          <label for="zl-rate">تحديث المواقع أثناء فتح زمام</label>
+          <select id="zl-rate">
+            <option value="once">عند الفتح ثم بالضغط على تحديث</option>
+            <option value="0">يدوي فقط</option><option value="15">كل ١٥ ثانية</option>
+            <option value="30" selected>كل ٣٠ ثانية</option><option value="60">كل دقيقة</option>
+            <option value="120">كل دقيقتين</option>
+          </select>
+          <small id="zl-cost"></small>
+        </div>
         <button type="button" class="zl-primary" id="zl-pair">التحقق والاقتران</button>
       </div>
       </details>
       <button type="button" id="zl-disconnect" hidden>إنهاء الاقتران ومسح العرض</button>
       <details><summary>كيف يعمل الربط؟</summary>
         <div>للربط التلقائي يلزم خادم شركة مخوّل يتولى الاتصال بواجهات المزوّدين. يربط الرمز زِمام بالشركة النشطة مؤقتًا للقراءة فقط. <span id="zl-help-t">يبدأ التتبّع بعد اقتران خدمته أثناء ظهور الصفحة.</span> <span id="zl-help-q">اختر «تحديث» في الفواتير لقراءة قيود.</span> تحقّق من وصول القراءات وتاريخها قبل استخدامها.</div>
-        <div>فتح موقع المزوّد يستفيد من جلسته في المتصفح إن كانت صالحة. لا ينقل الجلسة إلى زِمام. يمكنك أيضًا تجربة التحليل أو قراءة ملف مصدّر من داخل كل قسم.</div>
+        <div>التحديث من خادم الشركة مستقل عن تسجيل الدخول في مواقع المزوّدين. لا نفتح تبويبًا لقراءة المواقع.</div>
       </details>
     </div>
   </dialog>
@@ -26794,7 +26818,7 @@ html[data-training] body{overflow-x:clip}
                 <select id="zp-interval">
                   <option value="15">كل ١٥ ثانية</option><option value="30" selected>كل ٣٠ ثانية</option>
                   <option value="60">كل دقيقة</option><option value="120">كل دقيقتين</option>
-                  <option value="0">إيقاف مؤقت</option>
+                  <option value="once">عند الفتح ثم يدوي</option><option value="0">يدوي فقط</option>
                 </select>
                 <small id="zp-state"></small>
               </div>
@@ -30904,6 +30928,7 @@ html[data-training] body{overflow-x:clip}
 
       let authSession = loadAuthSession();
       function saveAuthSession() {
+        zimamConnections?.sessionChanged();
         cancelActiveMic();
         clearCommandWords();
         updateDheebanCaption('', '');
@@ -51248,7 +51273,7 @@ html[data-training] body{overflow-x:clip}
             '<p><b>للجداول</b> · اعمل لي جدول جوجل شيت لرحلات الأسبوع هذا، السائق واللوحة والطن والديزل وفرق الفاتورة. لإنشاء ملف خاص اربط بوابة الشركة أولًا.</p>' +
             '<p><b>للتفضيلات</b> · بعد تجهيز الجدول قل «تذكّر هذا» أو «انس تفضيل الجدول». قل «اختصر الردود» لقراءة أول أولوية و«فصّل الردود» لسماع الباقي.</p>' +
             '<p><b>للتنقّل</b> · افتح الصيانة، افتح الرواتب، افتح الديزل.</p>' +
-            '<p><b>لحساباتك</b> · دخول قيود، دخول التتبّع، افتح ربط الشركة. استخدم موقع الخدمة لإدخال بياناتك.</p>' +
+            '<p><b>لحساباتك</b> · دخول قيود، دخول التتبّع، افتح ربط الشركة. يتم التتبّع داخل زمام.</p>' +
             '<p><b>لقيود</b> · جرّب قيود، حدّث قيود، فروقات قيود.</p>' +
             '<p><b>للتتبّع</b> · جرّب التتبّع، وين السيارات، وش يحتاج تعبئة، مين أكثر انتظار، أعلى معدل استهلاك.</p>' +
             '<p><b>عند تعثّر الميكروفون</b> · افتح «الصوت والربط» لفحص الإذن واختيار التفريغ ثم جرّب «تسجيل بديل». لتجربة نطق الرد اضغط «جرّب الصوت».</p>' +
@@ -54461,6 +54486,7 @@ html[data-training] body{overflow-x:clip}
             }
             if(training())return refreshTraining();
             if(readable())return sync(false,false,true);
+            if(!current)zimamConnections.restoreDevice(true);
             if(current?.mode==='file'&&onHome())return report(true);
             feedback=current?.mode==='file'?'ملف ثابت · لا تحديث حي':current?.mode==='demo'?'محاكاة · بلا اتصال':'غير مرتبط · لا توجد قراءة';
             render();
@@ -55070,7 +55096,7 @@ html[data-training] body{overflow-x:clip}
           }
           function controls(){
             box.hidden=!paired();
-            $('zp-state').textContent=box.hidden?'':!delay?'متوقف مؤقتًا':navigator.onLine===false?
+            $('zp-state').textContent=box.hidden?'':!delay?'اضغط على تحديث لطلب قراءة واحدة.':navigator.onLine===false?
               'آخر رصد متاح · يتواصل التحديث عند عودة الشبكة':failures?
               'تعذّر التحديث · محاولة جديدة '+stamp(next):'التحديث التالي '+stamp(next)+' · ما دامت الصفحة ظاهرة';
             clockUpdate();notify();
@@ -55091,17 +55117,18 @@ html[data-training] body{overflow-x:clip}
           }
           function pair(){
             if(!zimamConnections?.pairedTracking())return;
-            scope=voiceEditScope();select.value='30';schedule(15000);
+            scope=voiceEditScope();select.value=zimamConnections.trackingRate();
+            delay=Number(select.value)*1000||0;schedule(Math.min(delay,15000));
           }
           function empty(){
             if(!zimamConnections?.pairedTracking())return;
-            scope=voiceEditScope();delay=30000;select.value='30';
+            scope=voiceEditScope();select.value=zimamConnections.trackingRate();delay=Number(select.value)*1000||0;
             failures=1;schedule(60000);
           }
           function start(){
             clearTimeout(timer);
             if(!scope&&zimamConnections?.pairedTracking()){
-              scope=voiceEditScope();select.value='30';delay=30000;
+              scope=voiceEditScope();select.value=zimamConnections.trackingRate();delay=Number(select.value)*1000||0;
             }
           }
           function finish(outcome){
@@ -55127,8 +55154,9 @@ html[data-training] body{overflow-x:clip}
           document.addEventListener('visibilitychange',resume);
           window.addEventListener('offline',resume);window.addEventListener('online',resume);
           select.onchange=()=>{
-            if(!paired()||!['0','15','30','60','120'].includes(select.value))return;
-            delay=Number(select.value)*1000;
+            if(!paired()||!['0','once','15','30','60','120'].includes(select.value))return;
+            delay=Number(select.value)*1000||0;
+            zimamConnections.setTrackingRate(select.value);
             if(!delay&&busy?.auto)interrupt();
             schedule(delay);showFixTime();
           };
@@ -55425,7 +55453,7 @@ html[data-training] body{overflow-x:clip}
             'المركبات '+fmt(t.vehicles)+'، المتحركة '+fmt(t.moving)+'، والقراءات القديمة '+fmt(t.stale)+'.')};
         }
         return {ask,check,erase,allowed,refreshTraining,refreshPanel,homeRefresh:miniMap.refresh,homeReport:miniMap.report,onFleetHome:miniMap.onHome,
-          previewPair:()=>training()&&miniMap.choosePair(['1235','1238'].map(plate=>engine.plateKey(plate))),priorities:pulse.priorities,pulseState:pulse.state,pairPulse:pulse.pair};
+          canRestore:()=>!current&&!busy,previewPair:()=>training()&&miniMap.choosePair(['1235','1238'].map(plate=>engine.plateKey(plate))),priorities:pulse.priorities,pulseState:pulse.state,pairPulse:pulse.pair};
       })();
 
       // Voice input settings only. No credentials or audio in this preference.
@@ -56868,19 +56896,185 @@ var zSheets=(()=>{
             $(id).textContent=!permission(k)?'خارج صلاحية الحساب':!active?'عرض وتحليل':link.services[k]?'متاح للقراءة':'لم تُفعّل الخدمة';
           }
           if(active&&link.services.tracking)$('zr-data').open=true;
-          $('zl-advanced').hidden=active;
-          $('zl-setup').hidden=active;
+          const upgrade=!!link?.device&&!link.code&&permission('qoyod');
+          $('zl-advanced-label').textContent=upgrade?'تشغيل خدمات أخرى بالرمز المؤقت':'إعدادات التحديث عبر بوابة الشركة';
+          $('zl-advanced').hidden=active&&!upgrade;
+          $('zl-setup').hidden=active&&!upgrade;
+          $('zl-url').readOnly=upgrade;
+          if(upgrade)$('zl-url').value=link.host;
           $('zl-disconnect').hidden=!active;
           $('zl-pair').disabled=!!pairing;
           $('zl-open-t').textContent=active?'إدارة ربط التتبّع':'ربط التتبّع';
           $('zl-open-q').textContent=active?'إدارة ربط قيود':'ربط قيود';
           $('zl-url').disabled=$('zl-code').disabled=!!pairing;
+          deviceView();
         }
+        // Only an opt-in, non-extractable device key may survive a tab close.
+        // Never persist pairing codes, responses or provider account details.
+        const rates=['0','once','15','30','60','120'];
+        const trackingRate=()=>rates.includes(link?.rate)?link.rate:'30';
+        const rateInfo=rate=>rate==='once'?'قراءة واحدة عند الفتح، ثم تحديث عند الطلب.':
+          rate==='0'?'بدون قراءة تلقائية. اضغط على تحديث عند الحاجة.':
+          'نحو '+(3600/Number(rate))+' طلب مواقع في الساعة أثناء ظهور الصفحة، عدا التحديث اليدوي. لا تُستهلك طلبات ذكاء اصطناعي.';
+        $('zl-device-rate').replaceChildren(...Array.from($('zl-rate').options,x=>x.cloneNode(true)));
+        $('zl-rate').onchange=()=>$('zl-cost').textContent=rateInfo($('zl-rate').value);
+        $('zl-rate').onchange();
+        function deviceView(){
+          const enabled=!!link?.services.tracking&&permission('tracking');
+          const show=enabled&&serviceView!=='qoyod';
+          $('zl-intro').textContent=serviceView==='qoyod'?'تسجيل الدخول في قيود مستقل عن تحديث الفواتير.':
+            'تظهر المواقع داخل زمام. تُضبط بيانات المزوّد على خادم الشركة فقط، ولا تُكتب هنا.';
+          $('zl-login-t').textContent=enabled?'حدّث التتبّع هنا':link?'عرض التتبّع':'ربط التتبّع هنا';
+          $('zl-device').hidden=!show;
+          $('zl-track-mode').hidden=!!link||!permission('tracking')||serviceView==='qoyod';
+          if(!show)return;
+          $('zl-device-rate').value=trackingRate();
+          $('zl-device-cost').textContent=rateInfo(trackingRate());
+          $('zl-device-save').hidden=!!link.device||!link.services.trackdevice;
+          $('zl-device-state').textContent=link.device?
+            'هذا الجهاز مخوّل لاستئناف قراءة المواقع فقط حتى '+stamp(link.expiresAt)+' بتوقيت الرياض. إنهاء الاقتران يلغي التذكّر.':
+            link.services.trackdevice?'على جهاز خاص فقط. عند فتح زمام يمكن استئناف التتبّع حتى انتهاء التفويض، دون حفظ كلمة المرور أو رمز الاقتران.':
+            'هذا الاقتران للصفحة المفتوحة فقط. يلزم تفعيل تذكّر الجهاز على خادم الشركة للاستئناف بعد الإغلاق.';
+        }
+        function setTrackingRate(rate){
+          if(!link||!current(link.scope)||!permission('tracking')||!rates.includes(rate))return;
+          link.rate=rate;deviceView();
+          if(link.device)try{localStorage.setItem(link.device.slot,rate)}catch{
+            $('zl-device-state').textContent='تغيّر الفاصل لهذه الصفحة فقط. تعذّر حفظ التفضيل.';
+          }
+        }
+        $('zl-device-rate').onchange=()=>{
+          if(!modal.open||!current(dialogOwner)||!link?.services.tracking)return;
+          const value=$('zl-device-rate').value;
+          if(!rates.includes(value))return;
+          if(!link.rate)zFleetOps.pairPulse();
+          $('zp-interval').value=value;$('zp-interval').onchange();
+          setTrackingRate(value);
+        };
+        const slotFor=s=>'zimam.map.device.v1/'+JSON.stringify([s.tenantId,s.role,s.actor,s.authTenant]);
+        function deviceStore(slot,how,value){
+          return new Promise((resolve,reject)=>{
+            const request=indexedDB.open('zimam-map-access-v1',1);
+            request.onupgradeneeded=()=>request.result.createObjectStore('devices');
+            request.onerror=request.onblocked=()=>reject(Error('unavailable'));
+            request.onsuccess=()=>{
+              const dbi=request.result;
+              try{
+                const tx=dbi.transaction('devices',how==='get'?'readonly':'readwrite');
+                const store=tx.objectStore('devices');
+                const op=how==='put'?store.put(value,slot):how==='get'?store.get(slot):store.delete(slot);
+                tx.oncomplete=()=>{dbi.close();resolve(op.result)};
+                tx.onabort=()=>{dbi.close();reject(Error('unavailable'))};
+              }catch{dbi.close();reject(Error('unavailable'))}
+            };
+          });
+        }
+        const encode=b=>btoa(String.fromCharCode(...new Uint8Array(b))).replace(/=/g,'').replace(/\+/g,'-').replace(/\//g,'_');
+        async function deviceProof(d,verb,path){
+          const ts=String(Date.now()),nonce=encode(crypto.getRandomValues(new Uint8Array(18)));
+          const input=JSON.stringify(['zimam-tracking-v1',location.origin,d.companyId,d.id,verb,path,ts,nonce]);
+          const signed=await crypto.subtle.sign({name:'ECDSA',hash:'SHA-256'},d.key,new TextEncoder().encode(input));
+          return 'ZDevice '+[d.id,ts,nonce,encode(signed)].join('.');
+        }
+        async function revoke(d){
+          const path='/api/trackdevice';
+          const authorization=await deviceProof(d,'DELETE',path);
+          const r=await fetch(d.host+path,{method:'DELETE',credentials:'omit',mode:'cors',cache:'no-store',redirect:'error',
+            referrerPolicy:'no-referrer',signal:AbortSignal.timeout(6000),headers:{authorization,'X-Zimam-Company':d.companyId}});
+          return r.ok;
+        }
+        async function forgetDevice(device){
+          if(!device)return;
+          try{localStorage.removeItem(device.slot)}catch{}
+          const results=await Promise.allSettled([deviceStore(device.slot,'delete'),revoke(device)]);
+          if(results.some(x=>x.status==='rejected')||!results[1].value)
+            toast('تعذّر تأكيد الإلغاء بالكامل. افحص الجهاز وألغِ التفويض من خادم الشركة إن لزم.');
+        }
+        let restoring=null;
+        async function rememberDevice(){
+          const session=link,scope=dialogOwner;
+          const valid=()=>!!session&&link===session&&current(scope)&&modal.open&&!document.hidden&&
+            !session.device&&available('trackdevice')&&permission('tracking');
+          const save=$('zl-device-save');
+          if(!valid()||save.disabled||!confirm('هل أنت متأكد من تذكّر هذا الجهاز؟ سيعرض المواقع عند الفتح دون إعادة الاقتران. يمكن لمن يستخدم حساب زمام على هذا الجهاز رؤية المواقع حتى '+stamp(session.expiresAt)+' أو إنهاء الاقتران.'))return;
+          let device;
+          save.disabled=true;
+          try{
+            const slot=slotFor(scope);
+            const keys=await crypto.subtle.generateKey({name:'ECDSA',namedCurve:'P-256'},false,['sign','verify']);
+            const publicKey=encode(await crypto.subtle.exportKey('spki',keys.publicKey));
+            if(!valid())return;
+            const result=await post('trackdevice',{publicKey});
+            if(!/^[\w-]{32}$/.test(result.id)||result.expiresAt!==session.expiresAt)throw Error();
+            device={slot,key:keys.privateKey,id:result.id,expiresAt:result.expiresAt,companyId:String(scope.tenantId),host:session.host};
+            if(!valid())return;
+            await deviceStore(slot,'put',device);
+            if(!valid()){await deviceStore(slot,'delete');return}
+            localStorage.setItem(slot,trackingRate());
+            session.device=device;
+            deviceView();
+            notice('zl-status','حُفظ إذن التتبّع المؤقت لهذا الجهاز. لم يُحفظ رمز الاقتران.');
+          }catch{
+            if(valid())notice('zl-status','تعذّر تذكّر الجهاز. يستمرّ الربط في هذه الصفحة فقط.',true);
+          }finally{
+            save.disabled=false;
+            if(device&&session?.device!==device)revoke(device).catch(()=>{});
+          }
+        }
+        async function restoreDevice(manual=false){
+          if(zTraining||!window.isSecureContext||window.self!==window.top||document.hidden||navigator.onLine===false||
+             !zFleetOps.canRestore()||restoring||link||pairing||modal.open||!permission('tracking')||!/^https:$/.test(location.protocol))return;
+          const scope=capture(),slot=slotFor(scope);
+          let rate;
+          try{rate=localStorage.getItem(slot)}catch{return}
+          if(!rates.includes(rate))return;
+          const op=restoring=new AbortController();
+          const valid=()=>restoring===op&&zFleetOps.canRestore()&&!link&&!pairing&&!modal.open&&!document.hidden&&!op.signal.aborted&&
+            current(scope)&&permission('tracking')&&localStorage.getItem(slot)===rate;
+          const timer=setTimeout(()=>op.abort(),8000);
+          try{
+            const device=await deviceStore(slot,'get');
+            if(!valid())return;
+            const ms=Date.parse(device?.expiresAt);
+            if(!device||slot!==device.slot||device.companyId!==String(scope.tenantId)||!Number.isFinite(ms)||ms<=Date.now()||
+               ms>Date.now()+43200000||device.key?.type!=='private'||device.key.extractable||!device.key.usages.includes('sign')||
+               !/^[\w-]{32}$/.test(device.id)||new URL(device.host).origin!==device.host||!/^https:\/\//.test(device.host))throw Error('forbidden');
+            const trial={scope,device,host:device.host,rate,expiresAt:device.expiresAt};
+            const a=await body(await request(null,op.signal,trial));
+            if(!valid())return;
+            if(a.services?.tracking!==true||a.expiresAt!==device.expiresAt||ms<=Date.now())throw Error('forbidden');
+            // Never upgrade the restored capability from the server's service list.
+            link={...trial,services:{tracking:true,qoyod:false}};
+            expiryTimer=setTimeout(()=>unlink('انتهى تفويض التتبّع.'),ms-Date.now());
+            zFleetOps.erase();update();zFleetOps.pairPulse();
+            if(manual||rate!=='0')zFleetOps.homeRefresh();
+          }catch(e){
+            if(!current(scope)||link)return;
+            if(e.message==='forbidden'){
+              try{localStorage.removeItem(slot);await deviceStore(slot,'delete')}catch{}
+              toast('انتهى تفويض التتبّع. أعد الاقتران من ربط التتبّع.');
+            }else if(!document.hidden)toast('تعذّر استئناف التتبّع. اضغط تحديث للمحاولة مجددًا.');
+          }finally{
+            clearTimeout(timer);if(restoring===op)restoring=null;
+          }
+        }
+        $('zl-device-save').onclick=rememberDevice;
+        window.addEventListener('online',()=>restoreDevice());
+        window.addEventListener('pageshow',e=>{if(e.persisted)restoreDevice()});
+        document.addEventListener('visibilitychange',()=>{if(!document.hidden)restoreDevice()});
+        window.addEventListener('storage',e=>{
+          if(!link?.device||e.key!==link.device.slot)return;
+          if(e.newValue===null)unlink('أُلغي إذن الجهاز في نافذة أخرى.');
+          else if(rates.includes(e.newValue)&&e.newValue!==link.rate){
+            $('zp-interval').value=e.newValue;$('zp-interval').onchange();
+          }
+        });
         function cancelPair(){
           const old=pairing;pairing=null;old?.ctrl.abort();
           $('zl-code').value='';$('zl-url').value='';
         }
         function unlink(msg){
+          restoring?.abort();restoring=null;
           cancelPair();link=null;clearTimeout(expiryTimer);
           for(const job of jobs)job.abort();
           reset();zFleetOps?.erase();update();
@@ -56893,6 +57087,7 @@ var zSheets=(()=>{
           if(modal.open&&serviceView!==kind)cancelPair();
           serviceView=kind;
           sourceOnHome=fromHome&&kind==='tracking'&&zFleetOps.onFleetHome();
+          if(!link){$('zl-rate').value=sourceOnHome?'once':'30';$('zl-rate').onchange()}
           closeDheebanConnectModal();
           dialogOwner=capture();update();
           notice('zl-status',link?'اقتران مع '+link.host+' حتى '+stamp(link.expiresAt)+' بتوقيت الرياض. تحقّق من كل خدمة بالتحديث.':
@@ -56921,8 +57116,9 @@ var zSheets=(()=>{
           if(!trial&&(!Object.hasOwn(providers,kind)||session&&!session.services[kind]))throw Error('unavailable');
           const scope=capture();
           const headers={'X-Zimam-Company':String(db.id),Accept:'application/json'};
-          if(session)headers.Authorization='Bearer '+session.code;
           const path=trial?'/api/connect/status':providers[kind];
+          if(session)headers.Authorization=session.code?'Bearer '+session.code:await deviceProof(session.device,'GET',path);
+          if(!current(scope)||link!==before||signal.aborted)throw Error('forbidden');
           const res=await fetch((session?.host||'')+path,{method:'GET',credentials:session?'omit':'same-origin',
             mode:session?'cors':'same-origin',redirect:'error',referrerPolicy:'no-referrer',cache:'no-store',headers,signal});
           if(!current(scope)||link!==before||signal.aborted)throw Error('forbidden');
@@ -56943,11 +57139,12 @@ var zSheets=(()=>{
           return doc;
         }
         // Only the authenticated, transient pairing can authorize a server action.
-        const services=['sheets','scan','assistant'];
+        const services=['sheets','scan','assistant','trackdevice'];
         const jobs=new Set();
         function available(kind){
           return services.includes(kind)&&!!link&&link.services[kind]===true&&serviceReady()&&
-            z21Allowed(voiceEditScope())&&permission('qoyod')&&(kind!=='sheets'||permission('tracking'));
+            (kind==='trackdevice'?permission('tracking')&&!!link.services.tracking&&!!link.code:
+              z21Allowed(voiceEditScope())&&permission('qoyod')&&(kind!=='sheets'||permission('tracking')));
         }
         async function post(kind,payload){
           const fail=code=>Object.assign(Error(code),{code});
@@ -56998,7 +57195,8 @@ var zSheets=(()=>{
         }
         async function pair(){
           if(zTraining)return toast('لا يمكن ربط الحسابات في وضع التدريب.');
-          if(!modal.open||pairing||link||!current(dialogOwner))return;
+          const prior=link?.device&&!link.code&&permission('qoyod')?link:null;
+          if(!modal.open||pairing||link&&!prior||!current(dialogOwner))return;
           const code=$('zl-code').value.trim(),raw=$('zl-url').value.trim();
           $('zl-code').value='';
           let host;
@@ -57009,6 +57207,7 @@ var zSheets=(()=>{
             host=u.origin;
           }catch{return notice('zl-status','استخدم عنوان HTTPS لبوابة الشركة فقط دون مسار أو بيانات دخول.',true)}
           if(!/^zp1_[\w-]{43}$/.test(code))return notice('zl-status','أدخل رمز الاقتران المؤقت الصادر من بوابة زِمام فقط.',true);
+          if(prior&&host!==prior.host)return notice('zl-status','استخدم بوابة التتبّع المقترنة أو أنهِ الاقتران أولاً.',true);
           const op=pairing={scope:capture(),ctrl:new AbortController()};
           update();notice('zl-status','جارٍ التحقق من البوابة…');
           const timer=setTimeout(()=>op.ctrl.abort(),10000);
@@ -57021,17 +57220,28 @@ var zSheets=(()=>{
                !(a.services.qoyod&&permission('qoyod')||a.services.tracking&&permission('tracking')||
                  services.some(k=>a.services[k]===true&&permission('qoyod')&&z21Allowed(voiceEditScope())&&(k!=='sheets'||permission('tracking')))))throw Error('forbidden');
             if(serviceView&&a.services[serviceView]!==true)throw Error('unavailable');
-            link={scope:op.scope,host,code,expiresAt:a.expiresAt,services:Object.fromEntries(['qoyod','tracking','customers',...services].map(k=>[k,a.services[k]===true]))};
+            if(prior&&(link!==prior||!a.services.tracking||!a.services.trackdevice||prior.expiresAt!==a.expiresAt))
+              throw Error('forbidden');
+            clearTimeout(expiryTimer);
+            link={scope:op.scope,host,code,rate:serviceView==='qoyod'?null:$('zl-rate').value,expiresAt:a.expiresAt,services:Object.fromEntries(['qoyod','tracking','customers',...services].map(k=>[k,a.services[k]===true]))};
             expiryTimer=setTimeout(()=>unlink('انتهت صلاحية الاقتران.'),Math.max(1,ms-Date.now()));
+            if(prior){
+              link.device=prior.device;link.rate=prior.rate;
+              $('zl-advanced').open=false;$('zl-url').value='';
+              notice('zl-status','تفعّلت خدمات الجلسة. يبقى التذكّر للمواقع وحدها.');
+              return;
+            }
             const startHome=sourceOnHome&&serviceView==='tracking'&&link.services.tracking&&zFleetOps.onFleetHome();
             zFleetOps.erase();reset();$('zl-url').value='';
             // A finance-only visit never initiates fleet polling. A subsequent
             // explicit fleet refresh may use the same authorised company gateway.
             if(serviceView!=='qoyod')zFleetOps.pairPulse();
-            if(startHome){
-              dismiss();zFleetOps.homeRefresh();return;
+            if(startHome&&!link.services.trackdevice){
+              dismiss();if(trackingRate()!=='0')zFleetOps.homeRefresh();return;
             }
-            const note=serviceView!=='qoyod'&&link.services.tracking&&permission('tracking')?'تبدأ متابعة المركبات خلال ١٥ ثانية.':
+            if(link.services.tracking&&serviceView!=='qoyod'&&(trackingRate()==='once'||startHome&&trackingRate()!=='0'))zFleetOps.homeRefresh();
+            if(startHome)requestAnimationFrame(()=>{if(modal.open)$('zl-device').scrollIntoView({block:'center'})});
+            const note=serviceView!=='qoyod'&&link.services.tracking&&permission('tracking')?(Number(trackingRate())>0?'تبدأ متابعة المركبات خلال ١٥ ثانية.':rateInfo(trackingRate())):
               link.services.qoyod&&permission('qoyod')?'حدّث الفواتير لاختبار وصول البيانات.':'جرّب الخدمة من قسمها.';
             notice('zl-status','تم التحقق من بوابة الشركة حتى '+stamp(a.expiresAt)+' بتوقيت الرياض. '+note);
           }catch(e){
@@ -57158,10 +57368,14 @@ var zSheets=(()=>{
           if(account){
             const invoice=account[1]==='قيود';
             if(!permission(invoice?'qoyod':'tracking'))return {ok:false,spokenReply:'لا تملك صلاحية فتح هذه الخدمة.'};
+            if(!invoice&&link?.services.tracking&&serviceReady()){
+              dismiss();zFleetOps.homeRefresh();
+              return {ok:true,spokenReply:'طلبت آخر المواقع داخل زمام. راجع وقت الرصد على الخريطة.'};
+            }
             open(invoice?'qoyod':'tracking');
             const target=$(invoice?'zl-login-q':'zl-login-t');
             target.focus();
-            return {ok:true,spokenReply:'اختر '+target.textContent+' لفتح موقع الخدمة. لا تنطق كلمة المرور.'};
+            return {ok:true,spokenReply:invoice?'اختر دخول قيود لفتح موقع الخدمة. لا تنطق كلمة المرور.':'اربط بوابة التتبّع هنا في زمام. لا تنطق كلمة المرور.'};
           }
           const setup=/^(?:(?:افتح|ورني) )?(?:ربط الشركه|الربط|ربط قيود والتتبع|اربط قيود والتتبع|اربط قيود|ربط قيود|اربط التتبع|ربط التتبع|اربط شركه التتبع)$/.test(cmd);
           const demo=/^(?:جرب|تجربه) (?:فواتير )?قيود$/.test(cmd);
@@ -57197,12 +57411,21 @@ var zSheets=(()=>{
         $('zl-close').onclick=dismiss;
         modal.addEventListener('cancel',e=>{e.preventDefault();dismiss()});
         modal.addEventListener('close',()=>{if(!modal.open){dialogOwner=null;cancelPair()}});
-        $('zl-pair').onclick=pair;$('zl-disconnect').onclick=()=>unlink();
+        $('zl-pair').onclick=pair;
+        $('zl-disconnect').onclick=()=>{
+          const device=link?.device;
+          unlink();forgetDevice(device);
+        };
         $('zl-q').onclick=()=>navigate('qoyod');$('zl-t').onclick=()=>navigate('tracking');
         for(const [key,kind,picker] of [['q','qoyod','zq-pick'],['t','tracking','zo-pick']]){
           $('zl-login-'+key).onclick=e=>{
             if(!modal.open||!current(dialogOwner)||serviceView&&serviceView!==kind||!permission(kind)){e.preventDefault();dismiss();return}
-            // The provider owns the login. Never equate opening a tab with authentication.
+            if(kind==='tracking'){
+              if(link?.services.tracking){dismiss();zFleetOps.homeRefresh();return}
+              if(link){notice('zl-status','هذا الاقتران لا يشمل التتبّع. أنهِه ثم اربط بوابة مخوّلة بالمواقع.',true);return}
+              open('tracking',zFleetOps.onFleetHome());$('zl-advanced').open=true;$('zl-url').focus();return;
+            }
+            // Qoyod owns its sign-in. No provider session is forwarded.
             cancelPair();$('zl-advanced').open=false;update();
           };
           $('zl-file-'+key).onclick=()=>{
@@ -57244,7 +57467,8 @@ var zSheets=(()=>{
           if(link)return serviceReady()&&!!link.services.tracking;
           return !/(^|\.)github\.io$/i.test(location.hostname);
         }
-        return {ask,check,request,permission,canReadTracking,pairedTracking:()=>!!link?.services.tracking&&permission('tracking')&&current(link.scope)&&Date.now()<Date.parse(link.expiresAt),refresh:()=>load('live'),available,post,readMatches};
+        return {ask,check,request,permission,canReadTracking,trackingRate,setTrackingRate,restoreDevice,
+          sessionChanged(){const d=link?.device;if(link&&!current(link.scope)){unlink();forgetDevice(d)}},pairedTracking:()=>!!link?.services.tracking&&permission('tracking')&&current(link.scope)&&Date.now()<Date.parse(link.expiresAt),refresh:()=>load('live'),available,post,readMatches};
       })();
       zimamConnections.check();
 
@@ -57902,6 +58126,7 @@ var zSheets=(()=>{
         triggerOpeningAutoGreetingOnce();
         UserPriorityLearner.renderPriorityChips();
         zimamTrackingHome.onLaunch();
+        zimamConnections.restoreDevice();
       } catch (_) {}
       });
     })();
