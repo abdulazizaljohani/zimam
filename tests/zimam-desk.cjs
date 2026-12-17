@@ -92,7 +92,10 @@ Object.assign(c,{
  clearDheebanResultStage(){c.z21Release();shown='';buttons=[]},
  renderDheebanStageCard(title,body){shown=title+body;buttons=[]}
 });
+for(const helper of ['privateCommand','zExplainPending','zReviewImpact','zReviewHtml'])load(helper);
 vm.runInContext(form,c);
+assert.equal(c.privateCommand('api_key=qa-placeholder'),true);
+assert.equal(c.privateCommand('كم الربح'),false);
 const lead=src.indexOf('      async function processDheebanUserCommand(');
 vm.runInContext(src.slice(lead,src.indexOf('\n      }',lead)+8),c);
 (async()=>{

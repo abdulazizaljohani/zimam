@@ -27,8 +27,11 @@ function createStore({directory,companyId,mode,masterKey,daily,now}){
     const target=file(name);
     let s;
     try{s=fs.lstatSync(target)}catch(err){if(err.code==='ENOENT')return null;throw err}
-    check(s.isFile()&&!(s.mode&0o077)&&s.size<=1000000);
-    return JSON.parse(fs.readFileSync(target,'utf8'));
+    check(s.isFile()&&!(s.mode&0o077)&&(!process.getuid||s.uid===process.getuid())&&s.size<=1000000);
+    const data=JSON.parse(fs.readFileSync(target,'utf8'));
+    // An existing but empty/corrupt state must never reset today's budget.
+    check(data&&typeof data==='object'&&!Array.isArray(data));
+    return data;
   }
   function write(name,data){
     const target=file(name);
@@ -40,7 +43,8 @@ function createStore({directory,companyId,mode,masterKey,daily,now}){
     const day=new Date(now()+3*3600000).toISOString().slice(0,10);
     const book=read('quota')??{day,receipts:[]};
     check(typeof book.day==='string'&&/^\d{4}-\d\d-\d\d$/.test(book.day)&&book.day<=day&&
-      Array.isArray(book.receipts)&&book.receipts.length<=10000&&book.receipts.every(r=>/^[a-f0-9]{64}$/.test(r)));
+      Number.isFinite(Date.parse(book.day))&&new Date(book.day).toISOString().slice(0,10)===book.day&&
+      Array.isArray(book.receipts)&&book.receipts.length<=10000&&book.receipts.every(r=>typeof r==='string'&&/^[a-f0-9]{64}$/.test(r)));
     if(book.day!==day){book.day=day;book.receipts=[]}
     if(operationId){
       const receipt=hash(operationId);

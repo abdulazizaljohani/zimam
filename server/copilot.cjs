@@ -47,7 +47,7 @@ function profile(spec){
 const secretText=/(?:\b(?:AIza|zp1_|sk-|Bearer\s)[\w.-]{8,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\bSA[\d ]{22,}|\b(?:\+?966|0)5[\s\d-]{8,}|(?:كلمة المرور|كلمه المرور|كلمة السر|passw(?:or)?d|api[_ -]?key)\s*[=:])/i;
 const clean=(t,n)=>typeof t==='string'&&t.trim()&&t.length<=n&&
   !/[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(t)&&!secretText.test(t);
-const measures=['drivers','staff','trucks','parts','trips','billedTrips','missingPrices','invoices','unpaid','lateVehicles','revenueHalala'];
+const measures=['drivers','staff','trucks','parts','trips','billedTrips','missingPrices','invoices','unpaid','lateVehicles','trackedVehicles','dueService','partsMissingSerial','revenueHalala'];
 function chat(data){
   const {question,language='auto',history=[],preference='',summary}=data;
   if(!tag(language)||!clean(question,1200)||preference!==''&&!clean(preference,320)||
@@ -62,6 +62,7 @@ function chat(data){
     'You can advise on fleet operations, invoices, staff, parts, spreadsheet formulas and planning.',
     'No tools, files, contacts, physical access or write permissions. Never claim a change, approval, deletion or message was performed.',
     'Never request secrets. Distinguish advice from facts, benefits from costs and risks. Avoid Markdown, links and code blocks.',
+    'Staff and drivers may overlap. Parts are installation records. dueService counts trucks already at their scheduled odometer reading. lateVehicles counts fixes older than 90 seconds.',
     'Use only the explicitly provided current numeric summary as operational facts. No summary means no access to records. Counts are not money. One SAR = 100 halalas.',
     summary?'Current non-identifying summary: '+JSON.stringify(summary):'No record access.'
   ].join(' ');

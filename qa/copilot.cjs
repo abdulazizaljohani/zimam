@@ -158,6 +158,20 @@ test('Reserve once per operation before dispatch, persist the budget across rest
   const z=make(t,{dir:x.dir,env,time:Date.parse('2026-12-17T21:00:00Z')});
   assert.equal((await z.post('profiles')).remaining,2);
 });
+test('Corrupt saved quota stops billed requests even after a restart',async t=>{
+  const env={ZIMAM_COPILOT_DAILY_LIMIT:'1',ZIMAM_COPILOT_TOKEN_TRUCK:randomUUID()};
+  const x=make(t,{env});
+  const p=await x.select();
+  assert.equal((await x.post('probe',p)).remaining,0);
+  const files=fs.readdirSync(x.dir);
+  assert.equal(files.length,1);
+  for(const fixture of ['null','{"day":"2026-11-31","receipts":[]}']){
+    fs.writeFileSync(path.join(x.dir,files[0]),fixture);
+    assert.equal((await x.post('probe',p)).ok,false);
+    assert.throws(()=>make(t,{dir:x.dir,env}));
+  }
+  assert.equal(x.calls.length,1);
+});
 test('Provider failures never reveal secret details, trigger fallback or become executable actions',async t=>{
   const secret=randomUUID();
   const queue=[

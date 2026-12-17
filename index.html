@@ -24229,6 +24229,9 @@ const ZIMAM_VOICE_OS = {
   #zo-manual > summary {padding-inline:43px;text-align:center}
 }
 #fld-sub-gps {min-height:calc(100vh - 60px);min-height:calc(100svh - 60px)}
+/* An incoming fix replaces the waiting canvas. Never animate an earlier
+   scroll into the new layout or move the operator away from the controls. */
+html:has(body[data-active-view="section"] #cfo-field:not(.hidden) #fld-sub-gps:not(.hidden)){scroll-behavior:auto}
 
 /* The tracking tile is a sibling of the mic. Neither of its controls starts audio. */
 #zt-quick[hidden],#zimam-mic-text-morph-host:not([data-workspace-state="hero"]) #zt-quick,
@@ -31898,7 +31901,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
           }
         }
         renderSectionAlertBanner(st);
-        if (typeof window.scrollTo === 'function') window.scrollTo({ top: 0, behavior: 'smooth' });
+        if (typeof window.scrollTo === 'function') window.scrollTo({ top: 0, behavior: st==='fleet'?'instant':'smooth' });
       }
 
       // Backward-compatible wrappers for Voice Commander, Search Jumps & URL params
@@ -55224,6 +55227,25 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
              !mapBox.childElementCount||document.querySelector('dialog[open]'))return;
           (mapBar.hidden?mapBox:mapBar).scrollIntoView({block:'start',behavior:'instant'});
         }
+        function revealAfterLayout(snapshot){
+          // Replacing the waiting canvas moves the entire map. Let the page
+          // settle before one scroll and yield immediately to the operator.
+          const stop=new AbortController();
+          const cancel=()=>stop.abort();
+          for(const event of ['pointerdown','touchstart','wheel','keydown','pagehide'])
+            window.addEventListener(event,cancel,{capture:true,passive:true,signal:stop.signal});
+          let frames=0,stable=0,previous;
+          const frame=()=>{
+            if(stop.signal.aborted)return;
+            if(current!==snapshot||!visible()||!same(snapshot.scope))return cancel();
+            const top=mapBar.getBoundingClientRect().top;
+            stable=previous!==undefined&&Math.abs(top-previous)<1?stable+1:0;
+            previous=top;
+            if(stable<2&&++frames<9)return requestAnimationFrame(frame);
+            cancel();revealMap(snapshot);
+          };
+          requestAnimationFrame(frame);
+        }
         function accept(op,items,mode,at,demoDb){
           if(!valid(op))return;
           const a=engine.analyze(items,demoDb||db,Date.now());
@@ -55254,10 +55276,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
           }
           pulse.draw();
           message((mode==='live'?'استلام الخادم ':mode==='demo'?'أمثلة وهمية دون اتصال · ':'قراءة محلية دون حفظ · ')+when(at));
-          // The mini-map hides its placeholder on the next frame. Let that
-          // layout commit before the one explicit scroll to the full-size map.
-          if(!op.home&&(initial||fitAll))
-            requestAnimationFrame(()=>requestAnimationFrame(()=>revealMap(snapshot)));
+          if(!op.home&&(initial||fitAll))revealAfterLayout(snapshot);
         }
         function finish(op){if(op===busy){busy=null;$('btn-sts-sync-live').disabled=false;updateBar();showFixTime()}}
         function demo(){
@@ -55705,6 +55724,11 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
           if(!portal&&!showMap&&!low&&!wait&&!rate&&!trial&&!lookup&&!refuel&&!refresh&&!alerts&&!/^(?:(?:افتح|ورني|اعرض|ودني|وين|اين|تابع|كم عدد|ملخص) (?:لي )?(?:قسم )?)?(?:التتبع|تتبع|تتبع المركبات|تتبع السيارات|الجي بي اس|جي بي اس|gps|حركه السيارات|مواقع السيارات|السيارات المتحركه|السيارات|المركبات|الشاحنات|مواقع المركبات)(?: الحين| الان| اليوم)?$/.test(cmd))return null;
           if(/^(افتح|ودني|اعرض|ورني) (السيارات|المركبات|الشاحنات)$|^(السيارات|المركبات|الشاحنات)$/.test(cmd))return null;
           if(!allowed())return {ok:false,spokenReply:'التتبع متاح للمسؤول المخوّل بالأسطول فقط.'};
+          if(refresh&&document.body.dataset.activeView==='home'&&miniMap.readable()){
+            clearDheebanResultStage();setWorkspaceControlState('hero');
+            if(!busy)miniMap.refresh();
+            return {ok:!!busy,spokenReply:busy?'جارٍ طلب مواقع المركبات هنا. راجع وقت الرصد فوق الخريطة.':'لم يبدأ التحديث. راجع حالة الربط.'};
+          }
           pairExpanded=false;
           if(trial)erase();
           clearDheebanResultStage();openSectionView('fleet');switchFltSub('gps_tracking');switchFieldSub('gps');check();
@@ -57737,7 +57761,11 @@ var zSheets=(()=>{
             const invoice=account[1]==='قيود';
             if(!permission(invoice?'qoyod':'tracking'))return {ok:false,spokenReply:'لا تملك صلاحية فتح هذه الخدمة.'};
             if(!invoice&&link?.services.tracking&&serviceReady()){
-              dismiss();zFleetOps.homeRefresh();
+              dismiss();
+              if(document.body.dataset.activeView==='home'){
+                clearDheebanResultStage();setWorkspaceControlState('hero');
+              }
+              zFleetOps.homeRefresh();
               return {ok:true,spokenReply:'طلبت آخر المواقع داخل زمام. راجع وقت الرصد على الخريطة.'};
             }
             open(invoice?'qoyod':'tracking');
@@ -57954,17 +57982,30 @@ var zSheets=(()=>{
         const title=p=>names[p.provider]+' · '+p.model;
         const enabled=()=>!!active&&!!session&&session===gateway()&&z21Allowed(owner)&&!document.hidden;
         const limit=()=>{if(menu)el('quota').textContent='متبقّي اليوم '+menu.remaining+' من '+menu.daily+' طلبًا للشركة. الأوامر المحلية لا تستهلك منها.'};
-        const measures={drivers:'سائق',staff:'موظف',trucks:'شاحنة',parts:'قطعة',trips:'رحلة معتمدة ومسلّمة',billedTrips:'رحلة مفوترة',invoices:'فاتورة'};
+        const measures={drivers:'سجلات سائقين',staff:'سجلات موظفين',trucks:'شاحنات',parts:'سجلات قطع',trips:'رحلات معتمدة ومسلّمة',
+          billedTrips:'رحلات مفوترة',invoices:'سجلات فواتير',dueService:'شاحنات حان موعد صيانتها بحسب العداد',
+          partsMissingSerial:'سجلات قطع بلا رقم تسلسلي',trackedVehicles:'مركبات لها رصد',lateVehicles:'مواقع متأخرة'};
         function summary(){
           if(!scopeAllowed())return;
           const gate=zimamLedgerGate(db);
-          const total=name=>(Array.isArray(db[name])?db[name]:[]).filter(x=>x&&gate.live(name,x)).length;
-          return {drivers:total('drivers'),staff:total('employees'),trucks:total('trucks'),parts:total('tiresAndParts'),
-            trips:gate.trips.length,billedTrips:gate.trips.filter(gate.billed).length,invoices:total('clientInvoices')};
+          const records=name=>(Array.isArray(db[name])?db[name]:[]).filter(x=>x&&gate.live(name,x));
+          const counts={drivers:records('drivers').length,staff:records('employees').length,trips:gate.trips.length,
+            billedTrips:gate.trips.filter(gate.billed).length,invoices:records('clientInvoices').length};
+          if(zimamConnections.permission('tracking')){
+            const trucks=records('trucks'),parts=records('tiresAndParts'),seen=zFleetOps.pulseState();
+            counts.trucks=trucks.length;counts.parts=parts.length;
+            counts.dueService=trucks.filter(t=>Number.isFinite(t.nextPmKm)&&t.nextPmKm>0&&
+              Number.isFinite(t.odometerKm)&&t.odometerKm>=t.nextPmKm).length;
+            counts.partsMissingSerial=parts.filter(p=>!String(p.serialNo??'').trim()).length;
+            if(seen.active&&!seen.offline&&seen.count>0){
+              counts.trackedVehicles=seen.count;counts.lateVehicles=seen.staleCount;
+            }
+          }
+          return counts;
         }
         function preview(){
           const s=el('brief').checked&&summary();
-          el('preview').textContent=s?'يُرفق مع السؤال عدد السجلات وقت الطلب فقط، دون أسماء أو ملفات. الآن • '+
+          el('preview').textContent=s?'يُرفق مع السؤال ملخّص عددي دون أسماء أو مواقع أو ملفات. قد يتكرر السائق ضمن الموظفين. الآن • '+
             Object.entries(s).map(([k,v])=>v+' '+measures[k]).join('، '):'لا تُرسل أعداد السجلات. تستطيع الاستعلام عن موظف أو قطعة بأوامر محلية.';
         }
         el('brief').onchange=preview;
@@ -58080,7 +58121,7 @@ var zSheets=(()=>{
             (key?'\nسيستلم الخادم المفتاح '+(p.ready?'بدل المفتاح الحالي للشركة.':'لهذا النموذج.'):'')+
             '\nالفائدة • أسئلة ونصائح حسب شغلك. تُرسل الأسئلة التي تحتاج استشارة، وقد تشمل نص الصوت.'+
             (style.history?' وآخر ٣ أسئلة وردود.':' دون المحادثات السابقة.')+
-            (style.brief?'\nيشمل أعداد السجلات.':'')+(style.preference?' ويشمل تفضيلاتك.':'')+
+            (style.brief?'\nيشمل أعداد السجلات وتنبيهات الصيانة والرصد المتاحة.':'')+(style.preference?' ويشمل تفضيلاتك.':'')+
             '\nالمخاطر • تكلفة المزوّد ومشاركة ما تكتبه. لا تضع أسرارًا. لا يُعتمد أي إجراء من الرد.\nالبديل • الأوامر المحلية بلا تكلفة ذكاء.';
         }
         async function manage(mode){
