@@ -24,7 +24,8 @@ test('mobile trip report: Riyadh dates, isolation, provenance, Excel, preference
   await run(()=>{
     const trip={id:'R1',source:'محطة الاختبار',docNo:'00071',driver:'سائق اختباري',plateNo:'0010',
       loadingDate:'2026-12-12T21:00:00Z',delivered:true,unloadingDate:'2026-12-13',auditStatus:'approved',unit:'طن',netQty:'28.055',dieselLiters:'12.50'};
-    db.trips=[trip,{...trip,id:'R2',docNo:'00072',loadingDate:'2026-12-13T21:01:00Z',driver:'تجربة ثانية',netQty:'٢٫٥',dieselLiters:null},
+    db.trips=[trip,{...trip,id:'R2',docNo:'00072',loadingDate:'2026-12-13T21:01:00Z',unloadingDate:'2026-12-14',driver:'تجربة ثانية',netQty:'٢٫٥',dieselLiters:null},
+      {...trip,id:'R8',docNo:'00078',loadingDate:'2026-12-13T21:01:00Z',driver:'تسليم قبل التحميل'},
       {...trip,id:'R3',docNo:'00073',loadingDate:'2026-12-12T20:59:59Z',driver:'خارج الفترة'},
       {...trip,id:'R4',docNo:'00074',companyId:'other',driver:'شركة أخرى'},
       {...trip,id:'R5',docNo:'00075',isDraft:true,driver:'مسودة'},
@@ -47,7 +48,7 @@ test('mobile trip report: Riyadh dates, isolation, provenance, Excel, preference
   assert.equal(await preview.locator('tbody tr').count(),2);
   const body=await preview.textContent();
   for(const x of ['00071','00072','0010','30.555','12.5','2026-12-13','2026-12-14','للمراجعة'])assert(body.includes(x),body);
-  assert(!/شركة أخرى|مسودة|خارج الفترة|سند مكرر/.test(body));
+  assert(!/شركة أخرى|مسودة|خارج الفترة|سند مكرر|تسليم قبل التحميل/.test(body));
   assert.equal(await page.evaluate(()=>window.calls.length),0);
   const [xlsx]=await Promise.all([page.waitForEvent('download'),page.locator('#zs-excel').evaluate(b=>b.click())]);
   assert(xlsx.suggestedFilename().endsWith('.xlsx'));
@@ -69,16 +70,22 @@ test('mobile trip report: Riyadh dates, isolation, provenance, Excel, preference
   await ask(request+'؟');
   await ask('اعمل جدول جوجل شيت لرحلات السائق عادل');
   assert.equal(await page.evaluate(()=>window.calls.length),0);
-  assert.match((await ask(request)).spokenReply,/أنشأت/);
+  const review=await ask(request);
+  assert.match(review.spokenReply,/أكّد التنفيذ/);
+  assert.equal(await page.evaluate(()=>window.calls.length),0);
+  assert.match(await preview.innerText(),/المخاطر/);
+  await ask('وش الأضرار؟');await ask('نعم');
+  assert.equal(await page.evaluate(()=>window.calls.length),0);
+  assert.match((await ask('أكد التنفيذ')).spokenReply,/أنشأت/);
   assert.equal(await preview.locator('a').count(),1);
-  await ask(request);
+  await ask(request);await ask('أكد التنفيذ');
   const [a,b]=await page.evaluate(()=>window.calls);
   assert.equal(a[0],'sheets');
   assert.equal(a[1].operationId,b[1].operationId);
   assert.deepEqual(a[1].columns.slice(0,5),['driver','plate','tons','diesel','delta']);
   assert.deepEqual(a[1].rows[0].slice(1,5),['0010',28055,12500,null]);
   await run(()=>{window.bad=true});
-  assert.match((await ask(request)).spokenReply,/تعذّر تأكيد/);
+  await ask(request);assert.match((await ask('أكد التنفيذ')).spokenReply,/تعذّر تأكيد/);
   assert.equal(await preview.locator('a').count(),0);
   assert(await run(()=>JSON.stringify(db.trips)===window.initial));
   assert.deepEqual(errors,[]);
@@ -111,7 +118,10 @@ test('mobile paired Sheets-only grant through actual gateway, synthetic Google r
   const run=(fn,arg)=>p.evaluate(([f,x])=>window.__zs(f,x),[String(fn),arg]);
   const tenant=await run(()=>{
     speakAssistantReply=async()=>{};
-    db.trips=[{id:'TRA7',docNo:'00071',source:'مصنع',loadingDate:zimamRiyadhDay(),unit:'طن',netQty:17.5,driver:'عينة',plate:'0011'}];
+    const trip={id:'TRA7',docNo:'00071',source:'مصنع',loadingDate:zimamRiyadhDay(),unit:'طن',netQty:17.5,driver:'عينة',plate:'0011'};
+    db.trips=[{...trip,unloadingDate:zimamRiyadhDay(),delivered:true,auditStatus:'approved'},
+      {...trip,id:'TRA8',docNo:'00072',plate:'0022'},
+      {...trip,id:'TRA9',docNo:'00073',plate:'0033',auditStatus:'approved',delivered:false}];
     db.clientInvoices=[];db.journalEntries=[];
     zimamConnections.ask('ربط الشركه');
     return String(db.id);
@@ -133,10 +143,20 @@ test('mobile paired Sheets-only grant through actual gateway, synthetic Google r
   await p.waitForFunction(()=>window.__zs("()=>zimamConnections.available('sheets')"));
   await p.locator('#zl-modal').evaluate(e=>e.close());
   const ask=()=>run(q=>processDheebanUserCommand(q,null,true),request);
-  const a=await ask();
+  const confirmed=()=>run(()=>processDheebanUserCommand('أكد التنفيذ',null,true));
+  assert((await ask()).pendingAction);
+  assert.equal(await p.locator('#zs-trip-preview tbody tr').count(),1);
+  assert.equal(calls.length,0);
+  await p.locator('#voice-action-review button').last().tap();
+  assert.equal(calls.length,0);
+  assert((await ask()).pendingAction);
+  await run(()=>{db.trips[0].netQty=19});
+  assert(!(await confirmed()).ok);assert.equal(calls.length,0);
+  assert((await ask()).pendingAction);
+  const a=await confirmed();
   assert.match(a.spokenReply,/أنشأت/);
   assert.equal(await p.locator('#zs-trip-preview a').getAttribute('href'),'https://docs.google.com/spreadsheets/d/'+id+'/edit');
-  const b=await ask();
+  await ask();const b=await confirmed();
   assert.match(b.spokenReply,/السابق/);
   assert.equal(calls.filter(([url])=>url.endsWith('/spreadsheets')).length,1);
   assert.equal(calls.filter(([url])=>url.endsWith(':batchUpdate')).length,1);

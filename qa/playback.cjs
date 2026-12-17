@@ -24,10 +24,16 @@ async function provider(page, voices = [{lang:'ar-SA',localService:true}]) {
 }
 
 module.exports = [
-  {id:76, title:'أول تشغيل ثم صوت وكتابة بالتناوب',expected:'تُنطق إجابة سؤال المايك وحدها، ويستمر عرض الردّ المكتوب بعد الانتقال للكتابة.',
-   fix:'أزلت فرض الصمت عند كل إقلاع وجعلت الوضع الأول يقرأ ردود المايك فقط، مع خيار مستقل في الشريط.',
+  {id:76, title:'أول تشغيل ثم صوت وكتابة بالتناوب',expected:'يظهر الرد كتابة عند أول تشغيل، وبعد اختيار «مع المايك» تُنطق إجابة سؤال المايك وحدها، ويستمر عرض الردّ المكتوب بعد الانتقال للكتابة.',
+   fix:'أضفت الردّ المكتوب افتراضيًا وحافظت على اختيار قراءة ردود المايك فقط من شريط الصوت.',
    test:async page => {
     await provider(page);
+    assert.deepEqual(await page.evaluateInApp(async()=>{
+      await processDheebanUserCommand('تسمعني',null,true);
+      return [document.getElementById('zimam-speech-output').value,speechSynthesis.queue.length,
+        !!document.getElementById('dheeban-agent-transcript').textContent];
+    }),['written',0,true]);
+    await page.locator('#zimam-speech-output').selectOption('auto');
     const result = await page.evaluateInApp(async () => {
       await processDheebanUserCommand('تسمعني',null,false);
       const typed = speechSynthesis.queue.length;

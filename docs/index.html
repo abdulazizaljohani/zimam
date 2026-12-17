@@ -24617,9 +24617,22 @@ html body #awn-action-stage button{font-size:clamp(17px,var(--zc-size,22px),21px
 html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-size,22px),22px)!important;line-height:1.5}
 #zc-advice{font-size:var(--zc-size,22px);line-height:1.68;white-space:pre-line;overflow-wrap:anywhere;unicode-bidi:plaintext}
 #zc-endpoint{white-space:pre-line;unicode-bidi:plaintext;text-align:start}
-#awn-spotlight-panel:has(#zc-advice) #z-demo-launch{display:none}
+#awn-spotlight-panel:has(#zc-advice,.zc-impact,#zc-local) #z-demo-launch{display:none}
+#dheeban-result-stage,#voice-action-review,#zc-advice,#zc-local,.zc-impact{scroll-margin-block-start:76px}
+#awn-action-stage .awn-action-stage-inner:has(.zc-impact)>.awn-action-stage-body{line-height:1.58;text-align:start}
+#awn-action-stage #voice-action-review>p:first-child{font-weight:900;text-align:start}
+html body #awn-action-stage #voice-action-review>p.text-xs{font-size:17px!important}
+#voice-action-review button{flex:1 0 98px}
+#voice-action-review .zc-impact{background:var(--background)}
 #awn-action-stage .zc-actions{display:flex;gap:8px;flex-wrap:wrap}
 #awn-action-stage .zc-actions button{flex:1 0 115px}
+#awn-action-stage .zc-impact{background:var(--card);border:1px solid var(--border);padding:11px;border-radius:14px;margin-block:10px;overflow-wrap:anywhere}
+#awn-action-stage .zc-impact strong{font-size:var(--zc-size,22px);font-weight:900}
+html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px),22px)!important;margin-block:8px;line-height:1.55!important}
+#awn-action-stage .zc-impact p b{font-weight:900;display:block}
+#awn-action-stage .zc-impact p{border-inline-start:4px solid #0f9774;padding-inline-start:10px}
+#awn-action-stage .zc-impact p:nth-last-of-type(2){border-color:#e4952e}
+#awn-action-stage .zc-impact p:last-of-type{border-color:#6386af}
 #zc-advice-note{font-size:17px;line-height:1.6;font-weight:bold;color:var(--muted-foreground)}
   </style>
 </head>
@@ -45772,6 +45785,14 @@ html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-
         const actionStageEl = document.getElementById('awn-action-stage');
         if (actionStageEl && stage.contains?.(actionStageEl)) actionStageEl.innerHTML = innerHtml;
         else stage.innerHTML = innerHtml;
+        if(stage.querySelector('.zc-impact')){
+          requestAnimationFrame(()=>{
+            const review=stage.querySelector('.zc-impact');
+            if(!review?.isConnected||document.hidden||dheebanIsListening||document.activeElement?.closest('dialog'))return;
+            const anchor=stage.querySelector('#zs-trip-preview, #voice-action-review')||stage;
+            anchor.scrollIntoView({block:'start',behavior:'instant'});
+          });
+        }
       }
 
       function formatBytesCompactAr(bytes) {
@@ -46591,7 +46612,7 @@ html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-
         if (plan.noChange) lastVoiceEditUndoSnapshot = null;
         if (plan.errorReply) return plan;
         const proposal = Object.freeze({
-          topic: plan.topic, summary: plan.summary,
+          topic: plan.topic, summary: plan.summary, review:zReviewKind(null,plan),
           spokenPreview: plan.summary + '. قل أكد التعديل أو إلغاء التعديل.',
           needsConfirmation: true
         });
@@ -46615,7 +46636,7 @@ html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-
           'مراجعة التعديل الصوتي قبل الاعتماد',
           '<div class="p-3 rounded-2xl border border-emerald-500 space-y-3">' +
             '<p class="font-extrabold">' + esc(proposal.summary) + '</p>' +
-            '<p>قل «أكّد التعديل» أو «إلغاء التعديل» خلال ثلاث دقائق.</p>' +
+            zReviewHtml(proposal.review)+'<p>قل «أكّد التعديل» أو «إلغاء التعديل» خلال ثلاث دقائق.</p>' +
             '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">' +
               '<button type="button" data-awn-confirm-edit="1" class="zimam-touch-48 px-4 rounded-2xl font-extrabold text-white bg-emerald-700">اعتماد وحفظ التعديل</button>' +
               '<button type="button" data-awn-voice-edit="' + proposal.topic + '" class="zimam-touch-48 px-4 rounded-2xl font-extrabold border">إعادة نطق التعديل</button>' +
@@ -50997,7 +51018,81 @@ html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-
         return authSession.tenantId === db.id && Array.isArray(authSession.allowedStations) && authSession.allowedStations.includes(map[dest]);
       }
 
+      // Static, local explanations. Advice cannot construct or approve transactions.
+      function zReviewImpact(kind){
+        const effects={
+          remove:['يخرج السجل المحدد من القائمة.','قد تفقد مرجعه في العمل اليومي. لا يُحذف أي سجل مرتبط به.','احتفظ به وراجع الارتباطات أولًا.'],
+          ticket:['ينتقل السند المحدد إلى المحذوفات.','ستتغيّر إحصاءات الرحلات والمبالغ غير المفوترة.','صحّح الحقول فقط إذا كان الخطأ بسيطًا.'],
+          price:['يوحّد سعر الطن للعمليات المقبلة.','السعر الخطأ يغيّر حساب الرحلات الجديدة، ولا يصحّح السابقة.','طابق العقد قبل تعديل السعر.'],
+          add:['يظهر الاسم أو الرقم في اختيارات النظام.','تهجئة أو لوحة غير دقيقة قد تُنشئ سجلًا مكررًا.','راجع القائمة أولًا.'],
+          invoice:['تُربط الرحلات المحددة بالفاتورة ويُسجّل أثرها المالي.','الخطأ في العميل أو الضريبة يستلزم تصحيحًا محاسبيًا. لن تُرسل لجهة خارجية.','راجع الأسعار والسندات قبل الإصدار.'],
+          diesel:['يُسجّل الديزل والمبلغ على الشاحنة.','اللوحة أو اللترات الخطأ تغيّر تكلفة التشغيل وقيد اليومية.','قارن الكمية والسعر مع الإيصال.'],
+          expense:['يُسجّل المصروف على الشاحنة في الدفتر.','أي تكرار يرفع المصاريف ويتطلب تصحيحًا.','راجع تاريخ الإيصال والمبلغ.'],
+          salary:['يُحدّث الراتب في السجل المحلي.','قد يتغيّر المسير المقبل. لا يُحوّل مال ولا يُرفع ملف إلى مدد.','قارن الراتب بالعقد أولًا.'],
+          edit:['يُصحّح الحقل المحدد في السند.','قد تتغيّر الأوزان والتكلفة ومبالغ الفوترة المقبلة.','قارن الحقل بالسند الأصلي.'],
+          advance:['يُنقل الاسم والمبلغ إلى نموذج السلفة فقط.','خطأ الاسم أو المبلغ ينتقل للنموذج. الصرف يحتاج اعتمادًا منفصلًا.','اتركها مسودة.'],
+          sheets:['تحصل على جدول Google خاص في حساب الشركة.','تغادر الحقول الظاهرة جهازك وتخضع لصلاحيات حساب Google. الإلغاء بعد الإرسال لا يسترجع النسخة.','نزّل Excel محليًا.'],
+          sync:['تتحدّث نسخة Google المرتبطة بالشركة.','تغادر البيانات الجهاز وقد تتغيّر النسخة المشتركة لدى الآخرين.','احتفظ بنسخة محلية وراجع وجهة الربط.'],
+          file:['تُضاف البيانات إلى المكان المحدد في زمام.','الوجهة الخطأ أو التكرار قد يغيّر تقاريرك. راجع الحقول المستخرجة.','احتفظ بالأصل واعرض المعاينة مرة أخرى.'],
+          layout:['يتغيّر تنظيم الواجهة.','قد يصعب الوصول إلى القسم بعد التغيير.','اترك ترتيب الواجهة الحالي.']
+        };
+        const [benefit,risk,alternative]=effects[kind]||effects.edit;
+        return {benefit,risk,alternative};
+      }
+      function zReviewKind(intent,plan){
+        if(plan.review)return plan.review;
+        const args=intent?.args||{};
+        if(intent?.name==='sync_company_google_sheet_now')return 'sync';
+        if(intent?.name==='modify_app_sections_or_layout')return 'layout';
+        if(intent?.name==='generate_client_invoice')return 'invoice';
+        if(intent?.name==='add_expense_or_diesel_by_voice')return args.recordType==='diesel'?'diesel':'expense';
+        if(plan.action==='voice_delete_trip')return 'ticket';
+        if(plan.topic==='hr')return 'salary';
+        if(plan.topic==='trips')return 'edit';
+        if(args.operation==='delete')return 'remove';
+        if(args.entityType==='client_contract')return 'price';
+        return 'add';
+      }
+      function zReviewHtml(kind,blocked=''){
+        const r=zReviewImpact(kind);
+        return '<section class="zc-impact" data-review="'+esc(kind)+'" aria-label="نتيجة الإجراء">'+
+          '<strong>'+(blocked?'يتعذّر التنفيذ الآن':'هل أنت متأكّد؟')+'</strong>'+
+          (blocked?'<p>'+esc(blocked)+'</p>':'')+
+          '<p><b>الفائدة</b> '+esc(r.benefit)+'</p><p><b>المخاطر</b> '+esc(r.risk)+'</p><p><b>البديل</b> '+esc(r.alternative)+'</p></section>';
+      }
+      function zExplainPending(raw){
+        const q=z21Command(raw).replace(/[?؟]+$/,'').trim();
+        if(!/^(?:(?:وش|ايش|ما|وضح|وضح لي|اشرح|اشرح لي|قل لي|عطني|ما هي|ما هيه) )?(?:راح يصير|بيصير|يصير|الفوايد|الفوائد|الفايده|الفائده|المحاسن|المساوئ|المساوي|الايجابيات والسلبيات|الضرر|الاضرار|العيوب|المخاطر|البديل|البدائل|الاثر|العواقب|التفاصيل|اكثر|قبل ما اوافق|اذا وافقت)(?: (?:اذا وافقت|لو وافقت|لو اكدت|والمخاطر|والاضرار|والمساوئ))?$/.test(q))return;
+        const card=document.querySelector('#dheeban-result-stage .zc-impact');
+        if(!card?.getClientRects().length||document.hidden||!z21Allowed(voiceEditScope()))return;
+        const pending=pendingAssistantAction||pendingVoiceEditProposal&&directEditProposals.get(pendingVoiceEditProposal);
+        if(pending&&(!voiceEditAllowed(pending.scope)||pending.updatedAt!==saasStore.updatedAt||
+          Date.now()<pending.scope.startedAt||Date.now()-pending.scope.startedAt>=180000)){
+          clearDheebanResultStage();return 'انتهت المراجعة أو تغيّر السجل. أعد الطلب.';
+        }
+        if(!pending&&!z21Session?.item?.draft&&!z21Session?.pending)return;
+        const r=zReviewImpact(card.dataset.review);
+        card.scrollIntoView({block:'center',behavior:'instant'});
+        return 'الفائدة '+r.benefit+' المخاطر '+r.risk+' البديل '+r.alternative+' لم أنفّذ شيئًا.';
+      }
+      function zLinkedRecord(entity,target,gate){
+        const norm=x=>voiceEditText(x??'').replace(/\s+/g,' ').trim();
+        const plate=x=>norm(x).replace(/[\s-]/g,'');
+        const id=norm(target.id),name=norm(target.name);
+        const values=new Set([target.plate,target.plateNo,target.code,target.fleetNo].map(plate).filter(Boolean));
+        const match=r=>entity==='truck'?
+          (id&&norm(r.truckId)===id||[r.truckPlate,r.plateNo,r.plate,r.truckCode,r.fleetNo].some(v=>v&&values.has(plate(v)))):
+          (id&&norm(entity==='driver'?r.driverId:r.employeeId)===id||name&&
+            (entity==='driver'?[r.driver,r.driverName,r.assignedDriver]:[r.employeeName,r.employee,r.staffName]).some(v=>norm(v)===name));
+        for(const [key,rows] of Object.entries(db)){
+          if(!Array.isArray(rows)||key==='deletedTombstones'||key==='softDeletedRecords')continue;
+          if(rows.some(r=>r&&r!==target&&typeof r==='object'&&gate.here(r)&&match(r)))return true;
+        }
+        return entity==='employee'&&target.driverId&&(db.drivers||[]).some(d=>gate.here(d)&&norm(d.id)===norm(target.driverId));
+      }
+
       function planRegistryChange(args) {
+        const gate=zimamLedgerGate(db);
         const fail = spokenReply => ({ok:false, spokenReply});
         const op = args.operation, entity = args.entityType;
         const norm = value => voiceEditText(value).replace(/\s+/g,' ').trim();
@@ -51005,7 +51100,7 @@ html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-
         const action = 'sovereign_' + op + '_' + entity;
         if (entity === 'client_contract' && op === 'update') {
           const rate = Number(args.ratePerTon);
-          const found = (db.contractRates || []).filter(row => target && norm(row.client) === norm(target));
+          const found = (db.contractRates || []).filter(row => gate.live('contractRates',row) && target && norm(row.client) === norm(target));
           if (found.length !== 1 || !/^\d{1,5}(?:\.\d{1,2})?$/.test(String(rate)) || rate <= 0)
             return fail('حدد اسم عميل له عقد واحد وسعر طن موجب بدقة الهللة. لم تتغير الرحلات.');
           const row = found[0];
@@ -51029,7 +51124,7 @@ html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-
         if (!key(value) || (truck && !/^(?=.*\d)[\p{L}\d -]{1,18}$/u.test(value)) ||
             (!truck && !/^[\p{L}][\p{L} ]{1,59}$/u.test(value)))
           return fail('اذكر الاسم الكامل أو اللوحة كما تظهر في السجل.');
-        const found = rows.filter(match);
+        const found = rows.filter(r=>gate.live(table,r)&&match(r));
         if (op === 'delete') {
           if (found.length !== 1) return fail('لم أجد سجلاً واحداً مطابقاً. راجع الاسم أو اللوحة كاملة.');
           const row = found[0];
@@ -51038,19 +51133,21 @@ html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-
             if (entity !== 'employee' || !args.rosterEmployeeId || !sameId(row) || rows.filter(sameId).length !== 1)
               return fail('راجع رقم الموظف. يجب أن يرتبط برقم فريد.');
           }
-          return {ok:true,action,keys:[table],row,
+          const blocked=zLinkedRecord(entity,row,gate)?'للسجل ارتباطات قائمة في الشركة. راجعها قبل الحذف. لم يُغيّر أي سجل.':'';
+          return {ok:true,action,keys:[table],row,blocked,
             summary:'حذف ' + label + ' «' + (truck ? plate(row) : row.name) + '» من سجله فقط',
             mutate() {
+              if(blocked||!rows.includes(row))throw Error('linked');
               rows.splice(rows.indexOf(row),1);
               return 'تم حذف ' + label + ' ' + value + ' من سجله فقط.';
             }};
         }
-        if (found.length || (!truck && [...db.employees||[],...db.drivers||[]].some(match)))
+        if (found.length || (!truck && ['employees','drivers'].some(k=>(db[k]||[]).some(r=>gate.live(k,r)&&match(r)))))
           return fail('الاسم أو اللوحة مسجل مسبقاً. استخدم التعديل لتغيير بياناته.');
         if (!truck && /(?:^| )(?:سائق|موظف|براتب|وراتبه|راتب|راتبه|ريال|ثم|اسمه|لوحة|للشاحنة|راتبها)(?: |$)/.test(value))
           return fail('اذكر اسم شخص واحد فقط. يمكنك تعديل الراتب بعد مراجعة الإضافة.');
         const driver = truck ? String(args.name || '').trim() : '';
-        if (driver && (db.drivers||[]).filter(d=>norm(d.name)===norm(driver)).length !== 1)
+        if (driver && (db.drivers||[]).filter(d=>gate.live('drivers',d)&&norm(d.name)===norm(driver)).length !== 1)
           return fail('اذكر اسم سائق واحد مسجّل أو أضف الشاحنة بدون سائق.');
         const isDriver = entity === 'driver';
         return {ok:true,action,keys:truck?['trucks']:isDriver?['employees','drivers']:['employees'],
@@ -51072,6 +51169,7 @@ html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-
 
       function assistantActionPlan(intent) {
         const {name,args} = intent;
+        if(name==='review_private_sheet')return zSheets.prepare(args);
         if (name === 'execute_sovereign_erp_mutation') return planRegistryChange(args);
         if (name === 'manage_drivers_and_employees_hub' && args.name)
           return planRegistryChange({operation:'add', entityType:args.roleType === 'driver'?'driver':'employee', name:args.name});
@@ -51083,17 +51181,20 @@ html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-
         return null;
       }
 
-      function previewAssistantAction(intent, plan) {
+      function previewAssistantAction(intent, plan, mount=null) {
         const scope = voiceEditScope();
         if (!voiceEditAllowed(scope)) return {ok:false,spokenReply:'راجع صلاحية الحساب والشركة وحالة اليوم المالي.'};
         if (!plan.ok) return plan;
         const summary = plan.summary;
-        const spokenReply = summary + '. لم أنفّذ بعد. قل «أكّد التنفيذ» أو «إلغاء».';
-        renderDheebanStageCard('مراجعة قبل التنفيذ',
+        const spokenReply = plan.blocked||summary + '. لم أنفّذ بعد. قل «أكّد التنفيذ» أو «إلغاء».';
+        const html=
           '<div id="voice-action-review" role="status"><p class="font-bold">' + esc(summary) + '</p>' +
-          '<p class="text-xs">التأكيد متاح لثلاث دقائق ما دامت البيانات لم تتغير.</p>' +
-          '<div class="flex flex-wrap gap-3 pt-2"><button type="button" class="zimam-touch-48 rounded-xl px-4 text-white font-bold" style="background:#047857">أكّد التنفيذ</button>' +
-          '<button type="button" class="zimam-touch-48 rounded-xl border px-4 font-bold">إلغاء</button></div></div>',summary);
+          zReviewHtml(zReviewKind(intent,plan),plan.blocked)+
+          (plan.blocked?'':'<p class="text-xs">التأكيد متاح لثلاث دقائق ما دامت البيانات لم تتغير.</p>') +
+          '<div class="flex flex-wrap gap-3 pt-2">'+(plan.blocked?'':'<button type="button" class="zimam-touch-48 rounded-xl px-4 text-white font-bold" style="background:#047857">أكّد التنفيذ</button>') +
+          '<button type="button" class="zimam-touch-48 rounded-xl border px-4 font-bold">إلغاء</button></div></div>';
+        if(mount){mount.insertAdjacentHTML('beforeend',html);mount.scrollIntoView({block:'start',behavior:'instant'})}
+        else renderDheebanStageCard('مراجعة قبل التنفيذ',html,summary);
         const el=document.getElementById('voice-action-review');
         if (!el) return {ok:false,spokenReply:'تعذر عرض المراجعة. أعد طلبك.'};
         const pending = {scope,intent,el,stamp:JSON.stringify(plan),updatedAt:saasStore.updatedAt};
@@ -51102,7 +51203,7 @@ html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-
           if (pendingAssistantAction === pending && el.isConnected && !dheebanIsListening)
             processDheebanUserCommand(button.textContent,null,false,'button');
         });
-        return {ok:true,pendingAction:true,spokenReply};
+        return {ok:!plan.blocked,pendingAction:!plan.blocked,blocked:!!plan.blocked,spokenReply};
       }
 
       async function commitAssistantAction(pending) {
@@ -51115,6 +51216,8 @@ html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-
             document.getElementById('dheeban-text-in')?.value.trim()) return expired;
         const plan = assistantActionPlan(pending.intent);
         if (!plan?.ok || JSON.stringify(plan) !== pending.stamp) return expired;
+        if(plan.blocked)return {ok:false,spokenReply:plan.blocked};
+        if(plan.commit)return plan.commit();
         clearDheebanResultStage();
         if (!plan.mutate) {
           const out = await executeDheebanToolCall(pending.intent.name,pending.intent.args,confirmedAssistantAction);
@@ -51219,6 +51322,12 @@ html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-
         setAwnSpotlightActive(true);
         setWorkspaceControlState('dock');
         bargeInStopDheebanAudio();
+        const explain=!hasAudioIn&&zExplainPending(cleanTxt);
+        if(explain){
+          updateDheebanCaption(originalCommandWords,explain);
+          setDheebanVisualState('idle','المراجعة أمامك');
+          return {ok:true,reviewOnly:true,spokenReply:explain};
+        }
         const review = hasAudioIn && !z21TrialActive ? null : z21Route(cleanTxt, hasAudioIn, fromVoice, source);
         if (review) {
           if (originalCommandWords && !document.hidden && myTurnId === activeTurnId && !z21ExternalChange)
@@ -53713,6 +53822,7 @@ html body #zimam-morph-text-slot #dheeban-text-in{font-size:clamp(18px,var(--zc-
         const rows=(item?.items||[]).map(([k,v])=>'<div class="flex flex-wrap items-center justify-between gap-2"><span>'+esc(k)+'</span><strong>'+esc(v)+'</strong></div>').join('');
         const body='<div id="z21local" aria-live="polite"><p class="font-extrabold">'+esc(item?.title||notice)+'</p>'+rows+
           (tip?'<p class="text-xs font-bold text-[var(--muted-foreground)]">'+esc(tip)+'</p>':'')+
+          (item?.draft?zReviewHtml('advance'):scope.pending&&scope.pending.plan.kind!=='plate'?zReviewHtml(scope.pending.plan.kind==='edit'?'salary':'diesel'):'')+
           '<div class="flex flex-wrap gap-2" id="z21links"></div>'+
           '<p id="z21-speaker-msg" role="status" class="hidden text-xs font-bold"></p></div>';
         renderDheebanStageCard(title,body,title);
@@ -56791,7 +56901,7 @@ var zSheets=(()=>{
     const columns=[...new Set([...plan.cols,...(plan.cols.includes('delta')||plan.cols.includes('qoyod')?['invoice']:[]),'date','doc','ref','review'])];
     const {here,active,approved}=zimamLedgerGate(db);
     const live=(table,row)=>here(row)&&active(table,row)&&!row.isSample&&!row.isDemo&&!row.isSandbox;
-    const trips=(db.trips||[]).filter(t=>live('trips',t));
+    const trips=(db.trips||[]).filter(t=>live('trips',t)&&approved(t));
     const invoices=new Map(),ids=new Map(),docs=new Map();
     const doc=t=>clean(t.sourceDocNo??t.docNo);
     const key=t=>JSON.stringify([normalizePlantNameAr(str(t.source)),toAsciiDigits(doc(t)||'')]);
@@ -56831,7 +56941,7 @@ var zSheets=(()=>{
         delta:Number.isSafeInteger(proof?.delta)?proof.delta:null};
       const gaps=columns.filter(k=>k!=='review'&&fields[k]==null);
       const notes=[];
-      if(!approved(t))notes.push('تحقق من التسليم والاعتماد');
+
       if(compared&&!compared.matched)notes.push('راجع المطابقة مع قيود');
       if(gaps.includes('delta'))notes.push(iv?.tripIds.length>1?'فاتورة مجمّعة بلا توزيع':proof?.reason||'لا يوجد فرق مثبت');
       if(gaps.length)notes.push('ناقص '+gaps.map(k=>labels[k].split(' (')[0]).join('، '));
@@ -56854,7 +56964,7 @@ var zSheets=(()=>{
     const values=r=>r.map((v,i)=>v!=null&&scale[columns[i]]?v/scale[columns[i]]:v);
     const line=(r,tag)=>'<tr>'+r.map(v=>'<'+tag+' style="padding:6px 10px;text-align:start;white-space:nowrap;border-bottom:1px solid #94a3b84a">'+esc(String(v??'—'))+'</'+tag+'>').join('')+'</tr>';
     const title='رحلات '+periods[plan.period];
-    const note='حسب التحميل بتوقيت الرياض · '+start+' إلى '+end;
+    const note='رحلات مسلّمة ومعتمدة فقط · حسب التحميل بتوقيت الرياض · '+start+' إلى '+end;
     const caption=rows.length+' رحلة · '+missing+' للمراجعة'+(skipped?' · '+skipped+' مستبعدة لغياب التاريخ أو التباس المرجع':'');
     const extra=columns.includes('diesel')?'الديزل المسجل قد يكون معياريًا ولا يقيس الاستهلاك. ':'';
     renderDheebanStageCard(title,'<section id="zs-trip-preview" dir="rtl" style="max-width:100%;display:grid;grid-template-columns:minmax(0,1fr);gap:8px">'+
@@ -56868,6 +56978,9 @@ var zSheets=(()=>{
       '<button type="button" class="zimam-action-link-green" data-awn-quick-cmd="تذكر تفضيل الجدول">احفظ ترتيب الأعمدة والفترة</button></div></section>',title);
     document.getElementById('zs-excel')?.addEventListener('click',()=>{
       if(!allowed(scope))return check();
+      if(document.hidden||JSON.stringify(assemble(scope,plan))!==JSON.stringify(report)){
+        toast('تغيّر التقرير. أعد طلب الجدول قبل التنزيل.');return;
+      }
       const sums=totals.map((v,i)=>typeof v==='number'?{__formula:'SUM('+colLet(i+1)+'4:'+colLet(i+1)+(rows.length+3)+')',value:v,isTotal:true}:v);
       downloadCustomSheetXlsx(title,names,[...rows.map(values),sums],note);
     });
@@ -56917,14 +57030,40 @@ var zSheets=(()=>{
     if(!plan.remote)return status('الجدول جاهز على جهازك.');
     if(!direct||!/^(?:اعمل|سوي|سو|انشئ|انشا|طلع|جهز|اعطيني|عطني|ابي|ابغي|ابغا|اصنع|اعطني) /.test(q))return status('معاينة محلية فقط. اطلب إنشاء جدول جوجل شيت بأمر مباشر.');
     if(!zimamConnections.available('sheets'))return status('لم يُنشأ ملف Google. اربط خدمة الجداول في بوابة الشركة أو نزّل Excel.');
+    const review=prepare(plan);
+    if(!review.ok)return status(review.spokenReply);
+    status('معاينة فقط. لم يُرسل الجدول.');
+    return previewAssistantAction({name:'review_private_sheet',args:plan},review,document.getElementById('zs-trip-preview'));
+  }
+  function prepare(plan){
+    const scope=voiceEditScope();
+    if(!plan?.remote||!allowed(scope)||!columnOrder(plan.cols)||!Object.hasOwn(periods,plan.period)||
+      !zimamConnections.available('sheets'))return reply('يلزم اقتران مخوّل بإنشاء الجدول.');
+    let report;
+    try{report=assemble(scope,plan)}catch{return reply('تعذّر إعداد الجدول. أعد المراجعة.')}
+    const {payload}=report,count=payload.rows.length;
     const data=JSON.stringify([String(db.id),payload.start,payload.end,payload.columns,payload.rows]);
     const bytes=new TextEncoder().encode(data);
-    if(count>1000||bytes.length>900000)return status('التقرير أكبر من حد الإرسال. اختر فترة أقصر أو نزّل Excel.');
+    if(!count)return reply('لا توجد رحلات مؤهلة.');
+    if(count>1000||bytes.length>900000)return reply('التقرير أكبر من حد الإرسال. اختر فترة أقصر أو نزّل Excel.');
+    return {ok:true,review:'sheets',data,
+      summary:'إنشاء جدول Google خاص • '+count+' رحلة من '+payload.start+' إلى '+payload.end+' • '+payload.columns.map(k=>labels[k]).join('، '),
+      commit:()=>createSheet(scope,plan,report,bytes)};
+  }
+  async function createSheet(scope,plan,report,bytes){
+    const turn=activeTurnId,{payload}=report,count=payload.rows.length;
+    const status=(msg,url='')=>{
+      if(turn!==activeTurnId||!allowed(scope)||document.hidden)return {aborted:true};
+      display(scope,plan,report,msg,url);
+      return reply(msg,!!url);
+    };
     status('جارٍ التحقق من خصوصية جدول Google وإعداده…');
     try{
       const digest=await crypto.subtle.digest('SHA-256',bytes);
       if(turn!==activeTurnId||!allowed(scope)||document.hidden)return {aborted:true};
       const operationId=Array.from(new Uint8Array(digest),n=>n.toString(16).padStart(2,'0')).join('');
+      if(!zimamConnections.available('sheets')||JSON.stringify(assemble(scope,plan))!==JSON.stringify(report))
+        return reply('تغيّرت البيانات أو صلاحية الربط. أعد معاينة الجدول.');
       const res=await zimamConnections.post('sheets',{...payload,operationId});
       if(res?.ok!==true||res.companyId!==String(scope.tenantId)||res.rows!==count||
           !/^https:\/\/docs\.google\.com\/spreadsheets\/d\/[a-zA-Z0-9_-]{10,160}\/edit$/.test(res.url))throw Error();
@@ -56935,7 +57074,7 @@ var zSheets=(()=>{
       return status('تعذّر تأكيد الإنشاء. تحقق من Drive قبل المحاولة مجددًا. يمكنك تنزيل Excel.');
     }
   }
-  return {ask,check};
+  return {ask,check,prepare};
 })();
 
       // ZIMAM 22 sheets END
@@ -57930,7 +58069,7 @@ var zSheets=(()=>{
               '<button type="button" data-awn-quick-cmd="اعرض قطع الغيار" class="zimam-action-link-green">قطع الغيار</button></div>');
             el('advice').textContent=text;
             requestAnimationFrame(()=>{
-              if(turn===activeTurnId&&el('advice')&&!document.hidden)$('dheeban-result-stage').scrollIntoView({block:'center'});
+              if(turn===activeTurnId&&el('advice')&&!document.hidden)$('dheeban-result-stage').scrollIntoView({block:'center',behavior:'instant'});
             });
             if(prefs.reply!=='auto')el('advice').lang=prefs.reply;
             return {ok:true,advice:true,spokenReply:text};
