@@ -1,0 +1,244 @@
+'use strict';
+module.exports=async({open,test,assert})=>{
+  const p=await open({unit:true});
+  await p.run(()=>{
+    // New rows on every call. No real data is loaded or posted.
+    window.fixture=(patch={},extra={})=>{
+      const trip={id:'T-1',source:'مصنع أ',docNo:'00071',plateNo:'1234',client:'عميل الاختبار',
+        driver:'سائق الاختبار',dest:'حائل',netQty:28,tareWt:12,grossWt:40,unit:'طن',unitPrice:10.25,
+        auditStatus:'approved',auditedBy:'QA',auditedAt:'2026-12-01',delivered:true,loadingDate:'29/11/2026',
+        unloadingDate:'01/12/2026',dieselLiters:100,dieselPricePerLiter:1.79,billingStatus:'بانتظار الفوترة',...patch};
+      return {id:'QA',trips:[trip],clientInvoices:[],journalEntries:[],nextEntryNo:1,nextInvoiceNo:1,...extra};
+    };
+    window.fuel=(...rows)=>computeDieselRec(fixture({},{dieselPayments:rows.map(r=>({
+      date:'01/12/2026',amountSar:179,method:'cash',pricePerLiter:1.79,...r}))}),'2026-12');
+    window.plan=t=>planVoicePosting('generate_client_invoice',{clientName:'عميل الاختبار'},t);
+    window.lock=patch=>{const t=fixture(patch);return validateTripsHardLockLocal(t.trips,'',t)};
+    window.turn=(a,b)=>computeCrossBatchForensicAudit({id:'QA',trips:[
+      fixture({loadingDate:'01/12/2026',...a}).trips[0],
+      fixture({id:'T-2',docNo:'00072',loadingDate:'01/12/2026',...b}).trips[0]
+    ]}).filter(x=>x.type==='IMPOSSIBLE_TURNAROUND').length;
+    window.wps=(row,meta={})=>getV17Modules().fleetTwin.exportMudadWpsCsv([row],meta).split('\r\n')[1];
+    window.pay=(patch={},amount='250.00',installment={},advance={})=>{
+      const t=fixture({},{employees:[{name:'سائق س',roleType:'driver',driverId:'D1',baseSalary:1000,...patch}],
+        drivers:[{id:'D1',name:'سائق س'}],driverAdvances:[{driverId:'D1',driverName:'سائق س',amount,
+          installmentPlan:{schedule:[{monthKey:'2026-12',amountSar:amount,paid:false,...installment}]},...advance}]});
+      return computePayrollSummary(t,'2026-12').rows[0];
+    };
+  });
+  const check=(id,title,fn,expected,arg)=>test(id,title,'logic',async()=>{
+    const v=await p.run(fn,arg);
+    if(expected instanceof RegExp)assert.match(v,expected);else assert.deepEqual(v,expected);
+    return v;
+  });
+  await check(1,'تحويل أطنان عشرية وطرح الفارغ',()=>{
+    const a=zimamScan.parse('سند ميزان\nالوزن القائم ٣٢٫٤٥٠ طن\nالفارغ ١٣٫٢٠٠ طن').data;
+    return zimamScan.plan(a,'sample').item.calculatedKg;
+  },19250);
+  await check(2,'رفض تجميع آحاد غير صحيح',()=>zimamScan.parse('سند ميزان\nالفارغ ١٬٠٠ كجم').data.tareKg??null,null);
+  await check(3,'رفض كسر الكيلو الصحيح',()=>zimamScan.parse('سند ميزان\nالقائم 19.250 kg').data.grossKg??null,null);
+  await check(4,'عبور منتصف الليل بالرياض',()=>zimamRiyadhDay('2026-11-30T21:00:00Z'),'2026-12-01');
+  await check(5,'يوم غير موجود',()=>zimamRiyadhDay('٣١/١١/٢٠٢٦'),'');
+  await check(6,'تفريغ قبل التحميل',()=>zimamDeliveryDay(fixture({loadingDate:'2026-12-01T10:15:00+03:00',
+    unloadingDate:'2026-12-01T09:50:00+03:00'}).trips[0]),'');
+  await check(7,'التحميل والتسليم في شهرين',()=>['2026-11-29','2026-12-01'].map(d=>zimamDailyTrips(fixture(),d).length),[0,1]);
+  await check(8,'مسودة معتمدة ظاهرًا',()=>zimamDailyTrips(fixture({isDraft:true}),'2026-12-01').length,0);
+  await check(9,'حجب الملغى عن اليوم',()=>zimamDailyTrips(fixture({cancelled:true}),'2026-12-01').length,0);
+  await check(10,'عزل السند المكرّر للمراجعة',()=>{
+    const t=fixture();t.trips.push({...t.trips[0],id:'T-2'});return zimamDailyTrips(t,'2026-12-01').length;
+  },0);
+  await check(11,'دفع نقدي مطابق للوقود',()=>{const r=fuel({});return [r.cashSar,r.paidLiters,r.varianceSar]},[179,100,0]);
+  await check(12,'تقسيم الدفعة بين البنك والنقد',()=>{
+    const d=fuel({amountSar:89.5},{amountSar:89.5,method:'حوالة بنكية'});return [d.bankSar,d.cashSar,d.varianceLiters];
+  },[89.5,89.5,0]);
+  await check(13,'استبعاد إيصال الشهر السابق',()=>fuel({date:'30/11/2026'}).status,/لا توجد دفعات/);
+  await check(14,'فرق يزيد عن الهامش',()=>{const d=fuel({amountSar:240});return [d.varianceSar,/مراجعة/.test(d.status)]},[61,true]);
+  await check(15,'وسيلة غير معروفة تبقى منفصلة',()=>{
+    const d=fuel({method:'غير معروف'});return [d.bankSar,d.cashSar,d.unknownSar,d.totalPaidSar,/مراجعة/.test(d.status)];
+  },[0,0,179,179,true]);
+  await check(16,'استبعاد دفعة ملغاة',()=>fuel({status:'ملغاة'}).totalPaidSar,0);
+  await check(17,'رحلة شركة أخرى في ملف مختلط',()=>computeDieselRec(fixture({companyId:'OTHER'})).tripLiters,0);
+  await check(18,'قفل فاتورة سليمة',()=>lock({}).ok,true);
+  await check(19,'مرجع آلي مؤقت',()=>lock({docNo:'WB-1212-456'}).status,'missing_document');
+  await check(20,'سند سبق ربطه بفاتورة',()=>lock({clientInvoiceId:'I'}).status,'already_invoiced');
+  await check(21,'قفل عدم التسليم',()=>lock({delivered:false}).status,'missing_delivery');
+  await check(22,'قفل المراجعة البشرية',()=>lock({auditStatus:'pending_audit'}).status,'human_audit_required');
+  await check(23,'رفض السعر النصي قبل التخطيط',()=>lock({unitPrice:'غير محدد'}).status,'missing_price');
+  await check(24,'رفض اللانهاية',()=>lock({unitPrice:Infinity}).status,'missing_price');
+  await check(25,'تاريخ بلا وقت ليس دليل تعاقب',()=>turn({},{}),0);
+  await check('TIME1','تحميلان بلا وقت تفريغ',()=>turn({loadingTime:'07:30'},{loadingTime:'08:30'}),0);
+  await check('TIME2','تعاقب بوقتين موثقين',()=>turn({loadingTime:'07:30',unloadingTime:'08:20'},
+    {loadingTime:'08:30',unloadingTime:'10:00'}),1);
+  await check('TIME3','وقت مستحيل لا يطلق تحذيرًا',()=>turn({loadingTime:'26:00',unloadingTime:'28:00'},
+    {loadingTime:'29:00',unloadingTime:'29:15'}),0);
+  await check('TIME4','فاصل كاف موثق',()=>turn({loadingTime:'01:00',unloadingTime:'02:00'},
+    {loadingTime:'12:00',unloadingTime:'13:00'}),0);
+  for(const [id,label,patch] of [
+    ['CANCEL','ملغاة',{isCanceled:true}],['AR','ملغاة بالحالة',{status:'ملغاة'}],
+    ['REV','معكوسة',{lifecycleStage:'REVERSED'}],['DRAFT','مسودة',{isDraft:true}],
+    ['FOREIGN','شركة أخرى',{tenant_id:'OTHER'}],['MIX','معرفا شركة متعارضان',{companyId:'QA',company_id:'OTHER'}],
+    ['OPEN','غير مسلمة',{delivered:false}],['WAIT','قيد المراجعة',{auditStatus:'pending_audit'}]
+  ]){
+    await check('G-'+id,'منع الفوترة والمقاييس والصوت عند رحلة '+label,change=>{
+      const t=fixture(change),m=getUnifiedCompanyMetrics(t);
+      return [validateTripsHardLockLocal(t.trips,'',t).ok,plan(t).ok,m.tripsCount,m.readyToInvoiceVouchers.length,m.grossRevenueExVat];
+    },[false,false,0,0,0],patch);
+  }
+  await check('G-DELETE','علامة حذف محلية تمنع الظهور',()=>{
+    const t=fixture({},{deletedTombstones:[{table:'trips',recordId:'T-1'}]});
+    return [plan(t).ok,getUnifiedCompanyMetrics(t).tripsCount];
+  },[false,0]);
+  await check('G-DUP','مرجع عربي مكرر بعد التطبيع',()=>{
+    const t=fixture();t.trips.push({...t.trips[0],id:'T-2',sourceDocNo:'٠٠٠٧١'});
+    return [getUnifiedCompanyMetrics(t).grossRevenueExVat,validateTripsHardLockLocal(t.trips,'',t).ok,plan(t).ok,computeDieselRec(t).tripLiters];
+  },[0,false,false,0]);
+  await check('G-CLIENT','مرجع مكرر لا يختفي بتصفية العميل',()=>{
+    const t=fixture();t.trips.push({...t.trips[0],id:'T-2',client:'عميل آخر'});
+    return [plan(t).ok,validateTripsHardLockLocal(t.trips.slice(0,1),'',t).ok];
+  },[false,false]);
+  await check('G-SOURCE','نفس الرقم من مصنعين مختلفين',()=>{
+    const t=fixture();t.trips.push({...t.trips[0],id:'T-2',source:'مصنع ب'});
+    return [plan(t).lines?.length,computeDieselRec(t).tripLiters,getUnifiedCompanyMetrics(t).grossRevenueExVat,
+      computeCrossBatchForensicAudit(t).filter(r=>r.type==='DUPLICATE_DV').length];
+  },[2,200,574,0]);
+  await check('G-ZERO','الأصفار الأولى تميّز رقم السند',()=>{
+    const t=fixture();t.trips.push({...t.trips[0],id:'T-2',docNo:'71'});return plan(t).lines.length;
+  },2);
+  await check('G-PAID','عدم احتساب السند المرتبط حتى مع غياب علامة القفل',()=>{
+    const t=fixture({},{clientInvoices:[{invoiceNo:'I-1',tripIds:['T-1'],lifecycleStage:'POSTED'}]});
+    return [plan(t).ok,validateTripsHardLockLocal(t.trips,'',t).ok,getUnifiedCompanyMetrics(t).readyToInvoiceVouchers.length];
+  },[false,false,0]);
+  await check('G-TOTAL','استبعاد الإيراد من شركة مختلفة',()=>{
+    const t=fixture({isDraft:true},{clientInvoices:[{companyId:'OTHER',cargoValueNet:9999}]});return getUnifiedCompanyMetrics(t).grossRevenueExVat;
+  },0);
+  await check('G-PRICE','الأسعار غير القابلة للدفع',()=>[0,-50,'NaN',NaN,' ','1e3',true,'Infinity'].map(unitPrice=>lock({unitPrice}).ok),Array(8).fill(false));
+  await check('G-ARPRICE','قبول سعر عربي صالح وتطابق المسارات',()=>{
+    const t=fixture({unitPrice:'١٠٫٢٥'});return [plan(t).sumGross,getUnifiedCompanyMetrics(t).grossRevenueExVat];
+  },[330.05,287]);
+  await check('G-REVIEW','خلط صالح وغير صالح دون تغيير البيانات',()=>{
+    const t=fixture();t.trips.push({...t.trips[0],id:'T-2',docNo:'777',canceled:true},{...t.trips[0],tenantId:'OTHER',id:'X'});
+    const prior=JSON.stringify(t),result=plan(t);return [result.lines?.length,result.sumGross,JSON.stringify(t)===prior];
+  },[1,330.05,true]);
+  await check('D-MIX','تحويل وقود ملغى ووسيلة مجهولة ودفعة دخيلة',()=>{
+    const d=fuel({method:'bank',amountSar:50},{amountSar:25},{method:'غير نقدي',amountSar:4},
+      {method:'bank',isCancelled:true},{company_id:'OTHER'},{isDraft:true});
+    return [d.bankSar,d.cashSar,d.unknownSar,d.totalPaidSar];
+  },[50,25,4,79]);
+  await check('D-MONEY','تجميع الإيصالات بالهللة مع الكسور العربية',()=>{
+    const d=fuel({amountSar:'٨٩٫٥٠'},{amountSar:'89.50',method:'bank'});return [d.totalPaidSar,d.varianceSar,d.paidLiters];
+  },[179,0,100]);
+  await check('PAY1','قسط الشهر الحالي فقط',()=>{const r=pay();return [r.advancesDed,r.netPayable]},[250,750]);
+  await check('PAY2','لا تكرار للقسط المسدد',()=>pay({},250,{paid:true}).netPayable,1000);
+  await check('PAY3','عدم سحب قسط الشهر المقبل',()=>pay({},250,{monthKey:'2027-01'}).netPayable,1000);
+  await check('PAY4','مراجعة القسط فوق أجر الموظف',()=>{
+    const r=pay({},1350);return [r.netPayable,r.advancesDed,r.reviewRequired,r.excessDeductionSar];
+  },[0,1000,true,350]);
+  await check('PAY5','تجاوز الخصومات بلا سلفة مجدولة',()=>{
+    const r=pay({advancesAndDeductions:'١٬٢٥٠٫٠٠'},250,{paid:true});return [r.netPayable,r.reviewRequired];
+  },[0,true]);
+  await check('PAY6','لا خلط لهوية سائق له نفس الاسم',()=>pay({},500,{},{driverId:'D2'}).netPayable,1000);
+  await check('PAY7','سلفة ملغاة أو أجنبية',()=>[pay({},500,{},{companyId:'B'}),pay({},500,{},{cancelled:true})].map(x=>x.netPayable),[1000,1000]);
+  await check('PAY8','الحفاظ على التزام الدفع عند نقص الأجر',()=>{
+    const t=fixture({},{employees:[{name:'ألف',baseSalary:100},{name:'باء',baseSalary:5000}],
+      driverAdvances:[{driverName:'ألف',amount:150,installmentPlan:{schedule:[{monthKey:'2026-12',paid:false,amountSar:150}]}}]});
+    const result=window.__ZIMAM_MUTATION_ENGINE__.UniversalVoiceMutationPlanner.postMonthlyPayroll(t,{monthKey:'2026-12'});
+    return [result.ok,t.driverAdvances[0].installmentPlan.schedule[0].paid,t.journalEntries.length];
+  },[false,false,0]);
+  await check(73,'خصم عشري نصي في مُدد',()=>wps({basicSalary:2000,totalDeductions:'450.00',netSalary:'1550.00'}).split(',').slice(8,10),['450.00','1550.00']);
+  await check('WPS1','ألوف وكسور محلية دون فقد هللة',()=>wps({basicSalary:'٣٬٠٠٠٫٥٠',housingAllowance:'1,000.50',
+    tripBonuses:'٢٫٠٥',totalDeductions:'٤٥٠٫١٠',netSalary:'٣٬٥٥٢٫٩٥'}).split(',').slice(5,10),['3000.50','1000.50','2.05','450.10','3552.95']);
+  await check('WPS2','حجب تجميع أو مبلغ غير صحيح قبل إخراج الملف',()=>{
+    return ['١٬٠٠','1.001','NaN',Infinity,'نص'].map(n=>{
+      try{wps({basicSalary:2000,totalDeductions:n});return false}catch(e){return !(e instanceof TypeError)&&/مبلغ|صالح|مراجع|استقطاع|خصم/.test(e.message)}
+    });
+  },[true,true,true,true,true]);
+  await check('WPS3','منع تصدير صافي سالب أو مناقض للحساب',()=>{
+    return [-1,999].map(netSalary=>{try{wps({basicSalary:1000,totalDeductions:100,netSalary});return false}catch{return true}});
+  },[true,true]);
+  await check('WPS4','تصدير القسط عبر واجهة التطبيق نفسها',()=>{
+    const prev=[db.employees,db.driverAdvances];try{
+      db.employees=[{name:'سائق',baseSalary:1000}];db.driverAdvances=[{driverName:'سائق',amount:200,
+        installmentPlan:{schedule:[{monthKey:'2026-12',amountSar:200,paid:false}]}}];
+      return window.__ZIMAM_OS_V17__.exportMudadCsv('2026-12').split('\r\n')[1].split(',').slice(8,10);
+    }finally{[db.employees,db.driverAdvances]=prev}
+  },['200.00','800.00']);
+  await check('CSV1','وسوم اختبار نصية خاملة في CSV',()=>['=QA','+QA','-QA','@QA',' \t=QA'].map(name=>
+    wps({name,basicSalary:1,netSalary:1}).split(',')[0]),["'=QA","'+QA","'-QA","'@QA","' \t=QA"]);
+  await check('CSV2','اقتباس حقول نصية بفاصلة وعلامات اقتباس',()=>wps({name:'اسم, "اختبار"',basicSalary:1,netSalary:1}).startsWith('"اسم, ""اختبار"""'),true);
+  await p.run(()=>{
+    window.compareFile=async(data,name='q.csv',price=1234.56)=>{
+      const loc={id:'QA',clientInvoices:[{invoiceNo:'QA-001',date:'01/12/2026',totalWithVat:price,remainingBalance:price,paidAmount:0,lifecycleStage:'POSTED'}]};
+      const prior=JSON.stringify(loc);
+      const read=await zimamReadQoyodFile(new File([data],name,{type:'text/csv'}),'QA');
+      const r=zimamCompareQoyod(read,loc).rows[0];
+      if(prior!==JSON.stringify(loc))throw Error('Ledger modified');
+      return r;
+    };
+    window.qfile=(status='Unpaid',paid='0',due='1234.56')=>'id,reference,issueDate,total,status,paid,dueAmount\n42,QA-001,2026-12-01,١٬٢٣٤٫٥٦,'+[status,paid,due].join(',');
+  });
+  await check(67,'مبلغ قيود بالأرقام العربية',async()=>{const r=await compareFile(qfile());return [r.totalHalalas,r.status]},[123456,'unpaid']);
+  await check(68,'مطابقة قيود بالهللة مع ثبات الدفتر',async()=>{const r=await compareFile(qfile());return [r.match,r.deltaHalalas]},['matched',0]);
+  await check(69,'فرق هللة عن الإجمالي المحلي',async()=>{const r=await compareFile(qfile(),'q.csv',1234.55);return [r.match,r.deltaHalalas]},['difference',1]);
+  await check(70,'سداد جزئي موثق يحتاج مراجعة',async()=>(await compareFile(qfile('partial','100','1134.56'))).match,'review');
+  await check(71,'ذكر المدفوع والمتبقي المفقودين',async()=>{
+    const r=await compareFile(qfile('partial','',''));return [r.match,/المدفوع/.test(r.label),/المتبقي/.test(r.label)];
+  },['review',true,true]);
+  await check(72,'تعطيل طلب قيود بلا بوابة',async()=>{
+    const r=await window.__ZIMAM_QOYOD__.callQoyodRestEndpoint();return r.code||r.error||r.status;
+  },'server_required');
+  await check('Q1','قبول CSV بمرجع فريد دون رقم داخلي',async()=>{
+    const row=await compareFile('reference,issueDate,total,status\nQA-001,2026-12-01,1234.56,Unpaid');
+    return [row.match,row.reference,row.deltaHalalas];
+  },['matched','QA-001',0]);
+  await check('Q2','رفض مرجع مكرر بالأرقام العربية دون معرّف',async()=>{
+    try{await compareFile('reference,issueDate,total,status\nQA-001,2026-12-01,1234.56,Unpaid\nQA-٠٠١,2026-12-01,1234.56,Unpaid');return false}
+    catch(e){return /مكرر/.test(e.message)}
+  },true);
+  await check('Q3','تمييز المرجع عن رقم ربط قديم',async()=>{
+    const snapshot=await zimamReadQoyodFile(new File(['reference\tissueDate\ttotal\tstatus\nQA-001\t2026-12-01\t1234.56\tunpaid'],'q.tsv'),'QA');
+    const r=zimamCompareQoyod(snapshot,{id:'QA',clientInvoices:[{qoyodRemoteId:'1',invoiceNo:'OTHER',date:'01/12/2026',totalWithVat:1234.56}]});
+    return [r.rows[0].match,r.rows[0].localHalalas];
+  },['missing',null]);
+  await check('Q4','سداد جزئي ينقصه المتبقي فقط',async()=>{
+    const r=await compareFile(qfile('partial','10',''));return [r.match,/المتبقي/.test(r.label),/المدفوع/.test(r.label)];
+  },['review',true,false]);
+  await check('Q5','مرجع شركة أخرى مرفوض',async()=>{
+    try{await compareFile('reference,issueDate,total,status,companyId\nQA-001,2026-12-01,1234.56,Unpaid,B');return false}
+    catch(e){return /الشركة/.test(e.message)}
+  },true);
+  await check('Q6','المرجع لا يبرر قبول معرّف غير صحيح',async()=>{
+    try{await compareFile('id,reference,issueDate,total,status\nx,QA-001,2026-12-01,1234.56,Unpaid');return false}
+    catch(e){return /معر/.test(e.message)}
+  },true);
+  await p.run(()=>{
+    window.xmlSummary=(lines,discountSar=0,extra={})=>{
+      const pkg=getV17Modules().zatcaP2.buildZatcaPhase2InvoicePackage({},{
+        invoiceNo:'INV-TEST',lines,discountSar,...extra
+      });
+      if(!pkg.ok)throw Error('Stopped '+JSON.stringify(pkg.validation?.errors||pkg.msg||pkg.error));
+      const xml=new DOMParser().parseFromString(pkg.xml,'application/xml');
+      if(xml.querySelector('parsererror'))throw Error('Invalid XML');
+      const amt=(node,key)=>Math.round(Number(node.getElementsByTagNameNS('*',key)[0].textContent)*100);
+      const items=[...xml.getElementsByTagNameNS('*','InvoiceLine')];
+      const total=k=>items.reduce((s,l)=>s+amt(l,k),0);
+      return [items.length,total('LineExtensionAmount'),total('TaxAmount'),total('RoundingAmount'),
+        amt(xml,'TaxAmount'),amt(xml,'TaxExclusiveAmount'),amt(xml,'PayableAmount')];
+    };
+  });
+  await check('XML1','ضريبة سطرين بثلاث هللات لكل سطر',()=>xmlSummary([{netAmount:0.03},{netAmount:0.03}]),[2,6,1,7,1,6,7]);
+  await check('XML2','تقريب نصف هللة عند 30 هللة',()=>xmlSummary([{qty:1,unitPrice:0.30}]),[1,30,5,35,5,30,35]);
+  await check('XML3','ضريبة تراكمية مع خصم موثق',()=>xmlSummary([{netAmount:10.03},{netAmount:10.03}],1),[2,2006,286,2192,286,1906,2192]);
+  await check('XML4','عينة 137 سطرًا ومجموع مستقل',()=>xmlSummary(Array.from({length:137},()=>({unitPrice:0.07,qty:1}))),[137,959,144,1103,144,959,1103]);
+  await check('XML5','رأس يناقض مجموع السطور يمنع إصدار الحزمة',()=>{
+    try{xmlSummary([{netAmount:100}],0,{vatAmount:14.99,totalWithVat:114.99});return false}catch(e){return !/Invalid XML/.test(e.message)}
+  },true);
+  await check('XML6','مطابقة المخطط الصوتي مع XML',()=>{
+    const t=fixture({netQty:1,unitPrice:0.03});t.trips.push({...t.trips[0],id:'T-2',docNo:'002'});
+    const r=plan(t);return [r.sumVat,r.sumGross,xmlSummary(r.lines)];
+  },[0.01,0.07,[2,6,1,7,1,6,7]]);
+  await check('XML7','منع قيم سطر غير قابلة للحساب',()=>['غير محدد',Infinity,-1,0].map(unitPrice=>{
+    try{xmlSummary([{unitPrice,qty:1}]);return false}catch(e){return !/Invalid XML/.test(e.message)}
+  }),[true,true,true,true]);
+  await test('FIN-ERR','عدم حدوث أخطاء عرض في الفحص المالي','logic',async()=>assert.deepEqual(p.errors,[]));
+  await p.close();
+};
