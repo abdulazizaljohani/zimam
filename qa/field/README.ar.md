@@ -16,7 +16,7 @@ export NODE_PATH="$out/tools/node_modules"
 export CHROMIUM_PATH="$(node -p 'require("playwright").chromium.executablePath()')"
 python3 -m venv "$out/py"
 source "$out/py/bin/activate"
-python3 -m pip install 'Pillow==13.0.0' 'reportlab==4.4.9' 'openpyxl==3.1.5'
+python3 -m pip install 'Pillow==13.0.0' 'reportlab==4.4.9'
 command -v pdftotext
 command -v pdfinfo
 ```

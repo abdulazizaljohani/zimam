@@ -9,7 +9,9 @@ assert.equal(before.runnerHash,after.runnerHash,'Mismatched test code');
 assert.equal(before.entry,after.entry,'Mismatched entry points');
 assert.equal(before.browser,after.browser,'Mismatched Chromium');
 assert.equal(before.node,after.node,'Mismatched Node');
-assert.deepEqual(schema(before),schema(after),'Do not compare different sets of checks');
+const base=schema(before),target=schema(after);
+assert.equal(base.length,target.length,'An incomplete or different run cannot be compared');
+for(let i=0;i<base.length;i++)assert.deepEqual(base[i],target[i],'Different checks at index '+i);
 const activity=r=>/^A\d{3}$/.test(r.id);
 const claims=r=>r.mode==='report-claim';
 for(const report of [before,after]){

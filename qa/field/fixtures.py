@@ -91,31 +91,13 @@ pdf("blank.pdf",["blank"])
 (out/"damaged.pdf").write_bytes(b"%PDF-1.4\nThis is a deliberately incomplete QA document.\n%%EOF\n")
 (out/"table.csv").write_text("plate,day\n1234,2026-12-17\n",encoding="utf-8-sig")
 (out/"readme.txt").write_text("QA - local synthetic accounting data only\n",encoding="utf-8")
-# A valid OOXML workbook with inline strings, and its UTF-8 CSV equivalent.
+# The native XLSX writer will also export this same synthetic row.
 import csv
-from datetime import datetime
-from io import BytesIO
-from zipfile import ZipFile, ZIP_DEFLATED, ZipInfo
-from openpyxl import Workbook, load_workbook
-import re
 headers = ["رقم السند", "تاريخ التحميل", "اسم العميل", "اسم السائق", "رقم اللوحة",
            "مصنع التحميل", "وجهة التنزيل", "الوزن فارغ", "الوزن ممتلئ", "الوزن الصافي", "سعر الطن"]
 trip = ["00073", "17/12/2026", "منشأة الاختبار", "سائق تجريبي", "1234",
         "القصيم", "حائل", "12", "40", "28", "١٠٫٢٥"]
-book = Workbook()
-book.properties.created = datetime(2026, 12, 17, 9)
-book.active.title = "سندات الميزان"
-book.active.append(headers)
-book.active.append(trip)
-buffer = BytesIO()
-book.save(buffer)
-with ZipFile(buffer) as z, ZipFile(out/"trips.xlsx", "w") as target:
-    for entry in z.namelist():
-        data = z.read(entry)
-        if entry == "docProps/core.xml":
-            data = re.sub(b"(<dcterms:modified[^>]*>).*?(</dcterms:modified>)", rb"\g<1>2026-12-17T09:00:00Z\g<2>", data)
-        target.writestr(ZipInfo(entry, (2026, 12, 17, 9, 0, 0)), data, ZIP_DEFLATED)
-assert list(load_workbook(out/"trips.xlsx").active.values)[1] == tuple(trip)
+(out/"ticket-table.json").write_text(json.dumps([headers,trip],ensure_ascii=False),encoding="utf-8")
 for name, records in [
     ("trips", [headers, trip]),
     ("rate", [headers, trip[:-1]+["10x25"]]),

@@ -1,8 +1,25 @@
 'use strict';
 const {make}=require('./documents.cjs');
-module.exports=async({open,test,assert,out})=>{
+const fs=require('node:fs'),path=require('node:path'),{execFileSync}=require('node:child_process');
+module.exports=async({open,test,assert,out,sha})=>{
   const file=make(out);
   let p;
+  // Export directly from the application, then verify the actual cells with
+  // Python's ZIP/XML libraries before sending the bytes to a fresh mobile page.
+  await test('IMPORT-ROUNDTRIP','توليد جدول سندات من مُصدّر زمام والتحقق المستقل من خلاياه','xlsx',async()=>{
+    const dir=path.join(out,'fixtures'),book=path.join(dir,'trips.xlsx');
+    const [headers,row]=JSON.parse(fs.readFileSync(path.join(dir,'ticket-table.json'),'utf8'));
+    const seed=await open({unit:true});
+    try{
+      const bytes=Buffer.from(await seed.run(([h,r])=>Array.from(buildCustomSheetXlsxBytes('سندات الميزان',h,[r])),[headers,row]));
+      fs.writeFileSync(book,bytes);
+      const manifest=path.join(dir,'fixtures.json');
+      const sums=JSON.parse(fs.readFileSync(manifest,'utf8'));sums['trips.xlsx']=sha(bytes);
+      fs.writeFileSync(manifest,JSON.stringify(sums,null,2)+'\n');
+      const cells=JSON.parse(execFileSync('python3',[path.join(__dirname,'workbook.py'),book,'--ticket'],{encoding:'utf8'}));
+      assert.deepEqual(cells,[row]);return {sha256:sha(bytes),cells};
+    }finally{await seed.close()}
+  });
   const check=(id,title,fn)=>test('IMPORT-'+id,title,'mobile-import',async()=>{
     p=await open();
     try{const r=await fn();assert.deepEqual(p.errors,[]);return r}

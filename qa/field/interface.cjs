@@ -32,6 +32,10 @@ module.exports=async({open,test,assert,entry,route})=>{
   await ui('WIDTH-360','العرض الرئيسي لا يتجاوز 360 بكسل',bounds);
   await p.close();
   p=await open({width:1363,height:936,touch:false});
+  // Enable Chromium's native file chooser interception before any key event.
+  // Installing the first listener in the same turn as Enter races the CDP subscription.
+  const pickers=[];
+  p.on('filechooser',event=>pickers.push(event));
   await ui(29,'عرض الكمبيوتر 1363×936 دون قص أفقي',bounds,'desktop');
   await ui(30,'بلاطة رفع المستند ضمن تسلسل Tab',async()=>{
     let tab=0;
@@ -46,8 +50,11 @@ module.exports=async({open,test,assert,entry,route})=>{
   for(const key of ['Enter','Space'])await ui('KEY-'+key,'فتح منتقي الملفات بلوحة المفاتيح '+key,async()=>{
     const label=id('zimam-single-upload-btn');await label.focus();
     assert(await label.evaluate(d=>d===document.activeElement),'البلاطة لا تقبل التركيز');
+    const count=pickers.length;
     const [picker]=await Promise.all([p.waitForEvent('filechooser',{timeout:1800}),p.keyboard.press(key)]);
     assert.equal(await picker.element().getAttribute('id'),'dheeban-file-in');await picker.setFiles([]);
+    assert.equal(pickers.length,count+1);
+    return {key,opened:pickers.length-count,input:'dheeban-file-in'};
   },'keyboard');
   await ui(31,'فتح الكتابة المباشرة ونقل التركيز إلى حقل مسمّى',async()=>{
     await id('btn-mic-tilt-to-text').click();await id('dheeban-text-in').waitFor();

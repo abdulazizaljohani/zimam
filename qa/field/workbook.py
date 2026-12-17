@@ -20,7 +20,10 @@ def rows(z, sheet_id):
 with ZipFile(argv[1]) as book:
     assert book.testzip() is None
     sheets = {s.get("name"):s.get("sheetId") for s in ET.fromstring(book.read("xl/workbook.xml")).findall(".//{*}sheet")}
-    if argv[2:3]==["--posted"]:
+    if argv[2:3]==["--ticket"]:
+        assert list(sheets)==["سندات الميزان"]
+        print(dumps(list(rows(book,1)),ensure_ascii=False))
+    elif argv[2:3]==["--posted"]:
         cols=(16,17,18) if argv[3]=="trips" else (14,)
         posted=[[int(Decimal(row[col])*100) for col in cols] for row in rows(book,1)
                 if any(v.startswith("CELL-") for v in row[:2])]
