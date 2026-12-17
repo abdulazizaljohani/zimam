@@ -13,13 +13,13 @@ function chat(text=answer){
 }
 async function connected(opts={}){
   const dir=fs.mkdtempSync(path.join(os.tmpdir(),'zimam-qa-'));
-  const key='sk-proj-'+randomUUID(),alt='AIza'+randomUUID(),calls=[];
+  const key='sk-proj-'+randomUUID(),alt='AIza'+randomUUID(),newAlt='AQ.'+randomUUID(),calls=[];
   let app;
   try{
     const env={ZIMAM_CONNECT_TOOLS:'copilot',ZIMAM_COPILOT_STATE_DIR:dir,
       ZIMAM_COPILOT_KEY_MODE:'memory',ZIMAM_COPILOT_PROFILES:JSON.stringify(models),
       ZIMAM_COPILOT_TOKEN_OFFICE:randomUUID(),...opts.env};
-    app=await session({probe:opts.probe,env,sensitive:[key,alt,env.ZIMAM_COPILOT_TOKEN_OFFICE],
+    app=await session({probe:opts.probe,env,sensitive:[key,alt,newAlt,env.ZIMAM_COPILOT_TOKEN_OFFICE],
       fetchImpl:async(url,req)=>{
         const c={url,auth:req.headers.Authorization,body:typeof req.body==='string'?JSON.parse(req.body):req.body};
         calls.push(c);
@@ -44,7 +44,7 @@ async function connected(opts={}){
     async function ready(){
       await link();await choose();await $('btn-close-dheeban-conn').tap();
     }
-    return {...app,key,alt,providers:calls,link,choose,settings,ready,
+    return {...app,key,alt,newAlt,providers:calls,link,choose,settings,ready,
       async close(){try{await app.close()}finally{fs.rmSync(dir,{recursive:true,force:true})}}};
   }catch(e){await app?.close();fs.rmSync(dir,{recursive:true,force:true});throw e}
 }

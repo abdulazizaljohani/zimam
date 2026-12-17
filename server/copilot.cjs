@@ -20,7 +20,7 @@ const tag=t=>{
 function validSecret(k,provider){
   if(typeof k!=='string'||!/^[!-~]{12,4096}$/.test(k)||/^zp1_|^https?:/i.test(k))return false;
   // Ambiguous prefixes such as sk- are not enough to guess an API.
-  if(/^AIza/.test(k))return provider==='gemini';
+  if(/^(?:AIza|AQ\.)/.test(k))return provider==='gemini';
   if(/^sk-ant-/.test(k))return provider==='anthropic';
   if(/^sk-(proj|svcacct)-/.test(k))return provider==='openai';
   if(/^sk-/.test(k)&&['gemini','anthropic'].includes(provider))return false;
@@ -44,7 +44,7 @@ function profile(spec){
   }else check(endpoint===undefined);
   return {id,provider,model,url,voice,vision};
 }
-const secretText=/(?:\b(?:AIza|zp1_|sk-|Bearer\s)[\w.-]{8,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\bSA[\d ]{22,}|\b(?:\+?966|0)5[\s\d-]{8,}|(?:كلمة المرور|كلمه المرور|كلمة السر|passw(?:or)?d|api[_ -]?key)\s*[=:])/i;
+const secretText=/(?:\b(?:AIza|AQ\.|zp1_|sk-|Bearer\s)[\w.-]{8,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\bSA[\d ]{22,}|\b(?:\+?966|0)5[\s\d-]{8,}|(?:كلمة المرور|كلمه المرور|كلمة السر|passw(?:or)?d|api[_ -]?key)\s*[=:])/i;
 const clean=(t,n)=>typeof t==='string'&&t.trim()&&t.length<=n&&
   !/[\x00-\x08\x0b-\x1f\x7f\u202a-\u202e\u2066-\u2069]/.test(t)&&!secretText.test(t);
 const measures=['drivers','staff','trucks','parts','trips','billedTrips','missingPrices','invoices','unpaid','lateVehicles','trackedVehicles','dueService','partsMissingSerial','revenueHalala'];
@@ -208,7 +208,14 @@ function createAction(env,{companyId,fetchImpl=fetch,now=Date.now}){
     if(job==='probe')request=completion(p,{system:'Reply with the word READY only.',messages:[{role:'user',content:'Ready?'}],max:64});
     if(job==='ask'){
       const input=chat(data);
-      if(input)request=completion(p,input);
+      if(input){
+        // Some providers issue opaque keys with no recognizable prefix.
+        // Compare the actual text, including preferences and recent turns,
+        // before reserving budget or passing anything to the chosen provider.
+        const keys=[cfg('VAULT_KEY'),...Array.from(profiles.values(),v=>v.key)].filter(Boolean);
+        if(input.messages.some(m=>keys.some(key=>m.content.includes(key))))return fail('invalid');
+        request=completion(p,input);
+      }
     }
     if(job==='scan')request=scan(p,data.image);
     if(job==='voice')request=speech(p,data);

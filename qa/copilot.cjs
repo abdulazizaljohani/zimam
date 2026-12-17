@@ -87,7 +87,7 @@ test('Unknown company, grant, model or stale selection never falls back to anoth
 });
 test('Rejects known incompatible key families and the temporary pairing code before storage',async t=>{
   const x=make(t),sel=await x.select();
-  for(const key of [x.grant.code,'sk-ant-'+randomUUID(),'AIza'+randomUUID(),'short']){
+  for(const key of [x.grant.code,'sk-ant-'+randomUUID(),'AIza'+randomUUID(),'AQ.'+randomUUID(),'short']){
     assert.equal((await x.post('save',{...sel,key})).ok,false);
   }
   assert.equal((await x.post('profiles')).profiles[0].ready,false);
@@ -137,12 +137,26 @@ test('Private typed data, accounts, raw tables and unbounded history are decline
   const x=make(t),p={...await x.set(),question};
   for(const extra of [{summary:{drivers:['Synthetic']}},{summary:{trucks:-3}},
     {history:Array(5).fill({question,answer})},{language:'bad-code-example!'}, {question:' '},
-    {question:'qa-test@example.invalid'},{question:'sk-proj-'+randomUUID()},{preference:'x'.repeat(321)}]){
+    {question:'qa-test@example.invalid'},{question:'sk-proj-'+randomUUID()},{question:'AQ.'+randomUUID()},{preference:'x'.repeat(321)}]){
     assert.equal((await x.post('ask',{...p,...extra})).code,'invalid');
   }
   assert.equal(x.calls.length,0);
 });
 
+test('Pasted unmarked keys from this or another profile stay out of the advice request and its budget',async t=>{
+  const office=randomUUID(),own=randomUUID();
+  const x=make(t,{models:profiles,env:{ZIMAM_COPILOT_TOKEN_PARTS:office}});
+  const p=await x.set(own);
+  for(const extra of [{question:'نسخت '+office},{preference:'saved '+own},
+    {history:[{question:'other',answer:'copied '+office}]}]){
+    assert.equal((await x.post('ask',{...p,question,...extra})).code,'invalid');
+  }
+  assert.equal(x.calls.length,0);
+  const menu=await x.post('profiles');
+  assert.equal(menu.remaining,menu.daily);
+  assert.equal((await x.post('ask',{...p,question})).text,answer);
+  assert.equal(x.calls.length,1);
+});
 test('Reserve once per operation before dispatch, persist the budget across restart and roll at midnight in Riyadh',async t=>{
   const env={ZIMAM_COPILOT_DAILY_LIMIT:'2',ZIMAM_COPILOT_TOKEN_TRUCK:randomUUID()};
   const x=make(t,{env,handler:()=>Response.json({error:'ignored'},{status:503})});

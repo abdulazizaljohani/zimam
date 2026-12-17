@@ -53,6 +53,11 @@ async function answer(c){
     await words.getByText(/لم أرسله/).waitFor();
     assert(!(await p.locator('body').innerText()).includes('demo-forbidden-text'));
     assert(!await p.evaluate(()=>JSON.stringify([localStorage,sessionStorage]).includes('demo-forbidden-text')));
+    const count=app.calls.length;
+    for(const k of [app.key,app.alt,app.newAlt]){
+      await ask('نسخت '+k);
+      assert.equal(app.calls.length,count);await app.noSecrets();
+    }
     await ctx.setOffline(true);await ask('Can you plan a meeting?');await words.getByText(/مقطوعة/).waitFor();
     await ask('اعرض العمال');await $('zc-local').waitFor();
     assert.equal(providers.length,5);await ctx.setOffline(false);

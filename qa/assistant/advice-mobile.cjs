@@ -37,9 +37,13 @@ const {connected,chat,answer}=require('./profiles.cjs');
     await $('zc-key').fill('sk-'+'a'.repeat(20));assert(!await $('zc-match').isVisible());
     assert.equal(app.calls.length,2);
     pass('A known key family offers one local selection. An ambiguous key never guesses a destination');
-    await $('zc-key').fill(alt);
-    await $('zc-activate').tap();await $('zc-state').getByText(/لا يناسب/).waitFor();
-    await noSecrets();assert.equal(app.calls.length,2);
+    for(const other of [alt,app.newAlt]){
+      await $('zc-key').fill(other);
+      assert.match(await $('zc-match').innerText(),/Gemini/);
+      assert(await $('zc-match').isVisible());
+      await $('zc-activate').tap();await $('zc-state').getByText(/لا يناسب/).waitFor();
+      await noSecrets();assert.equal(app.calls.length,2);
+    }
     pass('Mismatched provider family never leaves the browser');
     await approve(false);await $('zc-key').fill(key);await $('zc-activate').tap();
     assert.equal(app.calls.length,2);await noSecrets();

@@ -44924,7 +44924,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         if (field) field.value = '';
       }
       function privateCommand(text){
-        return /(?:\b(?:AIza|zp1_|sk-|Bearer\s)[\w.-]{8,}|(?:كلمة المرور|كلمه المرور|كلمة السر|passw(?:or)?d|api[_ -]?key)\s*[=:])/i.test(String(text||''));
+        return /(?:\b(?:AIza|AQ\.|zp1_|sk-|Bearer\s)[\w.-]{8,}|(?:كلمة المرور|كلمه المرور|كلمة السر|passw(?:or)?d|api[_ -]?key)\s*[=:])/i.test(String(text||''));
       }
       function updateDheebanCaption(userTxt, agentTxt, phase = 'final') {
         const capWrap = document.getElementById('dheeban-live-caption');
@@ -58064,7 +58064,7 @@ var zSheets=(()=>{
         }
         function matchingProfile(){
           const k=el('key').value.trim();
-          if(!menu||!current()||matching(k,current())||!/^(?:AIza|sk-ant-|sk-(?:proj|svcacct)-)/.test(k))return;
+          if(!menu||!current()||matching(k,current())||!/^(?:AIza|AQ\.|sk-ant-|sk-(?:proj|svcacct)-)/.test(k))return;
           const options=menu.profiles.filter(p=>p.source!=='server'&&matching(k,p));
           if(options.length===1)return options[0];
         }
@@ -58127,10 +58127,10 @@ var zSheets=(()=>{
           }catch(e){if(valid())note(error(e),true)}
           finally{if(busy===id){busy=null;controls()}}
         }
-        const secret=t=>/(?:\b(?:AIza|zp1_|sk-|Bearer\s)[\w.-]{8,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\bSA[\d ]{22,}|\b(?:\+?966|0)5[\s\d-]{8,}|(?:كلمة المرور|كلمه المرور|كلمة السر|passw(?:or)?d|api[_ -]?key)\s*[=:])/i.test(toAsciiDigits(t));
+        const secret=t=>/(?:\b(?:AIza|AQ\.|zp1_|sk-|Bearer\s)[\w.-]{8,}|[\w.+-]+@[\w.-]+\.[a-z]{2,}|\bSA[\d ]{22,}|\b(?:\+?966|0)5[\s\d-]{8,}|(?:كلمة المرور|كلمه المرور|كلمة السر|passw(?:or)?d|api[_ -]?key)\s*[=:])/i.test(toAsciiDigits(t));
         function matching(k,p){
           if(!/^[!-~]{12,4096}$/.test(k)||/^zp1_|^https?:/i.test(k))return false;
-          if(/^AIza/.test(k))return p.provider==='gemini';
+          if(/^(?:AIza|AQ\.)/.test(k))return p.provider==='gemini';
           if(/^sk-ant-/.test(k))return p.provider==='anthropic';
           if(/^sk-(proj|svcacct)-/.test(k))return p.provider==='openai';
           return !/^sk-/.test(k)||!['gemini','anthropic'].includes(p.provider);
