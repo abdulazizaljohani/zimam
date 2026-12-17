@@ -29,8 +29,10 @@ with ZipFile(argv[1]) as book:
         lines = Counter()
         for row in rows(book, sheets["اليومية"]):
             lines[row[0]] += Decimal(row[6]) - Decimal(row[7])
-        trips = {r[13] for r in rows(book,sheets["الرحلات"])}
+        data=list(rows(book,sheets["الرحلات"]))
+        trips = {r[13] for r in data}
+        route_counts=Counter(r[4]+" → "+r[5] for r in data)
         points = Counter(r[3] for r in rows(book,sheets["التتبع"]))
-        print(dumps({"counts":counts,"directoryMatches":summary=={k:v for k,v in counts.items() if k!="الملخص"},
+        print(dumps({"counts":counts,"routeCounts":route_counts,"directoryMatches":summary=={k:v for k,v in counts.items() if k!="الملخص"},
                      "entries":len(lines),"imbalances":sum(v!=0 for v in lines.values()),
                      "tripIds":len(trips),"orphanGPS":len(points.keys()-trips),"fixCounts":dict(Counter(points.values()))},ensure_ascii=False))

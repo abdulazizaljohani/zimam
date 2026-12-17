@@ -16,6 +16,10 @@ module.exports=async({open,test,assert,sha,out,route})=>{
     assert.deepEqual(p.errors,[]);
     return {name,sha256:sha(fs.readFileSync(file)),bytes:fs.statSync(file).size,...report};
   });
+  await test('BOOK-ROUTES','عدّ الاتجاهين من عمودَي مدينة الانطلاق ومدينة الوصول','download',()=>{
+    const counts=report.routeCounts;
+    assert.deepEqual([counts['القصيم → حائل'],counts['حائل → القصيم']],[1000,1000]);return counts;
+  });
   await test('BOOK-GPS','ارتباط كل نقطة برحلة وخمس نقاط لكل مسار','download',()=>{
     assert.deepEqual([report.counts['التتبع'],report.orphanGPS,report.fixCounts],[29265,0,{'5':5853}]);
     return report.fixCounts;

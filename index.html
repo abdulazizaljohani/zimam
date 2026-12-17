@@ -24299,15 +24299,20 @@ const ZIMAM_VOICE_OS = {
 #zd-archive header strong{font-size:17px;color:white}
 #zd-archive header small{display:block;color:#cfeee3;font-size:12px}
 #zd-archive button,#zd-archive input,#zd-archive select{font:inherit;font-size:14px;font-weight:700;min-height:42px;color:#095b50;background:#edf7f3;padding:6px 12px;border-radius:12px;cursor:pointer;border:1px solid #d6e8e2;box-sizing:border-box;line-height:1.55}
-#zd-archive button:focus-visible,#zd-archive input:focus-visible,#zd-archive select:focus-visible{outline:3px solid #e0a126;outline-offset:1px}
+#zimam-single-upload-btn:focus-visible,#zd-archive button:focus-visible,#zd-archive input:focus-visible,#zd-archive select:focus-visible{outline:3px solid #e0a126;outline-offset:1px}
 #zd-archive button:disabled{opacity:.5;cursor:default}
-#zd-archive button[aria-pressed=true],#zd-archive button[data-book="full"]{background:#086450;color:white}
+#zd-archive button[aria-selected=true],#zd-archive button[data-book="full"]{background:#086450;color:white}
 #zd-archive nav button{flex:1;padding:4px;min-width:0;white-space:nowrap}
 #zd-archive nav{border-bottom:1px solid #e0ece9}
 #zd-filter{flex-wrap:wrap;padding-block:9px;border-bottom:1px solid #dfe8e6}
 #zd-filter input,#zd-filter select{background:white;min-width:0;max-width:100%;border-color:#cad7d5;color:#152f31;font-size:16px;font-weight:550;cursor:text}
 #zd-filter select{font-size:13px;width:125px;cursor:pointer}
 #zd-filter input{flex:1;width:100%}
+#zd-panel{display:flex;flex-direction:column;flex:1;min-height:0}
+@media(max-width:565px){
+ #zd-filter input{flex:1 1 100%}
+ #zd-filter select{flex:1}
+}
 #zd-archive footer{font-size:12px;font-weight:750;border-top:1px solid #dfe8e6;line-height:1.4;text-align:center}
 #zd-list,#zd-books{overflow:auto;overscroll-behavior:contain;min-height:0;flex:1;padding:10px 16px;text-align:right}
 #zd-list details{border:1px solid #deebe9;border-radius:14px;background:white;overflow:hidden;line-height:1.65}
@@ -24471,7 +24476,7 @@ html[data-training] body{overflow-x:clip}
     <div class="w-full max-w-xl rounded-3xl border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] p-4 shadow-2xl space-y-3">
       <div class="flex items-center gap-2 border-b border-[var(--border)] pb-2.5">
         <span class="text-lg">🔍</span>
-        <input id="zimam-cmd-palette-in" type="text" autocomplete="off" placeholder="ابحث عن عميل، شاحنة، سند، فاتورة، قيود، أو اكتب أمراً مباشراً..."
+        <input id="zimam-cmd-palette-in" type="text" aria-label="البحث الشامل والأوامر السريعة" autocomplete="off" placeholder="ابحث عن عميل، شاحنة، سند، فاتورة، قيود، أو اكتب أمراً مباشراً..."
           class="flex-1 bg-transparent text-sm sm:text-base font-bold focus:outline-none">
         <button type="button" id="btn-close-cmd-palette" class="px-2.5 py-1 rounded-xl text-xs font-extrabold bg-[var(--secondary)]">✕</button>
       </div>
@@ -24710,7 +24715,7 @@ html[data-training] body{overflow-x:clip}
           </div>
 
           <!-- Choice 3: رفع ملف (Single Unified Multi-File Upload Choice — Zero Duplicates!) -->
-          <label id="zimam-single-upload-btn" for="dheeban-file-in"
+          <label id="zimam-single-upload-btn" for="dheeban-file-in" role="button" tabindex="0"
             class="zimam-three-choice-card"
             title="إرفاق ملف واحد أو عدة ملفات معاً (إكسل، PDF، صور، CSV)"
             aria-label="رفع ملف أو عدة ملفات">
@@ -27650,6 +27655,23 @@ html[data-training] body{overflow-x:clip}
       const zTraining=window.__ZIMAM_TRAINING__===true;
       const zTrainingEmpty=zTraining&&new URLSearchParams(location.search).get('empty')==='1';
       let zArchiveOpen=null;
+      function trainingRouteQuery(raw){
+        if(!zTraining||!zTrainingHistory)return '';
+        const q=voiceEditCommand(raw).replace(/[؟?]+$/,'').trim();
+        const match=q.match(/^(?:(?:عطني|اعطني|اعرض|ورني|هات|ابي|ابغي)(?: لي)? )?(?:ال)?رحلات (?:لل|ال|ل)?شاحنه (?:رقم )?(\d{4}) من ([\p{L}]+) (?:الي |ل)([\p{L}]+)(?: في (?:شهر )?([\p{L}]+)(?: (\d{4}))?)?$/u);
+        if(!match)return '';
+        const [,plate,from,to,month,year]=match;
+        const months='يناير فبراير مارس ابريل مايو يونيو يوليو اغسطس سبتمبر اكتوبر نوفمبر ديسمبر'.split(' ');
+        const n=months.indexOf(month)+1;
+        if(month&&!n)return '';
+        let period='';
+        if(n){
+          const end=zTrainingHistory.to;
+          const y=year||Number(end.slice(0,4))-Number(n>Number(end.slice(5,7)));
+          period=' '+y+'-'+String(n).padStart(2,'0');
+        }
+        return plate+' '+from+' إلى '+to.replace(/^حايل$/,'حائل')+period;
+      }
       if(zTraining&&!window.__ZIMAM_ISOLATED__)return;
       let zTrainingInvoices=null, zTrainingHistory=null;
       const trainingId='TRAINING-FLEET-300';
@@ -50858,6 +50880,8 @@ html[data-training] body{overflow-x:clip}
 
 
         if(!mute&&!z21TrialActive){
+          const route=zTraining&&zArchiveOpen&&trainingRouteQuery(cleanTxt);
+          if(route&&zArchiveOpen('trips',route,true))return finish({ok:true,spokenReply:'فتحت رحلات التدريب حسب الشاحنة والمسار والفترة. '+document.getElementById('zd-count').textContent});
           if(zTraining&&zArchiveOpen&&/(?:شهرين|الشهرين|ستين يوم|٦٠ يوم|60 يوم|سجل الأحداث|سجل الاحداث|ملفات اكسل|ملفات إكسل|ملفات excel)/i.test(cleanTxt)){
             const view=/ملف|أكسل|إكسل|اكسل|excel/i.test(cleanTxt)?'files':/رحل/.test(cleanTxt)?'trips':/تتبع|تتبّع/.test(cleanTxt)?'gps':/حدث|حداث|سجل/.test(cleanTxt)?'history':'';
             const plate=cleanTxt.replace(/[٠-٩۰-۹]/g,v=>v.charCodeAt(0)&15).match(/(?:^|\s)(1[2-5][0-9]{2})(?!\d)/);
@@ -52326,6 +52350,11 @@ html[data-training] body{overflow-x:clip}
       });
 
       // Universal Multi-File Intelligence Handler (Single Unified Input #dheeban-file-in)
+      document.getElementById('zimam-single-upload-btn')?.addEventListener('keydown',e=>{
+        if(!['Enter',' '].includes(e.key)||e.altKey||e.ctrlKey||e.metaKey)return;
+        e.preventDefault();e.stopPropagation();
+        if(!e.repeat)document.getElementById('dheeban-file-in')?.click();
+      });
       document.getElementById('dheeban-file-in')?.addEventListener('change', async (e) => {
         const inputEl = e.target;
         const rawFiles = Array.from(inputEl?.files || []);
@@ -55756,7 +55785,7 @@ html[data-training] body{overflow-x:clip}
           const expenseText=/مصروف/.test(q)&&/(?:مسوده|رحله)/.test(q);
           const add=q.match(/^(?:اضف|ضيف|اضيف|سجل) (?:لي )?مصروف (?:ال)?(مواقف|طريق|تحميل|تنزيل|صيانه|غسيل|نثريات|بنشر) (.{1,60}) ريال (?:لمسوده|في مسوده|علي مسوده) (?:ال)?رحله (?:رقم )?([a-z0-9_-]{1,64})$/);
           const prep=read.match(/^(?:جهز|حضر|اعد) (?:لي )?(?:ال)?مطالبه (?:ال|لل|ل)?رحله (?:رقم )?([a-z0-9_-]{1,64})$/);
-          const lookup=read.match(/^(?:(?:وين|فين|اين) (?:راحت|ذهبت) (?:فلوس|اموال)|(?:(?:اعرض|ورني|وريني|افتح|هات|عرض|اقرا) (?:لي )?)?(?:ال)?سند|راجع|تدقيق|تفاصيل) (?:ال)?رحله(?: (?:رقم )?([a-z0-9_-]{1,64}))?$/);
+          const lookup=read.match(/^(?:(?:وين|فين|اين) (?:راحت|ذهبت) (?:فلوس|اموال)|(?:(?:اعرض|ورني|وريني|افتح|هات|عرض|اقرا) (?:لي )?)?(?:ال)?سند|راجع|تدقيق|تفاصيل|فرق (?:ال)?فاتوره) (?:ال)?رحله(?: (?:رقم )?([a-z0-9_-]{1,64}))?$/);
           if(!expenseText&&!prep&&!lookup)return null;
           const scope=voiceEditScope();
           if(!allowed(scope)||turn!==activeTurnId){
@@ -56952,20 +56981,20 @@ var zSheets=(()=>{
         const dialog=document.createElement('dialog');
         dialog.id='zd-archive';dialog.dir='rtl';dialog.setAttribute('aria-labelledby','zd-title');
         dialog.innerHTML='<header><div><strong id="zd-title">سجل الشهرين · بيانات وهمية</strong><small><bdi>'+h.from+'</bdi> إلى <bdi>'+h.to+'</bdi></small></div><button id="zd-close" aria-label="إغلاق السجل">إغلاق</button></header>'+
-          '<nav aria-label="أقسام السجل"><button data-zd="history">الأحداث</button><button data-zd="trips">الرحلات</button><button data-zd="gps">التتبّع</button><button data-zd="files">Excel</button></nav>'+
-          '<div id="zd-filter"><input id="zd-search" type="search" dir="rtl" placeholder="لوحة، سائق، سند…" aria-label="بحث في السجل"><select id="zd-type" aria-label="تصفية السجل"></select></div>'+
+          '<nav role="tablist" aria-label="أقسام السجل"><button data-zd="history">الأحداث</button><button data-zd="trips">الرحلات</button><button data-zd="gps">التتبّع</button><button data-zd="files">Excel</button></nav>'+
+          '<section id="zd-panel" role="tabpanel"><div id="zd-filter"><input id="zd-search" type="search" dir="rtl" placeholder="لوحة، سائق، سند…" aria-label="بحث في السجل"><select id="zd-type" aria-label="تصفية السجل"></select><select id="zd-sort" aria-label="ترتيب السجل"><option value="newest">الأحدث أولًا</option><option value="oldest">الأقدم أولًا</option></select></div>'+
           '<section id="zd-list" aria-label="نتائج البحث"></section>'+
-          '<section id="zd-books" hidden><p>نسخة ثابتة من بيانات التدريب تغطي '+h.days+' يومًا. تتضمن الرحلات والمستندات وحركة الشاحنات. اختر ملفًا لتنزيله على جهازك.</p>'+
+          '<footer id="zd-pages"><button id="zd-prev">السابق</button><span id="zd-count" role="status"></span><button id="zd-next">التالي</button></footer></section>'+
+          '<section id="zd-books" role="tabpanel" hidden><p>نسخة ثابتة من بيانات التدريب تغطي '+h.days+' يومًا. تتضمن الرحلات والمستندات وحركة الشاحنات. اختر ملفًا لتنزيله على جهازك.</p>'+
           '<button data-book="full">سجل الشركة الكامل<span>↓ XLSX</span></button>'+
           '<button data-book="operations">الشاحنات والسائقون والرحلات<span>↓ XLSX</span></button>'+
           '<button data-book="fuel">التتبّع والديزل والصيانة<span>↓ XLSX</span></button>'+
           '<button data-book="finance">الحسابات ومطابقة قيود<span>↓ XLSX</span></button>'+
-          '<output id="zd-progress" role="status"></output><small>آخر أسبوع متاح للتجربة في شاشات التشغيل، وتعديلاته لا تغيّر الأرشيف. نقاط التتبّع تخص الأيام المكتملة. المواقع الحالية في الخريطة محاكاة.</small></section>'+
-          '<footer id="zd-pages"><button id="zd-prev">السابق</button><span id="zd-count" role="status"></span><button id="zd-next">التالي</button></footer>';
+          '<output id="zd-progress" role="status"></output><small>آخر أسبوع متاح للتجربة في شاشات التشغيل، وتعديلاته لا تغيّر الأرشيف. نقاط التتبّع تخص الأيام المكتملة. المواقع الحالية في الخريطة محاكاة.</small></section>';
         document.body.append(dialog);
-        const list=el('zd-list'),search=el('zd-search'),type=el('zd-type'),progress=el('zd-progress');
-        const tabs=dialog.querySelectorAll('[data-zd]'),books=dialog.querySelectorAll('[data-book]');
-        const normalize=s=>String(s??'').toLowerCase().replace(/[٠-٩۰-۹]/g,v=>v.charCodeAt(0)&15).replace(/[إأآ]/g,'ا').replace(/[ً-ْـ]/g,'');
+        const list=el('zd-list'),search=el('zd-search'),type=el('zd-type'),sort=el('zd-sort'),progress=el('zd-progress');
+        const tabs=[...dialog.querySelectorAll('[data-zd]')],books=dialog.querySelectorAll('[data-book]');
+        const normalize=s=>voiceEditText(s).replace(/حايل/g,'حائل');
         const iso=d=>d.split('/').reverse().join('-');
         const owner=voiceEditScope(),allowed=()=>zTraining&&!zTrainingEmpty&&zTrainingHistory===h&&db.id===trainingId&&saasStore.tenants[trainingId]===db&&!z21TrialActive&&z21Allowed(owner)&&(!authSession.allowedStations||authSession.allowedStations.includes('fleet'));
         const show=(node,visible)=>node.hidden=!visible;
@@ -57002,20 +57031,37 @@ var zSheets=(()=>{
         }
         function filter(){
           page=0;
-          const words=normalize(search.value).trim().split(/\s+/).filter(Boolean);
-          result=records.filter(r=>(!type.value||r.category===type.value)&&words.every(word=>/^1[2-5][0-9]{2}$/.test(word)?r.value.plate===word:/^0[0-9]{4}$/.test(word)?r.value.docNo===word:r.text.includes(word)));
+          let q=normalize(search.value),direction=null;
+          if(view==='trips'){
+            // Match the two city fields explicitly before applying the remaining
+            // terms. Plain city keywords still search the two-way route.
+            q=q.replace(/(?:^|\s)(?:من )?([\p{L}]+)(?:\s+الي\s+|\s*→\s*|\s+ل(?=حائل|القصيم|الرس|الرياض|بريده|عنيزه))([\p{L}]+)(?=\s|$)/u,(_,from,to)=>{
+              direction=[from,to];return ' ';
+            });
+          }
+          const words=q.trim().split(/\s+/).filter(Boolean);
+          result=records.filter(r=>(!type.value||r.category===type.value)&&
+            (!direction||normalize(r.value.source)===direction[0]&&normalize(r.value.dest)===direction[1])&&
+            words.every(word=>/^\d{4}$/.test(word)?r.value.plate===word:/^0[0-9]{4}$/.test(word)?r.value.docNo===word:
+              /^\d{4}-\d\d(?:-\d\d)?$/.test(word)?r.date.startsWith(word):r.text.includes(word)));
+          result.sort((a,b)=>(sort.value==='oldest'?1:-1)*a.date.localeCompare(b.date));
           render();
         }
         function open(next,query='',voice=false){
           if(!allowed())return false;
-          if(!dialog.open){voiceOpened=voice;dialog.showModal()}
+          const opening=!dialog.open;
+          if(opening){voiceOpened=voice;dialog.showModal()}
           view=next;
-          tabs.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.zd===next)));
-          const files=next==='files';
-          for(const id of ['zd-filter','zd-list','zd-pages'])show(el(id),!files);
-          show(el('zd-books'),files);
+          const files=next==='files',active=tabs.find(b=>b.dataset.zd===next);
+          tabs.forEach(b=>{
+            const selected=b===active;
+            b.setAttribute('aria-selected',String(selected));b.tabIndex=selected?0:-1;
+          });
+          show(el('zd-panel'),!files);show(el('zd-books'),files);
+          el(active.getAttribute('aria-controls')).setAttribute('aria-labelledby',active.id);
+          if(opening){sort.value='newest';active.focus({preventScroll:true})}
           if(files)return true;
-          if(next==='gps'&&!gps)gps=Array.from(h.gps()).sort((a,b)=>b.timestamp.localeCompare(a.timestamp));
+          if(next==='gps'&&!gps)gps=Array.from(h.gps());
           const trips=next==='trips',events=next==='history';
           const data=events?h.events:trips?h.trips:gps;
           records=data.map(v=>{
@@ -57029,7 +57075,18 @@ var zSheets=(()=>{
           for(const category of new Set(records.map(r=>r.category)))type.add(new Option(category,category));
           search.value=query;filter();return true;
         }
-        tabs.forEach(b=>b.onclick=()=>open(b.dataset.zd));
+        tabs.forEach((b,i)=>{
+          b.id='zd-tab-'+b.dataset.zd;b.setAttribute('role','tab');
+          b.setAttribute('aria-controls',b.dataset.zd==='files'?'zd-books':'zd-panel');
+          b.onclick=()=>open(b.dataset.zd);
+          b.onkeydown=e=>{
+            const n=tabs.length;
+            const next={ArrowLeft:(i+1)%n,ArrowRight:(i+n-1)%n,Home:0,End:n-1}[e.key];
+            if(next==null||e.ctrlKey||e.altKey||e.metaKey)return;
+            e.preventDefault();e.stopPropagation();
+            if(open(tabs[next].dataset.zd))tabs[next].focus({preventScroll:true});
+          };
+        });
         for(const b of books)b.onclick=async()=>{
           if(!allowed()||generating)return;
           generating=true;books.forEach(x=>x.disabled=true);progress.textContent='جارٍ تجهيز أوراق العمل…';
@@ -57044,7 +57101,7 @@ var zSheets=(()=>{
           }catch(_){progress.textContent='تعذر تجهيز الملف. أعد فتح التدريب أو جرّب ملفًا أصغر.'}
           finally{generating=false;books.forEach(x=>x.disabled=false)}
         };
-        search.oninput=filter;type.onchange=filter;
+        search.oninput=filter;type.onchange=sort.onchange=filter;
         el('zd-prev').onclick=()=>{if(page){page--;render()}};
         el('zd-next').onclick=()=>{if((page+1)*batch<result.length){page++;render()}};
         el('zd-close').onclick=()=>dialog.close();
@@ -57097,7 +57154,10 @@ var zSheets=(()=>{
         el('z-demo-zero').onclick=()=>zTrainingRestart(true);
         zTrainingMenu(el);
         el('z-demo-drivers').onclick=()=>openSectionView('hrgov');
-        el('z-demo-diesel').onclick=()=>cmd('هل فيه سرقة ديزل؟');
+        el('z-demo-diesel').onclick=()=>{
+          const alert=zFleetOps.priorities().find(item=>item.kind==='fuel');
+          if(alert)alert.open();else cmd('هل فيه سرقة ديزل؟');
+        };
         el('z-demo-audit').onclick=()=>cmd('وين راحت فلوس الرحلة ٠٠٠٧٣؟');
         el('z-demo-qoyod').onclick=()=>cmd('فروقات قيود');
         el('z-demo-find').onclick=()=>cmd('وين شاحنة ١٢٣٥؟');
