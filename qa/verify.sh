@@ -10,8 +10,11 @@ out=$(mktemp -d)
 echo "Temporary output $out"
 node qa/open-local.cjs index.html
 node qa/run.cjs index.html all "$out/regression.json"
-node --test qa/{qoyod-file,qoyod-match,qoyod-relay,connect-gateway,tracking-relay,pair-tracking,transcription,brain,gateway-extra,scan,sheets,sheets-mobile,fix-log}.cjs
+node --test qa/{qoyod-file,qoyod-match,qoyod-relay,connect-gateway,tracking-relay,track-device,pair-tracking,transcription,copilot,brain,gateway-extra,scan,sheets,sheets-mobile,fix-log}.cjs
 for f in tests/zimam-{p0,desk}.cjs qa/{policy,flow,static-host,voice-input,voice-output,voice-journey,trial-flow,operations,account-access,fleet-demo,home-map,speech-top,history-data,history-excel,archive-ui,pulse,trip-extra,connections,map-watch,map-refresh,fleet-analysis,fleet-import,audio-smoke,portal-mobile,sync-isolation,voice-service}.cjs; do
+  node "$f" index.html
+done
+for f in qa/assistant/{tracking-mobile,advice-mobile,decisions-mobile,workbooks-mobile,workbench-mobile,safeguards-mobile,media-mobile,context-mobile}.cjs; do
   node "$f" index.html
 done
 src="$PWD"

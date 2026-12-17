@@ -175,13 +175,25 @@ function makeProvider(cfg, fetchImpl, now) {
   const feed = endpoint(cfg.FEED_URL);
   const parse = makeParser(cfg);
   const oauth = Boolean(cfg.TOKEN_URL || cfg.CLIENT_ID || cfg.CLIENT_SECRET || cfg.SCOPE);
-  setting([oauth, cfg.API_KEY, cfg.BEARER].filter(Boolean).length === 1);
+  const login = Boolean(cfg.LOGIN_URL || cfg.LOGIN_USER || cfg.LOGIN_PASSWORD);
+  const basic = Boolean(cfg.BASIC_USER || cfg.BASIC_PASSWORD);
+  setting([oauth, cfg.API_KEY, cfg.BEARER, login, basic].filter(Boolean).length === 1);
   let fixed, tokenUrl, credentials;
+  // These are contracts for documented, read-only service accounts only.
+  // No scraping, form submission to the tracking website, or guessed URLs.
+  const validUser = s => typeof s==='string' && /^[^\s:\p{Cc}\p{Cf}]{1,250}$/u.test(s);
+  const validPassword = s => typeof s==='string' && !!s.trim() && s.length<=2048 && !/[\p{Cc}\p{Cf}]/u.test(s);
   if (oauth) {
     tokenUrl = endpoint(cfg.TOKEN_URL);
     setting(tokenUrl !== feed && secret(cfg.CLIENT_ID) && secret(cfg.CLIENT_SECRET));
     const escape = val => new URLSearchParams({ v: val }).toString().slice(2);
     credentials = Buffer.from(escape(cfg.CLIENT_ID) + ':' + escape(cfg.CLIENT_SECRET)).toString('base64');
+  } else if (basic) {
+    setting(validUser(cfg.BASIC_USER) && validPassword(cfg.BASIC_PASSWORD));
+    fixed = {Authorization:'Basic '+Buffer.from(cfg.BASIC_USER+':'+cfg.BASIC_PASSWORD).toString('base64')};
+  } else if (login) {
+    tokenUrl = endpoint(cfg.LOGIN_URL);
+    setting(tokenUrl !== feed && validUser(cfg.LOGIN_USER) && validPassword(cfg.LOGIN_PASSWORD));
   } else {
     setting(secret(cfg.API_KEY || cfg.BEARER));
     fixed = cfg.API_KEY ? { 'X-API-Key': cfg.API_KEY } : { Authorization: 'Bearer ' + cfg.BEARER };
@@ -192,9 +204,21 @@ function makeProvider(cfg, fetchImpl, now) {
     signal, headers: { Accept: 'application/json', ...headers }, ...options
   });
   async function authorization(signal) {
-    if (!oauth) return fixed;
+    if (fixed) return fixed;
     if (!token || validUntil <= now()) {
       const start = now();
+      if (login) {
+        const response = await get(tokenUrl,signal,{'Content-Type':'application/json'},{
+          method:'POST',body:JSON.stringify({username:cfg.LOGIN_USER,password:cfg.LOGIN_PASSWORD})
+        });
+        const result = await readJSON(response,65536,'upstream_auth');
+        if (!secret(result?.access_token) || !/^Bearer$/i.test(result.token_type) ||
+            !Number.isSafeInteger(result.expires_in) || result.expires_in<=30 || result.error)
+          reject('upstream_auth');
+        token=result.access_token;
+        validUntil=start+(Math.min(result.expires_in,86400)-30)*1000;
+        return {Authorization:'Bearer '+token};
+      }
       const form = new URLSearchParams({ grant_type: 'client_credentials' });
       if (cfg.SCOPE) form.set('scope', cfg.SCOPE);
       const response = await get(tokenUrl, signal, {
@@ -235,7 +259,7 @@ function createRelay(env, { fetchImpl = globalThis.fetch, now = Date.now } = {})
     .map(([k, v]) => [k.slice(prefix.length), v]));
   setting(typeof cfg.COMPANY === 'string' && /^[A-Za-z0-9_.-]{1,100}$/.test(cfg.COMPANY));
   setting(secret(cfg.PROXY_SECRET) && cfg.PROXY_SECRET.length >= 32);
-  setting(![cfg.BEARER, cfg.API_KEY, cfg.CLIENT_SECRET].includes(cfg.PROXY_SECRET));
+  setting(![cfg.BEARER, cfg.API_KEY, cfg.CLIENT_SECRET, cfg.BASIC_PASSWORD, cfg.LOGIN_PASSWORD].includes(cfg.PROXY_SECRET));
   const snapshot = makeProvider(cfg, fetchImpl, now);
   let pending;
   return async function relay({ method, url, headers }) {

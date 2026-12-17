@@ -10,10 +10,11 @@ function section(start, end) {
   return html.slice(i, j);
 }
 const source = new vm.Script([
+  section('// ZIMAM-FINANCIAL-INPUTS-BEGIN','// ZIMAM-FINANCIAL-INPUTS-END'),
   section('      function saveAuthSession(', '      // ================= ZIMAM v15.0: ZimamCoreDB'),
   section('      function getRecKeyLocal(', '      function softDeleteRecordLocal('),
   section('      const V10_MERGE_COLS = ', '      function renderV10All('),
-  ...['toAsciiDigits','zimamRiyadhDay','postingUnits','stripHeavyImagesFromTenant',
+  ...['toAsciiDigits','zimamRiyadhDay','zimamDeliveryDay','normalizePlantNameAr','zimamLedgerGate','postingUnits','stripHeavyImagesFromTenant',
       'stripHeavyImagesForLocalStorageCopy','recordDheebanAction','planVoicePosting','persistVoicePosting'].map(
     name => section('      function ' + name + '(', '\n      }') + '\n      }'),
   ...(html.includes('function buildFleetPosting(') ? [section('      function buildFleetPosting(', '\n      }')+'\n      }'] : []),

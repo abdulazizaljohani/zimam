@@ -5,6 +5,7 @@
 // The relay functions are called in process, never over a public proxy URL.
 const http = require('node:http');
 const { createHash, randomBytes, timingSafeEqual } = require('node:crypto');
+const trackingDevice = require('./track-device.cjs');
 
 const ORIGIN = 'https://abdulazizaljohani.github.io';
 const MAX_LIFETIME = 12 * 60 * 60 * 1000;
@@ -17,8 +18,10 @@ const ROUTES = new Map([
 // Only explicitly enabled tools can be called. A bearer grant is a capability
 // for the selected tools, independent of the editable browser role.
 const ACTIONS = new Map([
+  [trackingDevice.route, { name: 'trackdevice', bytes: 1024, perMinute: 4 }],
   ['/api/sheets', { name: 'sheets', bytes: 1000000, perMinute: 4, load: () => require('./sheets.cjs') }],
   ['/api/scan', { name: 'scan', bytes: 2200000, perMinute: 6, load: () => require('./scan.cjs') }],
+  ['/api/copilot', { name: 'copilot', bytes: 3000000, perMinute: 18, load: () => require('./copilot.cjs') }],
   ['/api/assistant', { name: 'assistant', bytes: 32768, perMinute: 10, load: () => require('./assistant.cjs') }]
 ]);
 const ACTION_ERRORS = {
@@ -60,7 +63,7 @@ function validate(env, started) {
   setting(until === expiresAt || until === expiresAt.replace('.000Z', 'Z'));
   const digest = Buffer.from(raw, 'hex');
   for (const [key, value] of Object.entries(env)) {
-    if (/^ZIMAM_(QOYOD|TRACKING|SHEETS|SCAN|ASSISTANT)_/.test(key) && typeof value === 'string' && value) {
+    if (/^ZIMAM_(QOYOD|TRACKING|SHEETS|SCAN|ASSISTANT|COPILOT)_/.test(key) && typeof value === 'string' && value) {
       setting(!timingSafeEqual(hash(value), digest));
     }
   }
@@ -128,14 +131,16 @@ function createGateway(env, { fetchImpl = globalThis.fetch, now = Date.now, acti
   }
 
   const enabled = new Set(env.ZIMAM_CONNECT_TOOLS ? env.ZIMAM_CONNECT_TOOLS.split(',').map(s => s.trim()) : []);
+  const devices=enabled.has('trackdevice') && trackingDevice.createRegistry({companyId,origin,expiresAt,now});
+  setting(!devices || services.tracking);
   const actions = new Map();
   for (const [url, spec] of ACTIONS) {
     const { name } = spec;
     if (!enabled.has(name)) continue;
     const prefix = 'ZIMAM_' + name.toUpperCase() + '_';
     const cfg = configuration(prefix) ?? { [prefix + 'COMPANY']: companyId };
-    const factory = actionFactories[name] ?? spec.load().createAction;
-    const run = factory(cfg, { fetchImpl, now, companyId });
+    const run = name==='trackdevice' ? devices.enroll :
+      (actionFactories[name] ?? spec.load().createAction)(cfg, { fetchImpl, now, companyId });
     setting(typeof run === 'function');
     actions.set(url, { run, budget: perMinute(spec.perMinute), pending: new Map() });
     services[name] = true;
@@ -147,7 +152,9 @@ function createGateway(env, { fetchImpl = globalThis.fetch, now = Date.now, acti
   return async req => {
     const { method, url, headers = {}, headersDistinct } = req;
     const spec = ACTIONS.get(url);
-    const verb = spec ? 'POST' : 'GET';
+    const revoke=!!devices && url===trackingDevice.route &&
+      (method==='DELETE'||method==='OPTIONS'&&headers['access-control-request-method']==='DELETE');
+    const verb = revoke ? 'DELETE' : spec ? 'POST' : 'GET';
     const out = { ...RESPONSE };
     const fail = (status, code) => ({ status, headers: out, body: { ok: false, code } });
     const throttled = () => fail(429, 'rate_limited');
@@ -179,14 +186,19 @@ function createGateway(env, { fetchImpl = globalThis.fetch, now = Date.now, acti
     }
     if (method !== verb) return fail(405, 'method');
     const bearer = headers.authorization;
-    if (typeof bearer !== 'string' || !/^Bearer zp1_[\w-]{43}$/.test(bearer) ||
-        !timingSafeEqual(hash(bearer.slice(7)), digest) ||
-        headers['x-zimam-company'] !== companyId || time >= expires) {
+    if (typeof bearer !== 'string' || headers['x-zimam-company'] !== companyId || time >= expires) {
       return attempts(time) ? fail(403, 'forbidden') : throttled();
     }
+    const fromDevice=!!devices && bearer.startsWith('ZDevice ');
+    if (fromDevice ? !devices.authorize(bearer,verb,url) :
+        revoke || !/^Bearer zp1_[\w-]{43}$/.test(bearer) || !timingSafeEqual(hash(bearer.slice(7)),digest)) {
+      return attempts(time) ? fail(403, 'forbidden') : throttled();
+    }
+    if (revoke) return {status:200,headers:out,body:{ok:true,companyId}};
     if (!calls(time)) return throttled();
     if (url === STATUS) {
-      return { status: 200, headers: out, body: { ok: true, companyId, expiresAt, services } };
+      const visible=fromDevice?{qoyod:false,tracking:true}:services;
+      return { status: 200, headers: out, body: { ok: true, companyId, expiresAt, services:visible } };
     }
     if (spec) {
       const action = actions.get(url);
@@ -199,6 +211,8 @@ function createGateway(env, { fetchImpl = globalThis.fetch, now = Date.now, acti
       try { payload = await readPayload(req, length); }
       catch { return fail(400, 'invalid'); }
       const { data, signature } = payload;
+      if (spec.name==='copilot' && typeof data.key==='string' && timingSafeEqual(hash(data.key.trim()), digest))
+        return fail(400, 'invalid');
       if (data.companyId !== companyId || now() >= expires) return fail(403, 'forbidden');
       // Merge concurrent retries only. The Sheets adapter owns durable
       // replay protection for ambiguous or completed external writes.
