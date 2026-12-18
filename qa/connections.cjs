@@ -14,7 +14,7 @@ const hook='      // Wire Command Palette Listeners';
 assert.equal(source.split(hook).length,2);
 assert(source.includes('zl-modal')&&source.includes('zq-hub'),'Missing connection controls');
 const html=source.replace(hook,'window.__conn=(fn,arg)=>eval("("+fn+")")(arg);\n'+hook);
-const app='https://abdulazizaljohani.github.io/zimam/';
+const app='https://private-qa.github.io/zimam/';
 const origin=new URL(app).origin,bridge='https://bridge.invalid';
 const status='/api/connect/status',q='/api/qoyod/snapshot',t='/api/telematics/snapshot';
 const feed='https://fleet.invalid/vehicles';

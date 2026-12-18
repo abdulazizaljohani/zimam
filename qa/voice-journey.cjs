@@ -6,7 +6,7 @@ const {randomUUID}=require('node:crypto'),{createGateway,issueGrant}=require('..
 const src=fs.readFileSync(process.argv[2]||'index.html','utf8');
 const marker='      // Wire Command Palette Listeners';
 const html=src.replace(marker,'window.runQa=(s,a)=>eval("("+s+")")(a);\n'+marker);
-const app='https://abdulazizaljohani.github.io/zimam/?v=9.0&ota=6ba90632',bridge='https://gateway.invalid';
+const app='https://private-qa.github.io/zimam/?v=9.0&ota=6ba90632',bridge='https://gateway.invalid';
 (async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH||(fs.existsSync('/usr/bin/chromium')?'/usr/bin/chromium':undefined)});
  try{
@@ -97,9 +97,27 @@ const app='https://abdulazizaljohani.github.io/zimam/?v=9.0&ota=6ba90632',bridge
  assert.match((await ask('افتح سند الرحلة ٠٠٠٧١')).spokenReply,/00071/);
  await run(()=>resetWorkspaceToInitialHeroState());
  await p.locator('#z-week').tap();
+ const quick=p.locator('#zs-trip-preview');
+ assert.doesNotMatch(await quick.innerText(),/00071/);
+ assert.equal(await quick.locator('tbody tr').count(),0);
+ assert.equal(await quick.locator('#zs-excel').count(),0);
+ await run(()=>{
+   window.pendingTicket=db.trips[0];
+   db.trips[0]={...window.pendingTicket,auditStatus:'approved',delivered:false};
+   resetWorkspaceToInitialHeroState();
+ });
+ await p.locator('#z-week').tap();
+ assert.doesNotMatch(await quick.innerText(),/00071/);
+ await run(()=>{
+   db.trips[0]={...db.trips[0],delivered:true,unloadingDate:zimamRiyadhDay()};
+   resetWorkspaceToInitialHeroState();
+ });
+ await p.locator('#z-week').tap();
  assert.match(await p.locator('#zs-trip-preview').innerText(),/00071/);
+ assert.equal(await quick.locator('tbody tr').count(),1);
+ await run(()=>{db.trips[0]=window.pendingTicket;delete window.pendingTicket;zFocus.check(true)});
  assert.equal(calls.length,0);
- done('Priorities drill into the correct record, and quick report remains local');
+ done('Priorities find a pending record. The local quick report includes the same ticket only after both approval and delivery');
  await ask('اختصر الردود');
  const first=await ask('وش يحتاج مني اليوم؟');
  assert(!first.spokenReply.includes('00071'));
@@ -111,7 +129,7 @@ const app='https://abdulazizaljohani.github.io/zimam/?v=9.0&ota=6ba90632',bridge
  assert.equal((await ask('وش يحتاج مني اليوم؟')).spokenReply,first.spokenReply);
  done('Priority length and voice preference stay private to a user within one tenant');
  const grant=issueGrant();
- gateway=createGateway({ZIMAM_CONNECT_COMPANY:tenant,ZIMAM_CONNECT_HASH:grant.digest,ZIMAM_CONNECT_EXPIRES:grant.expiresAt,
+ gateway=createGateway({ZIMAM_CONNECT_ORIGIN:new URL(app).origin,ZIMAM_CONNECT_COMPANY:tenant,ZIMAM_CONNECT_HASH:grant.digest,ZIMAM_CONNECT_EXPIRES:grant.expiresAt,
    ZIMAM_CONNECT_TOOLS:'assistant',ZIMAM_QOYOD_API_KEY:randomUUID(),ZIMAM_QOYOD_CUSTOMERS:'1'},{
    actionFactories:{assistant:()=>async()=>({ok:true,intent})},
    fetchImpl:async(url,opts)=>{

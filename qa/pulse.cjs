@@ -9,7 +9,7 @@ const hook='      // Wire Command Palette Listeners';
 const source=fs.readFileSync(process.argv[2]||'index.html','utf8');
 assert.equal(source.split(hook).length,2);
 const html=source.replace(hook,'window.pulseQa=(fn)=>eval("("+fn+")()");\n'+hook);
-const app='https://abdulazizaljohani.github.io/zimam/',host='https://company.invalid';
+const app='https://private-qa.github.io/zimam/',host='https://company.invalid';
 const feed='https://vehicles.invalid/positions';
 const epoch=Date.parse('2026-12-13T12:00:00Z');
 const grant=issueGrant(epoch);
@@ -57,7 +57,7 @@ const iso=ms=>new Date(ms).toISOString();
       window.unchanged=JSON.stringify([db.trucks,db.gpsFuelLogs,db.tiresAndParts,db.journalEntries]);
       return String(db.id);
     });
-    gateway=createGateway({ZIMAM_CONNECT_COMPANY:company,ZIMAM_CONNECT_HASH:grant.digest,
+    gateway=createGateway({ZIMAM_CONNECT_ORIGIN:new URL(app).origin,ZIMAM_CONNECT_COMPANY:company,ZIMAM_CONNECT_HASH:grant.digest,
       ZIMAM_CONNECT_EXPIRES:grant.expiresAt,ZIMAM_TRACKING_FEED_URL:feed,ZIMAM_TRACKING_BEARER:'synthetic-token'},{
       now:()=>time,fetchImpl:async(url,params)=>{
         if(url!==feed||params.method!=='GET')errors.push('Unexpected upstream');

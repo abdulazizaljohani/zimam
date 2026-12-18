@@ -1,14 +1,14 @@
 'use strict';
 // node qa/account-access.cjs [index.html]
-// Use the unmodified application and a fresh Chromium context. The new tabs
-// receive blank documents from the test, never a real sign-in page.
+// Qoyod still has an explicit external link. Tracking must stay inside Zimam.
+// The test intercepts every navigation. No real sign-in page can be loaded.
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
 const {chromium}=require('playwright');
-const app='https://abdulazizaljohani.github.io/zimam/';
+const app='https://private-qa.github.io/zimam/';
 const update='https://api.github.com/repos/abdulazizaljohani/zimam/commits?per_page=1';
-const providers={q:'https://app.qoyod.com/users/sign_in',t:'https://sactracking.com/'};
+const providers={q:'https://app.qoyod.com/users/sign_in'};
 const html=fs.readFileSync(process.argv[2]||'index.html','utf8');
 
 (async()=>{
@@ -86,7 +86,16 @@ const html=fs.readFileSync(process.argv[2]||'index.html','utf8');
       await unpaired();
       pass(id+' opens one isolated official destination without acquiring a connection');
     }
-    assert.deepEqual(visits,[providers.q,providers.t]);
+    assert.deepEqual(visits,[providers.q]);
+    await modal.locator('button#zl-login-t').tap();
+    await el('zl-url').waitFor();
+    assert.equal(await advanced.evaluate(e=>e.open),true);
+    assert.equal(await modal.getAttribute('data-service'),'tracking');
+    assert.equal(await p.locator('[href*="sactracking"],[src*="sactracking"]').count(),0);
+    assert.equal(context.pages().length,1);
+    assert.equal(await el('zl-url').evaluate(e=>document.activeElement===e),true);
+    await unpaired();
+    pass('Tracking opens only the signed company connection in the same page');
     if(await modal.isVisible())await el('zl-close').tap();
     for(const [id,command] of [['q','دخول قيود'],['t','دخول التتبع']]){
       await p.goto(app);
@@ -106,9 +115,9 @@ const html=fs.readFileSync(process.argv[2]||'index.html','utf8');
       }
       await modal.waitFor();
       await p.waitForFunction(key=>document.activeElement.id==='zl-login-'+key,id);
-      assert.deepEqual(visits,[providers.q,providers.t]);
+      assert.deepEqual(visits,[providers.q]);
       await unpaired();
-      pass(command+' focuses the right link only ('+(id==='q'?'typed':'simulated speech')+')');
+      pass(command+' focuses the correct account control only ('+(id==='q'?'typed':'simulated speech')+')');
       const [chooser]=await Promise.all([p.waitForEvent('filechooser'),el('zl-file-'+id).tap()]);
       const key=id==='q'?'zq':'zo';
       assert.equal(await chooser.element().getAttribute('id'),key+'-file');
@@ -118,7 +127,7 @@ const html=fs.readFileSync(process.argv[2]||'index.html','utf8');
       assert.equal(await list.locator(id==='q'?'.zq-row':'[data-zo-row]').count(),3);
       assert.match(await list.innerText(),id==='q'?/DEMO-001/:/تجريبي/);
       assert.equal(await el(key+'-file').inputValue(),'');
-      assert.deepEqual(visits,[providers.q,providers.t]);
+      assert.deepEqual(visits,[providers.q]);
       await unpaired();
       pass(key+' opens the existing report picker and reads three local rows without login');
     }

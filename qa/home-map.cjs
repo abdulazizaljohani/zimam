@@ -13,7 +13,7 @@ const refreshHook='          function refresh(){';
 assert.equal(source.split(refreshHook).length,2);
 const html=source.replace(refreshHook,refreshHook+' window.homeRefreshes=(window.homeRefreshes||0)+1;')
   .replace(hook,'window.homeMapQA=(fn)=>eval("("+fn+")()");\n'+hook);
-const app='https://abdulazizaljohani.github.io/zimam/',host='https://company.invalid';
+const app='https://private-qa.github.io/zimam/',host='https://company.invalid';
 const feed='https://vehicles.invalid/positions';
 (async()=>{
   const browser=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH||
@@ -121,7 +121,7 @@ const feed='https://vehicles.invalid/positions';
     step('Only explicit tracking setup exposes provider controls, completely separate from finance');
     const grant=issueGrant(Date.now());
     company=await run(()=>String(db.id));
-    gateway=createGateway({ZIMAM_CONNECT_COMPANY:company,ZIMAM_CONNECT_HASH:grant.digest,
+    gateway=createGateway({ZIMAM_CONNECT_ORIGIN:new URL(app).origin,ZIMAM_CONNECT_COMPANY:company,ZIMAM_CONNECT_HASH:grant.digest,
       ZIMAM_CONNECT_EXPIRES:grant.expiresAt,ZIMAM_TRACKING_FEED_URL:feed,ZIMAM_TRACKING_BEARER:'synthetic-token'},{
       now:()=>Date.now(),fetchImpl:async(url,params)=>{
         if(url!==feed||params.method!=='GET')errors.push('Unexpected upstream');
