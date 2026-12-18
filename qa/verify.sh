@@ -14,6 +14,10 @@ node --test qa/{qoyod-file,qoyod-match,qoyod-relay,connect-gateway,tracking-rela
 for f in tests/zimam-{p0,desk}.cjs qa/{policy,flow,static-host,voice-input,voice-output,voice-journey,trial-flow,operations,account-access,fleet-demo,home-map,speech-top,history-data,history-excel,archive-ui,pulse,trip-extra,connections,map-watch,map-refresh,fleet-analysis,fleet-import,audio-smoke,portal-mobile,sync-isolation,voice-service}.cjs; do
   node "$f" index.html
 done
+for f in qa/assistant/{decisions-mobile,workbooks-mobile}.cjs; do
+  node "$f" index.html
+done
+ZIMAM_QA_OUT="$out/pages" node qa/release/pages.cjs
 src="$PWD"
 if [[ -n "${ZIMAM_BASE_HTML:-}" ]];then export ZIMAM_BASE_HTML="$(realpath "$ZIMAM_BASE_HTML")";fi
 cd "$out"

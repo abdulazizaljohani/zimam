@@ -10,8 +10,7 @@ const {chromium} = require('playwright');
 const file = path.resolve(process.argv[2] || 'index.html');
 const html = fs.readFileSync(file,'utf8');
 const manifest = JSON.parse(fs.readFileSync(path.join(path.dirname(file),'manifest.json'),'utf8'));
-const app = 'https://abdulazizaljohani.github.io/zimam/';
-const portal = 'https://sactracking.com/';
+const app = 'https://private-qa.github.io/zimam/';
 const bookmark = app + '?v=9.0&ota=6ba90632';
 const shortcut = app + '?view=fleet-map';
 const other = app + '?view=other&next=https%3A%2F%2Finvalid.example%2F';
@@ -79,12 +78,9 @@ const horizon = 4700; // Exceeds the old 4-second countdown.
     };
     const settingsOnly=async p=>{
       const link=p.locator('#zl-modal #zl-login-t');
-      assert.equal(await p.locator('a[href*="sactracking"]').count(),1);
-      assert.equal(await link.getAttribute('href'),portal);
-      assert.equal(await link.getAttribute('target'),'_blank');
-      const rel=(await link.getAttribute('rel')).split(/\s+/);
-      assert(rel.includes('noopener')&&rel.includes('noreferrer'));
-      assert.equal(await link.getAttribute('referrerpolicy'),'no-referrer');
+      assert.equal(await p.locator('a[href*="sactracking"]').count(),0);
+      assert(await link.evaluate(b=>b.matches('button[type="button"]')&&!b.hasAttribute('href')&&
+        !b.hasAttribute('target')&&!b.closest('a,form')&&b.getAttribute('aria-controls')==='zl-advanced'));
       assert.equal(await p.locator('iframe[src*="sactracking"]').count(),0);
       assert.equal(await link.isVisible(),false);
     };

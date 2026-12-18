@@ -1,0 +1,9 @@
+# GitHub Pages builds main at /. Only the browser app and its runtime assets belong on the site.
+exclude:
+  - AGENTS.md
+  - README.ar.md
+  - PILOT.ar.md
+  - qa
+  - tests
+  - server
+  - vendor/pdfjs/README.md
