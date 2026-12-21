@@ -48,7 +48,18 @@ function book(){
   return {activeTenantId:'test',tenants:{test:tenant,other:{id:'other',name:'منشأة أخرى',trips:[]}}};
 }
 
-async function test(browser,width){
+// Boundary cases are separate throwaway contexts. Vary a single field of the
+// first posted invoice so its journal and all other data are still identical.
+const limits=[
+  ['null-discount', t=>t.clientInvoices[0].discount=null, false],
+  ['zero-discount', t=>t.clientInvoices[0].discount=0, true],
+  ['legacy-single', t=>delete t.clientInvoices[0].discount, true],
+  ['other-reference', t=>t.journalEntries[1].invoiceNo='INV-OTHER', false],
+  ['pending', t=>t.trips[0].auditStatus='pending_audit', false],
+  ['no-approved-rate', t=>delete t.trips[0].unitPrice, false],
+  ['cancelled', t=>t.clientInvoices[0].paymentStatus='cancelled', false]
+];
+async function test(browser,width,variant){
   const ctx=await browser.newContext({viewport:{width,height:[360,390].includes(width)?800:844},locale:'ar-SA',timezoneId:'Asia/Riyadh',
     isMobile:true,hasTouch:true,serviceWorkers:'block',permissions:[]});
   const errors=[];
@@ -65,9 +76,11 @@ async function test(browser,width){
         errors.push(req.resourceType());
       return r.abort();
     });
+    const fixture=book();
+    if(variant)variant[1](fixture.tenants.test);
     await ctx.addInitScript(([key,data])=>{
       if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(data));
-    },[storeKey,book()]);
+    },[storeKey,fixture]);
     const p=await ctx.newPage(),loc=s=>p.locator(s);
     await p.clock.setFixedTime(new Date('2026-12-12T12:00:00Z'));
     p.on('pageerror',e=>errors.push(e.message));
@@ -91,6 +104,29 @@ async function test(browser,width){
       await p.waitForFunction(()=>!document.getElementById('dheeban-text-in').value);
       await stage.waitFor();
     };
+    if(variant){
+      const [label,,show]=variant;
+      if(!await loc('#dheeban-text-in').isVisible())await loc('#btn-mic-tilt-to-text').tap();
+      await ask('فرق فاتورة الرحلة ١٠١');
+      await stage.getByText('الرحلة 00001',{exact:true}).first().waitFor();
+      const text=digits(await stage.innerText());
+      const amount=/240[.]00 ر[.]س قبل الضريبة/.test(text);
+      const vat=/فرق الضريبة وحدها [+]36[.]00/.test(text);
+      assert.equal(await stage.locator('.zi-freight').count(),Number(show),label);
+      assert.equal(amount,show,label);
+      assert.equal(vat,show,label);
+      if(!show){
+        assert.match(text,/لا يمكن احتساب الفرق/);
+        assert.doesNotMatch(text,/ر[.]س|ريال/);
+      }
+      assert(await stage.evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+      await shot(label);
+      assert.equal(await books(),before);
+      assert.equal(p.url(),home);
+      assert.deepEqual(errors,[]);
+      console.log('PASS',width,label,show?'240 net, 36 VAT':'withheld','unchanged books');
+      return;
+    }
     // Exercise the actual microphone button and dispatch, with synthetic browser events.
     const say=async q=>{
       p.once('dialog',d=>d.type()==='confirm'&&d.message().includes('مزوّد المتصفح')?d.accept():d.dismiss());
@@ -188,7 +224,11 @@ async function test(browser,width){
   const browser=await chromium.launch({executablePath:chrome,headless:true,
     args:['--disable-background-networking','--host-resolver-rules=MAP * ~NOTFOUND']});
   try{
-    const widths=process.argv[3]?[Number(process.argv[3])]:[320,360,390,430];
-    for(const width of widths)await test(browser,width);
+    if(process.argv[3]==='--limits'){
+      for(const [index,variant] of limits.entries())await test(browser,index%2?390:360,variant);
+    }else{
+      const widths=process.argv[3]?[Number(process.argv[3])]:[320,360,390,430];
+      for(const width of widths)await test(browser,width);
+    }
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});
