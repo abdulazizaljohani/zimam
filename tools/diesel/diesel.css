@@ -1,0 +1,17 @@
+.hero button{background:#ffd289}
+.hero small{display:block;color:#f1fff8;margin-top:.65rem}
+.sheet .primary{margin-top:.85rem}
+#results .eyebrow{color:#ffda99;font-size:1.1rem}
+#results .summary{background:linear-gradient(135deg,#023f37,#006454)}
+.plot{margin-top:.94rem;border-top:1px solid #e5fffa42;padding-top:.75rem}
+meter{height:15px;width:100%;display:block;margin:.18rem 0 .66rem;border:0;background:transparent;appearance:none}
+meter::-webkit-meter-bar{border:0;height:12px;background:#ffffff24;border-radius:9px}
+meter::-webkit-meter-optimum-value{background:#ffc565;border-radius:9px}
+#predicted::-webkit-meter-optimum-value{background:#bdeeb2}
+meter::-moz-meter-bar{background:#ffc565;border-radius:9px}
+#predicted::-moz-meter-bar{background:#bdeeb2}
+.plot b{font-variant-numeric:tabular-nums}
+#cost{font-weight:700}
+#proof p{font-size:1rem}
+#editor .sheet{margin-top:10px}
+#mode{margin-bottom:.7rem}

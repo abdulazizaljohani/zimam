@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'none'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f6f3">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>رابط السائق | أدوات زمام</title>
+<link rel="icon" href="../zimam.svg">
+<link rel="stylesheet" href="../lab.css">
+<link rel="stylesheet" href="./driver.css?voice=5">
+<script type="module" src="./driver.mjs?voice=5"></script>
+</head>
+<body id="in-zimam">
+<header class="top"><div class="brand"><img src="../zimam.svg" width="42" height="42" alt=""><bdi lang="ar">زِمام</bdi><span data-i="lab"></span></div><a class="stamp" href="../../" data-i="home"></a></header>
+<main>
+<div class="languages" role="group" aria-label="اللغة · زبان · ভাষা" dir="rtl">
+  <button data-lang="ar" lang="ar">العربية</button><button data-lang="ur" lang="ur">اردو</button><button data-lang="bn" lang="bn">বাংলা</button>
+</div>
+<div id="entry">
+  <div class="intro"><h1 data-i="title"></h1><p class="muted" data-i="lead"></p></div>
+  <div class="actions">
+    <button class="action lens" id="shoot">
+      <svg viewBox="0 0 72 72" aria-hidden="true"><path d="M21 21l5-8h20l5 8h8a6 6 0 0 1 6 6v26a6 6 0 0 1-6 6H13a6 6 0 0 1-6-6V27a6 6 0 0 1 6-6Z"/><circle cx="36" cy="39" r="12"/><circle cx="55" cy="29" r="2" fill="currentColor"/></svg>
+      <span data-i="photo"></span>
+    </button>
+    <button class="action mic" id="speak">
+      <svg viewBox="0 0 72 72" aria-hidden="true"><rect x="25" y="7" width="22" height="39" rx="11"/><path d="M16 33v3a20 20 0 0 0 40 0v-3M36 56v9M25 65h22M7 25v9m58-9v9"/></svg>
+      <span><span data-i="voice"></span><small data-i="onDevice"></small></span>
+    </button>
+  </div>
+  <div class="extras">
+    <button id="pick" data-i="openFile"></button>
+    <button id="manual" data-i="manual"></button>
+  </div>
+  <input id="camera" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+  <input id="gallery" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+  <button id="sample" class="sample" data-i="sample"></button>
+  <button id="copyLink" class="text-button" type="button" data-i="copyLink"></button>
+  <p id="linkInfo" role="status" hidden></p>
+  <input id="linkText" readonly dir="ltr" hidden aria-labelledby="copyLink" autocomplete="off">
+  <p class="warning" role="alert" id="feedback" hidden></p>
+  <button class="primary" id="typeInstead" data-i="writeNow" aria-describedby="feedback" hidden></button>
+  <section class="sheet" id="attached" hidden tabindex="-1">
+    <div class="section-title"><h2 data-i="imageLabel"></h2><button class="mini" id="remove" data-i="remove"></button></div>
+    <img id="picture" alt="">
+    <p class="muted" data-i="noRead"></p>
+  </section>
+  <section class="sheet" id="editor" hidden tabindex="-1">
+    <div class="section-title"><h2 data-i="form"></h2><button class="mini" id="clear" data-i="clear"></button></div>
+    <p class="note" id="sampleTag" data-i="sampleTag" hidden></p>
+    <p class="muted" data-i="how"></p>
+    <form id="draftForm" autocomplete="off">
+      <label><span data-i="note"></span><textarea rows="3" id="description" dir="auto" maxlength="600" spellcheck="false"></textarea></label>
+      <p class="warning" id="ambiguous" data-i="ambiguous" hidden></p>
+      <p class="warning" id="checkAmount" data-i="checkAmount" role="alert" hidden></p>
+      <label><span data-i="category"></span>
+        <select id="category">
+          <option value="" data-i="unknown"></option>
+          <option value="tyre" data-i="tyre"></option>
+          <option value="diesel" data-i="diesel"></option>
+          <option value="expense" data-i="expense"></option>
+          <option value="trip" data-i="trip"></option>
+        </select>
+      </label>
+      <label><span data-i="value"></span><input inputmode="decimal" id="value" maxlength="20" dir="auto"></label>
+      <label><span data-i="area"></span><input id="area" dir="auto" maxlength="80" spellcheck="false"><small data-i="areaHint"></small></label>
+      <details id="serial" hidden>
+        <summary data-i="serial"></summary>
+        <p class="muted" data-i="serialHelp"></p>
+        <label><span data-i="original"></span><input id="original" maxlength="36" dir="ltr" spellcheck="false"></label>
+        <label><span data-i="seen"></span><input id="seen" maxlength="36" dir="ltr" spellcheck="false"></label>
+        <p class="note" id="serialHint" aria-live="polite" hidden></p>
+      </details>
+      <p class="warning" id="formError" role="alert" hidden></p>
+      <button type="submit" id="review" class="primary" data-i="preview"></button>
+    </form>
+  </section>
+</div>
+<section id="reviewPane" tabindex="-1" hidden>
+  <div class="section-title"><h1 data-i="draft"></h1></div>
+  <div class="summary" dir="rtl" lang="ar">
+    <div class="eyebrow" id="draftBadge">مسودة محلية</div>
+    <strong id="expenseType"></strong>
+    <p id="money"></p><p id="where"></p>
+  </div>
+  <div class="sheet">
+    <div dir="rtl" lang="ar">
+      <h2 id="origin"></h2>
+      <p class="note" id="quoted" dir="auto"></p>
+      <p class="muted" id="proof"></p>
+      <img id="copy" alt="معاينة الصورة المرفقة من الجهاز" hidden>
+      <p id="match" class="warning" hidden></p>
+      <p class="muted">معاينة على جهاز السائق. لا إرسال للمالك أو تسجيل في الدفتر.</p>
+    </div>
+    <p id="done" class="note" role="status" data-i="confirmed" hidden></p>
+    <button class="primary" id="ack" data-i="confirm"></button>
+    <button class="secondary" id="edit" data-i="edit"></button>
+    <button class="text-button" id="reset" data-i="new"></button>
+  </div>
+</section>
+<dialog id="consent" aria-labelledby="consentTitle">
+  <h2 id="consentTitle" data-i="asking"></h2><p data-i="warning"></p>
+  <button id="agree" class="primary" data-i="agree"></button>
+  <button id="decline" class="secondary" data-i="back"></button>
+</dialog>
+<dialog id="recording" aria-labelledby="listenTitle"><h2 id="listenTitle" role="status"></h2><button class="secondary" id="stop" data-i="stop"></button></dialog>
+</main>
+<footer><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zm3 0V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span data-i="safe"></span></footer>
+<nav><a href="../" data-i="money"></a><a href="../diesel/" data-i="fuel"></a></nav>
+</body>
+</html>
