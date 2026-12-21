@@ -76,4 +76,6 @@ python3 qa/release/journal.py "$out/live/company.xlsx"
 python3 qa/field/workbook.py "$out/live/company.xlsx"
 ```
 
+يتحقق فاحص الإصدار من 46 ملفًا من المستودع في نسختي الموقع. يضيف GitHub Pages ملفًا واحدًا هو `assets/css/style.css`. طابقت بصمته [البناء 50195436245](https://github.com/abdulazizaljohani/zimam/actions/runs/50195436245) و[البناء 50801391586](https://github.com/abdulazizaljohani/zimam/actions/runs/50801391586) واستجابة الموقع المباشرة. يتحقق `--archive` من قائمة الملفات كاملة ويرفض الإضافات والنواقص والروابط، ويفحص `--site` روابط الملفات الـ47 المعروفة فقط. يُرفض تغيّر التنسيق حتى يُراجَع.
+
 يمكن فحص حزمة GitHub عند توفرها بالأمر `python3 qa/release/assets.py --archive github-pages.zip` دون استخراجها. للتحقق من العودة، احتفظ بمعرّف دمج الإصدار وأنشئ فرع إصلاح من أحدث `main` ثم اعكس التزام الدمج عبر `git revert -m 1` في طلب مراجعة جديد. تحقّق من عودة بصمة المدخل السابقة ونجاح البناء وظهور فرق الرحلة التجريبية. تجنّب إعادة كتابة تاريخ الفرع.
