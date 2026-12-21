@@ -23848,39 +23848,28 @@ const ZIMAM_VOICE_OS = {
     }
     [data-theme="dark"] .zimam-calm-explain { color: #94A3B8 !important; }
 
-    /* Android-Style Vertically Draggable Right-Edge Cascading Icon Menu Launcher */
+    /* Keep the sections button in the sticky phone header, outside the workspace. */
     #zimam-edge-swipe-handle {
-      position: fixed;
-      right: 0;
-      top: 84%;
-      bottom: auto;
-      transform: translateY(-50%);
-      z-index: 985;
-      width: 54px;
-      height: 68px;
-      border-radius: 34px 0 0 34px;
-      background: linear-gradient(145deg, #FFFFFF 0%, #F5F3FF 55%, #ECFDF5 100%);
-      border: 1.5px solid rgba(15, 23, 42, 0.12);
-      border-right: none;
-      box-shadow: -4px 8px 20px -6px rgba(15, 23, 42, 0.15);
-      color: #334155;
-      cursor: grab;
-      touch-action: none;
-      user-select: none;
-      -webkit-user-select: none;
       display: flex;
+      flex: 0 0 58px;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 2px;
-      transition: width 0.2s ease, opacity 0.22s ease;
+      gap: 3px;
+      height: 48px;
+      color: #075d50;
+      background: #eefaf5;
+      border: 1px solid #a1dccc;
+      border-radius: 14px;
+      cursor: pointer;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.15;
     }
     html[data-theme="dark"] #zimam-edge-swipe-handle {
-      background: linear-gradient(145deg, #1E293B 0%, #172536 100%);
-      border-color: rgba(167, 139, 250, 0.35);
-      color: #F1F5F9;
+      color: #ccfbef; background: #133e37; border-color: #347768;
     }
-    #zimam-edge-swipe-handle:hover { width: 64px; }
+    #zimam-edge-swipe-handle:focus-visible { outline: 3px solid #0e9e92; outline-offset: 2px; }
 
     /* Senior-Clean Section Layout: Icon Grids, Zero Prose Clutter, Clean Drawers */
     #zimam-app-shell .cfo-pane p:not(.zimam-keep-text),
@@ -24787,6 +24776,60 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
     html[data-zimam-public="local"] #zc-note{font-size:17px;line-height:1.65}
     html[data-zimam-public="local"] #zl-modal .zl-tip{font-size:16px;line-height:1.55}
   </style>
+  <style id="zimam-phone-controls">
+    /* The dock gets a full input row even beside the tablet navigation rail. */
+    @media (max-width: 1023px) {
+      #zimam-mic-text-morph-host[data-workspace-state="dock"] {
+        display: grid !important;
+        grid-template-columns: 48px minmax(0, 1fr) 48px;
+        grid-template-areas: "request request request" "voice send attach";
+        gap: 8px;
+        padding: 8px;
+      }
+      #zimam-mic-text-morph-host[data-workspace-state="dock"] #zimam-morph-text-slot { display: contents !important; }
+      #zimam-morph-text-slot #dheeban-text-in {
+        grid-area: request;
+        width: 100%;
+        min-height: 52px;
+        padding: 8px 12px;
+        border: 1px solid var(--border);
+        background: var(--card);
+        text-align: start;
+      }
+      #zimam-morph-text-slot #dheeban-text-in:focus { border-color: #078268; box-shadow: 0 0 0 2px #07826833; }
+      #zimam-morph-text-slot #btn-dheeban-send { grid-area: send; min-height: 48px; font-size: 18px; background: #006959 !important; }
+      #zimam-mic-text-morph-host[data-workspace-state="dock"] :is(#zimam-morph-voice-slot,#zimam-single-upload-btn) {
+        width: 48px !important; min-width: 48px !important; height: 48px !important;
+        padding: 0 !important; justify-content: center !important;
+      }
+      #zimam-mic-text-morph-host[data-workspace-state="dock"] #zimam-morph-voice-slot { grid-area: voice; }
+      #zimam-mic-text-morph-host[data-workspace-state="dock"] #zimam-single-upload-btn { grid-area: attach; }
+      #zimam-mic-text-morph-host[data-workspace-state="dock"] #dheeban-emblem-wrap {
+        width: 46px !important; height: 46px !important; min-width: 46px !important; min-height: 46px !important;
+      }
+      #zimam-mic-text-morph-host[data-workspace-state="dock"] .zimam-choice-label { display: none !important; }
+      html body :is(#btn-open-cmd-palette,#btn-header-company-switch,#z-demo-exit,
+        #dheeban-workspace-status-btn,#btn-awn-alerts-popover,#btn-close-alerts-popover,
+        #zimam-speaker-test,#zimam-speech-output,#btn-close-gear-menu,#btn-toggle-edge-new-comp,
+        #btn-dheeban-theme-toggle,#btn-toggle-font-scale,#btn-spotlight-return-home,#btn-spotlight-hide-peeking,
+        #voice-guide-btn,#zimam-record-once,#zimam-mic-discard) {
+        min-height: 44px !important; min-width: 44px;
+      }
+      #zimam-edge-drawer summary { min-height: 44px; padding-block: 10px; }
+      #awn-action-stage [data-dheeban-act="dismiss_stage"] { min-height: 44px; min-width: 44px; }
+      #zh-map :is(#zh-choose,#zh-source,#zh-expand,#zh-refresh) { min-height: 44px; min-width: 44px; }
+      #z-demo-deck :is(button,#z-demo-map),#z-demo-hint button { min-height: 44px; }
+    }
+    @media (max-width: 767px) {
+      .zimam-topbar-inner { padding: 5px 8px !important; gap: 6px !important; }
+      #btn-header-company-switch { padding-inline: 6px !important; }
+      #z-demo-bar { gap: 4px; }
+      #z-demo-exit { padding-inline: 7px; }
+      #z-demo-bar small { line-height: 1.35; }
+      html body #zimam-speech-output { min-width: 0; }
+      #awn-spotlight-panel div:has(> #zimam-speech-output) { max-width: 100%; }
+    }
+  </style>
   <style id="zimam-mobile-tool-styles">
     #zm-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;max-width:850px;margin-inline:auto;direction:rtl}
     #zm-tools[hidden],#awn-spotlight-panel:not([data-panel-flow="hero"]) #zm-tools,body[data-active-view="section"] #zm-tools,#zimam-controls-center-wrap:has([data-workspace-state="mic"]) #zm-tools{display:none!important}
@@ -24825,7 +24868,15 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
   <!-- ================= ZIMAM v18.0 ULTRA-SLIM SENIOR-CLEAN TOP BAR ================= -->
   <header class="zimam-solid-topbar no-print" style="width:100%;max-width:100vw;">
     <div class="max-w-[1440px] mx-auto px-2.5 sm:px-5 py-1 zimam-topbar-inner">
-      <!-- Preserved DOM Hook (Hidden to Eliminate Duplicate Menu Trigger — Right-Edge «الأقسام» is Exclusive!) -->
+      <button type="button" id="zimam-edge-swipe-handle" aria-controls="zimam-edge-drawer" aria-expanded="false"
+        aria-label="فتح أقسام النظام" title="أقسام النظام">
+        <svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+          <rect x="2" y="2" width="6" height="6" rx="1.5"/><rect x="12" y="2" width="6" height="6" rx="1.5"/>
+          <rect x="2" y="12" width="6" height="6" rx="1.5"/><rect x="12" y="12" width="6" height="6" rx="1.5"/>
+        </svg>
+        <span>الأقسام</span>
+      </button>
+      <!-- Preserve the legacy trigger without exposing a duplicate button. -->
       <button type="button" id="btn-open-gear-menu" aria-label="فتح القائمة الجانبية والأقسام والشركات"
         class="hidden zimam-touch-48 zimam-topbar-btn shrink-0 w-10 h-10 rounded-xl items-center justify-center text-lg font-extrabold">☰</button>
 
@@ -24922,13 +24973,6 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
       <span class="text-[11px] text-[var(--muted-foreground)]">◂</span>
     </button>
   </aside>
-
-  <!-- Right-Edge Vertically Draggable «الأقسام» Handle (Mobile & Tablet Right Navigation — Zero Duplicate Left Assistant!) -->
-  <button type="button" id="zimam-edge-swipe-handle" class="no-print" aria-label="فتح أقسام النظام من الجهة اليمنى" title="اضغط لفتح أقسام النظام — أو اسحب لأعلى وأسفل">
-    <span class="text-[9px] opacity-45 leading-none pointer-events-none">⋮⋮</span>
-    <span class="text-2xl leading-none font-black pointer-events-none">⊞</span>
-    <span class="text-[11px] font-extrabold leading-none pointer-events-none">الأقسام</span>
-  </button>
 
   <!-- Persistent Left-Edge Peeking Side Mic in All Internal Sections (Retreats after 3s of silence!) -->
   <button type="button" id="zimam-peeking-orb-btn" class="no-print" title="الأمر الصوتي السريع داخل القسم" aria-label="الأمر الصوتي السريع داخل القسم">
@@ -43335,11 +43379,13 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         renderEdgeCompaniesList();
         document.getElementById('zimam-edge-drawer-backdrop')?.classList.add('open');
         document.getElementById('zimam-edge-drawer')?.classList.add('open');
+        document.getElementById('zimam-edge-swipe-handle')?.setAttribute('aria-expanded','true');
       }
 
       function closeEdgeDrawer() {
         document.getElementById('zimam-edge-drawer-backdrop')?.classList.remove('open');
         document.getElementById('zimam-edge-drawer')?.classList.remove('open');
+        document.getElementById('zimam-edge-swipe-handle')?.setAttribute('aria-expanded','false');
       }
 
       function toArabicIndicNum(n) {
@@ -43571,7 +43617,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
         }, { passive: true });
       })();
 
-      // Android-Style Vertically Draggable Side Edge Tabs («المساعد» on Left + «الأقسام» on Right) with Persistent Position!
+      // Keep the floating assistant draggable and the old position keys compatible.
       const EDGE_LEFT_TOP_KEY = 'zimam_left_orb_top_pct';
       const EDGE_RIGHT_TOP_KEY = 'zimam_right_drawer_top_pct';
 
@@ -43671,7 +43717,6 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
       }
 
       attachVerticalEdgeDrag(document.getElementById('zimam-peeking-orb-btn'), EDGE_LEFT_TOP_KEY, 78);
-      attachVerticalEdgeDrag(document.getElementById('zimam-edge-swipe-handle'), EDGE_RIGHT_TOP_KEY, 78);
 
       document.getElementById('btn-gear-go-full-settings')?.addEventListener('click', () => { closeEdgeDrawer(); openSectionView('settings'); });
       document.getElementById('btn-gear-open-board')?.addEventListener('click', () => { closeEdgeDrawer(); openSectionView('reports'); });
@@ -46096,7 +46141,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
               <strong class="text-sm font-extrabold text-[var(--foreground)]">${esc(title)}</strong>
               <div class="flex flex-wrap items-center gap-1.5">
                 ${extraActionsHtml}
-                <button type="button" data-dheeban-act="dismiss_stage" class="text-xs font-extrabold px-2 py-0.5 rounded-lg text-[var(--muted-foreground)] hover:opacity-80 cursor-pointer">✕</button>
+                <button type="button" data-dheeban-act="dismiss_stage" aria-label="إغلاق النتيجة" class="text-xs font-extrabold px-2 py-0.5 rounded-lg text-[var(--muted-foreground)] hover:opacity-80 cursor-pointer">✕</button>
               </div>
             </div>
             <div class="awn-action-stage-body text-sm space-y-2 text-[var(--foreground)]">${bodyHtml}</div>
