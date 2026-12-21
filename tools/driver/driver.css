@@ -1,0 +1,31 @@
+.languages{padding:4px;display:flex;background:#dde9e3;border-radius:16px;gap:3px}
+.languages button{flex:1;min-width:0;padding:.5rem .3rem;min-height:48px;border-radius:12px;font-size:1.15rem}
+.languages button[aria-pressed=true]{background:white;box-shadow:0 1px 5px #2043351c;color:var(--pine)}
+.intro{text-align:center;padding:1.1rem .25rem .75rem}
+.intro h1{font-size:1.74rem}
+.intro p{margin:.2rem 0}
+.actions{display:grid;gap:13px}
+.action{width:100%;min-height:120px;display:flex;justify-content:center;align-items:center;padding:1.15rem;gap:1rem;border-radius:24px;font-size:1.64rem;line-height:1.45}
+.action svg{width:58px;height:58px;stroke-width:4;flex:none}
+.lens{background:var(--deep);color:#fff}
+.lens svg{color:var(--accent)}
+.mic{background:var(--accent);color:#164931}
+.mic small{display:block;font-size:.98rem;font-weight:600;margin-top:.2rem}
+.extras{display:flex;gap:5px;justify-content:center;margin:.77rem 0}
+.extras button{font-size:1rem;min-height:48px;flex:1;color:var(--deep);padding:.35rem}
+.extras button:first-child{border-inline-end:1px solid #c8d6cf;border-radius:0}
+.sample{width:100%;min-height:49px;color:var(--pine);background:#fff;border:1px dashed #8ebbad;border-radius:16px;padding:.5rem}
+dialog{background:white;color:var(--ink);border:1px solid var(--line);border-radius:23px;padding:1.3rem;width:min(94%,26rem)}
+dialog::backdrop{background:rgba(0,35,25,.67)}
+dialog p{margin:.65rem 0 1.1rem}
+#picture,#copy{display:block;width:100%;max-height:330px;object-fit:contain;background:var(--paper);border-radius:15px}
+#quoted{white-space:pre-wrap}
+#review,#ack{margin-top:.8rem}
+#serial summary{font-size:1.07rem}
+nav{width:min(100% - 28px,760px);margin:0 auto 2rem}
+[lang="ur"]{font-family:"Noto Naskh Arabic","Noto Sans Arabic",Tahoma,sans-serif;line-height:1.8}
+[lang="bn"]{font-family:"Noto Sans Bengali","Nirmala UI",sans-serif;line-height:1.65}
+[lang="bn"] .brand span{font-size:.84rem}
+[lang="ur"] .brand span{font-size:1rem}
+@media(max-width:350px){.action{min-height:109px;font-size:1.45rem;gap:.7rem}.action svg{width:50px;height:50px}.top .stamp{font-size:.82rem}}
+@media(min-width:630px){.actions{grid-template-columns:1fr 1fr}.action{min-height:200px;flex-direction:column}.action svg{width:72px;height:72px}}

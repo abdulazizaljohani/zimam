@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f6f3">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>فلوسك المنسية | أدوات زمام</title>
+<link rel="icon" href="./zimam.svg">
+<link rel="stylesheet" href="./lab.css">
+<script type="module" src="./scan.mjs"></script>
+</head>
+<body id="in-zimam">
+<header class="top"><div class="brand"><img src="./zimam.svg" width="42" height="42" alt="">زِمام <span>أدوات النقل</span></div><a class="stamp" href="../">الرئيسية</a></header>
+<main>
+<section id="intro" class="hero">
+  <div class="eyebrow">تدقيق قبل الفوترة</div>
+  <h1>فلوسك المنسية</h1>
+  <p>طابق سندات الميزان مع الفواتير واكتشف السندات الناقصة وفروق الوزن.</p>
+  <svg class="art" viewBox="0 0 156 164" aria-hidden="true" fill="none">
+    <circle cx="79" cy="84" r="70" stroke="#72c9ae" stroke-dasharray="4 7" opacity=".42"/>
+    <g transform="rotate(-12 70 90)"><rect x="23" y="35" width="76" height="102" rx="9" fill="#24836e" stroke="#7cd6ba" stroke-width="2"/><path d="M35 51h42M35 63h42M35 75h42" stroke="#8bdbc0" stroke-width="4"/></g>
+    <g transform="rotate(8 90 80)"><path d="M53 23Q53 17 59 17H119Q125 17 125 23V126L116 120L107 126L98 120L89 126L80 120L71 126L62 120L53 126Z" fill="#f4ffef"/>
+    <rect x="66" y="31" width="32" height="9" rx="3" fill="#007961"/><path d="M67 53h44M67 64h32M67 75h38M67 91h42" stroke="#9cc5ba" stroke-width="5" stroke-linecap="round"/></g>
+    <path d="M74 119L48 146" stroke="#d5f781" stroke-width="13" stroke-linecap="round"/>
+    <circle cx="95" cy="98" r="32" fill="#094e43" fill-opacity=".95" stroke="#d5f781" stroke-width="7"/>
+    <path d="M80 98l10 10 19-21" stroke="#dcf99e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M24 14V32M15 23H33M139 57h12M145 51v12" stroke="#d5f781" stroke-width="3" stroke-linecap="round"/>
+  </svg>
+  <button class="primary lime" id="demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z" fill="currentColor"/></svg>جرّب ببيانات تدريبية</button>
+</section>
+<section id="report" hidden tabindex="-1" aria-label="نتيجة المطابقة">
+  <div class="section-title"><h1>نتيجة المطابقة</h1><button class="mini" id="reset">مسح وبدء جديد</button></div>
+  <div id="summary"></div>
+  <div class="section-title"><h2>تفاصيل السندات</h2><span id="scopeNote" class="stamp"></span></div>
+  <div class="filters" id="filters" aria-label="تصفية نتائج المطابقة"></div>
+  <div id="records"></div><button class="secondary" id="more" hidden>عرض المزيد</button>
+  <button class="secondary" id="revisit">مراجعة الأعمدة والملفات</button>
+</section>
+<section id="intake" class="sheet">
+  <h2>افحص ملفاتك</h2>
+  <p class="muted">ملف Excel بورقتين أو ملف لكل جدول، حتى ٣ ميغابايت. تُقرأ على جهازك دون رفع.</p>
+  <div id="sources">
+    <section class="source" id="tickets"><button class="upload" data-pick="tickets"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8v12h16V8M12 15V3m-5 5 5-5 5 5"/></svg><span>اختر سندات الميزان<small>XLSX أو CSV</small></span></button><input type="file" accept=".xlsx,.csv" hidden aria-label="ملف السندات"><div class="mapping"></div></section>
+    <section class="source" id="bills"><button class="upload" data-pick="bills"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-4 2-4-2-3 2ZM9 9h6m-6 4h6"/></svg><span>اختر الفواتير<small>XLSX أو CSV</small></span></button><input type="file" accept=".xlsx,.csv" hidden aria-label="ملف الفواتير"><div class="mapping"></div></section>
+  </div>
+  <details id="paste"><summary>إدخال يدوي من سند أو لصق جدول</summary>
+    <p class="muted">انقل الأرقام من الصورة يدويًا. لا تُقرأ الصور آليًا هنا. اكتب العناوين ثم كل سند في سطر، أو الصق من Excel.</p>
+    <label>السندات<textarea id="wayText" rows="3" spellcheck="false" autocomplete="off" placeholder="رقم السند,صافي كجم,أجرة السند,سعر الطن,السماح كجم,الحالة"></textarea></label>
+    <label>الفواتير<textarea id="invText" rows="3" spellcheck="false" autocomplete="off" placeholder="رقم السند,الوزن المفوتر كجم"></textarea></label>
+    <button id="readText" class="secondary">قراءة الجدولين</button>
+  </details>
+  <div id="settings" hidden>
+    <details id="rates" hidden>
+      <summary>سعر الطن والسماح عند غياب العمود</summary>
+      <p class="muted">اتركهما فارغين إذا لم تتأكد. يسري إدخالك على كل السندات في هذا الكشف، ولا يملأ الفراغات داخل عمود مربوط.</p>
+      <label id="priceLine">سعر الطن المتفق عليه بالريال<input id="price" inputmode="decimal" autocomplete="off" maxlength="20" placeholder="اختياري"></label>
+      <label id="allowanceLine">السماح بالكيلوغرام<input id="allowance" inputmode="numeric" autocomplete="off" maxlength="12" placeholder="اكتب صفرًا إن كان السماح صفرًا"></label>
+    </details>
+    <label class="check" id="oneLine"><input type="checkbox" id="single"><span>تحققت أن الجدولين لمصدر واحد وأرقام السندات فريدة فيه.</span></label>
+    <label class="check"><input type="checkbox" id="complete"><span>تحققت أن كشف الفواتير كامل لنفس الفترة والمنشأة.</span></label>
+    <button class="primary" id="scan">طابق السندات والفواتير</button>
+    <button class="text-button" id="clear">مسح الملفات</button>
+  </div>
+  <p id="message" role="alert" hidden></p>
+</section>
+<section id="guide" class="sheet">
+  <h2>كيف نحسب الفروق؟</h2>
+  <p>نطابق المصدر ورقم السند مع حفظ الأصفار الأولى. لا نجمع المكرّر. نميّز الأجرة المسجلة قبل الضريبة عن التقدير بسعر الطن.</p>
+  <p>نقدّر فرق الوزن بعد طرح مقدار السماح بالكيلوغرام، بشرط وجود سعر الطن والسماح صراحةً. أدخل صفرًا عند عدم وجود سماح.</p>
+  <p>استخدم صفًا لكل سند وعمودًا لكل حقل. الحد ١٠ آلاف صف و٦٠ عمودًا لكل جدول. احفظ الأرقام المرجعية كنص. اختر نسخة بالقيم فقط دون صيغ أو ماكرو.</p>
+</section>
+<nav><a href="./diesel/">انحراف الديزل</a><a href="./driver/">رابط السائق</a></nav>
+</main>
+<footer><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zm3 0V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span>المطابقة داخل جهازك. لا رفع للملفات ولا حفظ في دفتر زمام. تُمسح الجلسة عند تحديث الصفحة.</span></footer>
+</body>
+</html>

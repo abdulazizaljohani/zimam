@@ -15,8 +15,13 @@ from urllib.request import build_opener, HTTPRedirectHandler, Request
 import zipfile
 
 SITE = 'https://abdulazizaljohani.github.io/zimam/'
-RUNTIME = ['index.html', 'manifest.json', 'zimam.svg', 'vendor/pdfjs/LICENSE',
-           'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs']
+TOOLS = ['tools/' + name for name in (
+    'index.html', 'lab.css', 'zimam.svg', 'numbers.mjs', 'import.mjs', 'money.mjs', 'scan.mjs',
+    'diesel/index.html', 'diesel/diesel.css', 'diesel/model.mjs', 'diesel/view.mjs',
+    'driver/index.html', 'driver/driver.css', 'driver/driver.mjs', 'driver/interpret.mjs',
+    'driver/labels.mjs', 'driver/photo.mjs')]
+PDF = ['vendor/pdfjs/LICENSE', 'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs']
+RUNTIME = ['index.html', 'manifest.json', 'zimam.svg'] + PDF + TOOLS
 EXPECTED = {prefix + name for name in RUNTIME for prefix in ['', 'docs/']}
 # Existing inert bridge templates are text/plain. Check their decoded digests
 # against the release before this change, ddcc0d9. Never print their contents.
@@ -65,10 +70,18 @@ def checkout():
     for asset in RUNTIME:
         check(local[asset] == local['docs/' + asset], 'docs differs from '+asset)
     reference = Path('vendor/pdfjs/README.md').read_text()
-    for asset in RUNTIME[3:]:
+    for asset in PDF:
         check(sha(local[asset]) in reference, 'unexpected PDF library '+asset)
-    for asset in RUNTIME[:3]:
+    for asset in RUNTIME[:3] + TOOLS:
         scan(asset, local[asset])
+    for asset in TOOLS:
+        body = local[asset]
+        check(not re.search(rb'(?i)https?://(?!www.w3.org/)|\b(fetch|sendbeacon|XMLHttpRequest|websocket|localstorage|sessionstorage|indexeddb)\b', body),
+              'unexpected service or storage in '+asset)
+        if asset.endswith('.html'):
+            check(all(rule in body for rule in [b"connect-src 'none'", b"form-action 'none'", b"object-src 'none'", b"script-src 'self'"]),
+                  'tool CSP missing '+asset)
+    check(local['tools/zimam.svg'] == local['zimam.svg'], 'tool brand changed')
     html = local['index.html']
     matches = re.findall(rb'<script type="text/plain" id="zimam-embedded-addon-(\w+)">([A-Za-z0-9+/=]+)</script>', html)
     check(len(matches) == len(TEMPLATES), 'template inventory')

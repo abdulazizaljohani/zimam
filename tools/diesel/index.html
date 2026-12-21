@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f6f3">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>انحراف الديزل | أدوات زمام</title>
+<link rel="icon" href="../zimam.svg">
+<link rel="stylesheet" href="../lab.css">
+<link rel="stylesheet" href="./diesel.css">
+<script type="module" src="./view.mjs"></script>
+</head>
+<body id="in-zimam">
+<header class="top"><div class="brand"><img src="../zimam.svg" width="42" height="42" alt="">زِمام <span>أدوات النقل</span></div><a class="stamp" href="../../">الرئيسية</a></header>
+<main>
+<section id="intro" class="hero">
+  <div class="eyebrow">قراءة من سجل المركبة</div>
+  <h1>انحراف الديزل</h1>
+  <p>هل استهلكت الشاحنة أكثر من المعتاد على نفس الطريق وبنفس الحمولة؟</p>
+  <svg viewBox="0 0 160 155" class="art" aria-hidden="true" fill="none">
+    <circle cx="80" cy="78" r="69" stroke="#96daaf" stroke-dasharray="4 8" opacity=".6"/>
+    <path d="M30 107a57 57 0 1 1 100 0" stroke="#6abab0" stroke-width="13" stroke-linecap="round"/>
+    <path d="M80 21a57 57 0 0 1 51 31" stroke="#d2fa87" stroke-width="13"/>
+    <path d="M131 52a57 57 0 0 1-1 55" stroke="#ffbd54" stroke-width="13" stroke-linecap="round"/>
+    <g stroke="#daf1e7" stroke-width="3" stroke-linecap="round"><path d="M38 79h8M50 48l5 6M80 36v8M113 48l-6 6M122 79h-8"/></g>
+    <path d="m74 71 61-11-53 27Z" fill="#fff"/>
+    <circle cx="80" cy="78" r="9" fill="#014f43" stroke="#fff" stroke-width="5"/>
+    <path d="M80 96C77 102 66 114 66 122a14 14 0 0 0 28 0c0-8-10-19-14-26Z" fill="#ffc868"/><path d="M73 121q1 6 6 7" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+  </svg>
+  <button class="primary lime" id="demo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m8 5 11 7-11 7Z" fill="currentColor"/></svg>جرّب ٦٨ مقابل ٤٥ لترًا</button>
+  <small>مثال تدريبي لكل ١٠٠ كم بطريق مستوٍ</small>
+</section>
+<section id="start" class="sheet">
+  <h2>قارن رحلة من سجلك</h2>
+  <p class="muted">جهّز المسافة والوزن واللترات، وثلاث قراءات سابقة على الأقل لكل حالة من نفس الشاحنة.</p>
+  <button id="custom" class="primary">أدخل بياناتك</button>
+</section>
+<section id="explain" class="sheet">
+  <h2>التعبئة تختلف عن الاستهلاك</h2>
+  <p>فاتورة الوقود وحدها لا تكفي. طابق مستوى الخزان أول الفترة وآخرها، أو استخدم قراءة استهلاك مستقلة.</p>
+  <p class="note">الفرق تقدير للمراجعة. لا يثبت سرقة أو مسؤولية السائق.</p>
+</section>
+<section id="results" tabindex="-1" hidden>
+  <div class="section-title"><h1>قراءة الديزل</h1><span class="stamp" id="kind"></span></div>
+  <div class="summary">
+    <div class="eyebrow" id="verdict"></div>
+    <strong id="headline"></strong>
+    <p id="desc"></p>
+    <div class="plot">
+      <div class="row"><span>المقاس</span><b id="actual"></b></div>
+      <meter id="observed" aria-label="الاستهلاك الفعلي" min="0" max="100" value="0"></meter>
+      <div class="row"><span>التقدير الأوسط</span><b id="mid"></b></div>
+      <meter id="predicted" aria-label="التقدير الأوسط" min="0" max="100" value="0"></meter>
+      <small id="range"></small>
+    </div>
+  </div>
+  <section class="sheet">
+    <h2 id="remaining"></h2>
+    <p id="difference"></p>
+    <p id="cost" class="note"></p>
+    <p class="muted" id="uncertainty"></p>
+    <p class="warning">الفرق لا يثبت سرقة أو مسؤولية السائق. راجع مستوى الخزان والانتظار والضاغط والرياح ودقة القياس.</p>
+    <details><summary>من أين جاء التقدير؟</summary><div id="proof"></div></details>
+    <button id="edit" class="primary">غيّر الأرقام وقارن</button>
+    <button id="clearResult" class="text-button">مسح وبدء جديد</button>
+  </section>
+</section>
+<section id="editor" hidden tabindex="-1">
+  <div class="section-title"><h1>بيانات الرحلة</h1><button class="mini" id="clearForm">مسح وعودة</button></div>
+  <p id="mode" class="note"></p>
+  <form id="model" autocomplete="off" novalidate>
+    <section class="sheet">
+      <h2>المركبة والحمل</h2>
+      <label>رمز محلي للشاحنة<input id="vehicle" maxlength="48" placeholder="مثال شاحنة أ" spellcheck="false"></label>
+      <label>طبيعة الطريق<select id="road"><option value="">اختر نوع الطريق</option><option value="flat">مستوٍ</option><option value="rolling">متموّج</option><option value="steep">جبلي</option></select></label>
+      <div class="cols">
+        <label>مسافة محمّلة بالكم<input inputmode="decimal" id="laden" placeholder="مثال ١٠٠"></label>
+        <label>مسافة فارغة بالكم<input inputmode="decimal" id="empty" placeholder="صفر إن لم توجد"></label>
+        <label>صافي حمولة السند بالطن<input inputmode="decimal" id="tons" placeholder="مثال ٢٥"></label>
+        <label>دقائق التوقف والمحرك يعمل<input inputmode="numeric" id="idle" placeholder="صفر إن لم يوجد"></label>
+        <label id="idleField">لتر لكل ساعة توقف<input inputmode="decimal" id="idleRate"><small>استخدم قراءة خاصة بالمركبة تشمل تشغيل المعدات أثناء التوقف.</small></label>
+      </div>
+    </section>
+    <section class="sheet">
+      <h2>قياس الديزل</h2>
+      <label>مصدر اللترات<select id="method"><option value="burn">قراءة استهلاك مستقلة</option><option value="stock">تعبئة مع رصيد البداية والنهاية</option><option value="full">تعبئة من ممتلئ إلى ممتلئ</option></select></label>
+      <label><span id="litresLabel">الاستهلاك المقاس باللتر</span><input id="litres" inputmode="decimal" placeholder="مثال ٦٨"></label>
+      <div class="cols" id="stock">
+        <label>رصيد البداية باللتر<input id="startFuel" inputmode="decimal"></label>
+        <label>رصيد النهاية باللتر<input id="endFuel" inputmode="decimal"></label>
+      </div>
+      <label class="check" id="ack"><input id="sameLevel" type="checkbox"><span id="terms"></span></label>
+      <label>هامش خطأ القياس باللتر ±<input id="margin" inputmode="decimal" placeholder="يمكن تركه فارغًا"><small>عند غيابه نعرض الفرق دون تقدير كمية تتجاوز النطاق. صفر يفترض قراءة دقيقة.</small></label>
+      <label>سعر اللتر بالريال، اختياري<input id="price" inputmode="decimal" placeholder="حتى منزلتين عشريتين"><small>اتركه فارغًا إذا كنت لا تعرف التكلفة.</small></label>
+    </section>
+    <section class="sheet">
+      <h2>سجل الشاحنة للمقارنة</h2>
+      <p class="muted">أدخل معدلات حركة مستقلة باللتر لكل ١٠٠ كم، دون وقود التوقف. افصل القراءات بمسافة أو سطر جديد. استخدم النقطة أو ٫ للكسر.</p>
+      <label>نوع الطريق في السجل<select id="baseRoad"><option value="">اختر نوع الطريق</option><option value="flat">مستوٍ</option><option value="rolling">متموّج</option><option value="steep">جبلي</option></select></label>
+      <label>٣ قراءات أو أكثر وهي فارغة<textarea id="emptyRates" maxlength="1000" rows="2" spellcheck="false" placeholder="مثال ٢٨ ٢٩ ٣٠"></textarea></label>
+      <div id="cargo">
+        <label>وزن الحمولة في الرحلات المرجعية بالطن<input id="reference" inputmode="decimal" placeholder="مثال ٢٥"></label>
+        <label>٣ قراءات أو أكثر بنفس الوزن المرجعي<textarea id="loadedRates" maxlength="1000" rows="2" spellcheck="false" placeholder="مثال ٤٣ ٤٥ ٤٧"></textarea></label>
+      </div>
+      <p id="message" hidden role="alert"></p>
+      <button type="submit" class="primary" id="compare">احسب الفرق</button>
+    </section>
+  </form>
+</section>
+<nav><a href="../">فلوسك المنسية</a><a href="../driver/">رابط السائق</a></nav>
+</main>
+<footer><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10h14v11H5zm3 0V7a4 4 0 0 1 8 0v3m-4 4v3"/></svg><span>الحساب على جهازك فقط. لا تتبّع ولا ربط بالدفتر. تُمسح البيانات عند تحديث الصفحة.</span></footer>
+</body>
+</html>
