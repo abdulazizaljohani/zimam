@@ -60,7 +60,20 @@ async function run(b,width,suffix,kind){
     assert.equal(response.status(),200);
     const direct=kind.startsWith('driver-');
     assert.equal(sha(await response.body()),sha(known.get(direct?'tools/driver/index.html':'index.html')));
-    if(direct){
+    if(kind==='training'){
+      await $('#z-demo-trips').waitFor({timeout:24000});
+      assert(!await $('#zm-tools').isVisible());
+      assert.equal(await $('#zm-mount iframe').count(),0);
+      assert(!rec.reads.some(f=>f.startsWith('tools/')));
+      await $('#z-demo-exit').tap();await $('#zm-tools').waitFor();
+      assert.equal(p.url(),base+'?v=9.0&ota=6ba90632');
+      await $('#zm-driver').tap();
+      const driver=p.frameLocator('#zm-mount iframe');
+      await driver.locator('body[data-ready=true]').waitFor();
+      assert.equal(await driver.locator('#description').inputValue(),'');
+      await $('#zm-back').tap();await $('#zm-mount iframe').waitFor({state:'detached'});
+      rec.tools.push('exit-to-driver');
+    }else if(direct){
       const lang=kind.slice(7);
       await $('body[data-ready=true]').waitFor();
       assert.equal(await $('html').getAttribute('lang'),lang);
@@ -162,7 +175,8 @@ async function run(b,width,suffix,kind){
   const b=await chromium.launch({headless:true,executablePath:process.env.CHROMIUM_PATH});
   try{
     for(const entry of [[360,'','main'],[390,'?v=9.0&ota=6ba90632','saved'],[360,'?release='+sha(root).slice(0,16),'fresh'],
-      [320,'','narrow'],[768,'','tablet'],[360,'tools/driver/?lang=ur','driver-ur'],[390,'tools/driver/?lang=bn','driver-bn']]){
+      [320,'','narrow'],[768,'','tablet'],[360,'tools/driver/?lang=ur','driver-ur'],[390,'tools/driver/?lang=bn','driver-bn'],
+      [360,'?v=9.0&ota=6ba90632&demo=fleet','training']]){
       await run(b,...entry);
     }
   }finally{await b.close()}

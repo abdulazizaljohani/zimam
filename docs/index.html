@@ -59623,10 +59623,11 @@ var zSheets=(()=>{
     // The local tools never receive the book, credentials, query string or a file from Zimam.
     const get=id=>document.getElementById(id);
     const tools=get('zm-tools'), panel=get('zm-panel'), mount=get('zm-mount'), fallback=get('zm-fallback');
-    if(!window.__ZIMAM_PUBLIC__)return;
+    // The isolated fleet exercise forbids both frames and outbound navigation.
+    // Only its existing exit control leads back to the home with these tools.
+    if(!window.__ZIMAM_PUBLIC__||window.__ZIMAM_TRAINING__)return;
     tools.hidden=false;
-    // Training disallows frames. Keep that policy and follow the direct tool links there.
-    if(window.__ZIMAM_TRAINING__||typeof panel.showModal!=='function')return;
+    if(typeof panel.showModal!=='function')return;
     let timer;
     const dispose=()=>{clearTimeout(timer);mount.replaceChildren();fallback.hidden=true};
     get('zm-back').onclick=()=>panel.close();
