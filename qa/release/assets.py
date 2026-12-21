@@ -23,6 +23,12 @@ TOOLS = ['tools/' + name for name in (
 PDF = ['vendor/pdfjs/LICENSE', 'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs']
 RUNTIME = ['index.html', 'manifest.json', 'zimam.svg'] + PDF + TOOLS
 EXPECTED = {prefix + name for name in RUNTIME for prefix in ['', 'docs/']}
+# GitHub's legacy Pages builder adds this stylesheet even though neither
+# entry point loads it. Pinned to the inspected build 50195436245. A theme
+# change must be reviewed, just like any new file in the static artifact.
+STYLE = 'assets/css/style.css'
+STYLE_SHA = '38ec41b2a4c4765872f17ff3b131f560da97704113ee4f7dc884a643c8628fca'
+BUILT = EXPECTED | {STYLE}
 # Existing inert bridge templates are text/plain. Check their decoded digests
 # against the release before this change, ddcc0d9. Never print their contents.
 TEMPLATES = {
@@ -109,7 +115,7 @@ def archive(filename):
             if item.isdir():
                 continue
             name = item.name.removeprefix('./')
-            check(item.isfile() and name in EXPECTED and name not in data and item.size < 6_000_000,
+            check(item.isfile() and name in BUILT and name not in data and item.size < 6_000_000,
                   'unexpected archive entry')
             data[name] = site.extractfile(item).read()
     return data
@@ -123,14 +129,27 @@ class NoRedirect(HTTPRedirectHandler):
 def live(local):
     opener = build_opener(NoRedirect())
     data = {}
-    for k, expected in local.items():
+    for k in sorted(BUILT):
         url = SITE + k + '?release=' + sha(local['index.html'])[:16]
         with opener.open(Request(url, headers={'Accept-Encoding': 'identity'}), timeout=50) as response:
             check(response.status == 200 and response.url == url, 'GET '+k)
             if k.endswith('.mjs'):
                 check('javascript' in response.headers.get_content_type(), 'module content type '+k)
-            data[k] = response.read(len(expected) + 1)
+            if k == STYLE:
+                check(response.headers.get_content_type() == 'text/css', 'wrong theme type')
+            limit = 100_000 if k == STYLE else len(local[k])
+            data[k] = response.read(limit + 1)
     return data
+
+
+def verify_build(candidate, observed):
+    check(set(observed) == BUILT, 'incomplete or unexpected release')
+    for filename, content in candidate.items():
+        check(observed[filename] == content, 'content mismatch '+filename)
+    style = observed[STYLE]
+    check(sha(style) == STYLE_SHA, 'unreviewed Pages stylesheet')
+    scan(STYLE, style)
+    check(not re.search(rb'(?i)@import|url\s*\(', style), 'remote resource in Pages stylesheet')
 
 
 if __name__ == '__main__':
@@ -141,9 +160,8 @@ if __name__ == '__main__':
     options = parser.parse_args()
     candidate = checkout()
     observed = archive(options.archive) if options.archive else live(candidate) if options.site else candidate
-    check(set(candidate) == set(observed), 'incomplete release')
-    for filename, content in candidate.items():
-        check(observed[filename] == content, 'content mismatch '+filename)
+    if options.archive or options.site:
+        verify_build(candidate, observed)
     print(json.dumps({
         'scope': 'GitHub Pages artifact' if options.archive else SITE if options.site else 'tracked site inputs',
         'files': {k: sha(v) for k, v in observed.items()},
