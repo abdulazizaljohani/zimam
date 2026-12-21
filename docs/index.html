@@ -23435,6 +23435,14 @@ const ZIMAM_VOICE_OS = {
       @keyframes z-search-turn{to{transform:rotate(360deg)}}
     }
     #zimam-honest-search-bar{scroll-margin-block-start:72px}
+    @media(max-width:700px){
+      /* The movable sections handle can sit at any height on the right. */
+      #zimam-honest-search-bar{margin-inline-start:24px}
+      #zimam-honest-search-bar #zimam-honest-search-chips{column-gap:6px}
+      #zimam-honest-search-bar #zimam-honest-search-chips [data-source-table]{
+        max-width:100%;overflow-wrap:anywhere;padding-inline:5px
+      }
+    }
     #zimam-honest-search-title{font-size:17px;font-weight:850}
     #zimam-honest-search-meta{font-size:14px;font-weight:650}
     #zimam-honest-search-bar>div,#zd-sources:not([hidden]){display:flex;flex-wrap:wrap;align-items:center;gap:5px 10px}
@@ -58828,6 +58836,10 @@ var zSheets=(()=>{
             const subset=rows.filter(r=>matches(r,state.search));
             $('zc-local-count').textContent=subset.length+(en?' records':' سجل');
             xlsx.disabled=!subset.length;more.hidden=limit>=subset.length;filter.hidden=!rows.length;
+            if(route){
+              out.closest('.zc-route-table').hidden=!subset.length;
+              xlsx.hidden=!rows.length;
+            }
             out.replaceChildren();
             for(const row of subset.slice(0,limit)){
               if(route){

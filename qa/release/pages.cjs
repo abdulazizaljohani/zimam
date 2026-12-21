@@ -170,6 +170,27 @@ async function check(browser,name,suffix,width,action){
       if(action==='typed')await ask('فرق فاتورة الرحلة ٠٠٠٧٣');
       else await $('z-demo-audit').tap();
       await audit();
+      if(action==='typed'){
+        const bar=$('zimam-honest-search-bar');
+        await bar.waitFor();
+        assert.match(await bar.innerText(),/الجداول التي راجعتها/);
+        assert.match(await bar.innerText(),/Helium غير متصل/);
+        const sources=el=>el.locator('[data-source-table]').evaluateAll(xs=>xs.map(x=>x.dataset.sourceTable));
+        record.invoiceSources=await sources(bar);
+        assert(record.invoiceSources.includes('trips')&&record.invoiceSources.includes('clientInvoices'));
+        assert(!record.invoiceSources.includes('archiveTrips'));
+        // Search the complete moving training archive, independent of today's month.
+        await ask('عطني رحلات شاحنه ١٢٣٤ من القصيم لحايل');
+        await $('zd-sources').waitFor();
+        assert.equal(await $('zd-search').inputValue(),'1234 القصيم إلى حائل');
+        assert.deepEqual(await sources($('zd-sources')),['archiveTrips']);
+        const trips=await p.locator('#zd-list summary').allTextContents();
+        assert(trips.length>0&&trips.every(t=>t.startsWith('القصيم إلى حائل1234')));
+        record.directionalTrips=trips.length;
+        await shot('route');
+        await $('zd-close').tap();
+        assert(!await bar.isVisible());
+      }
     }
     assert.deepEqual(record.errors,[]);
     assert.equal(ctx.pages().length,1);assert.equal(p.url(),url);
