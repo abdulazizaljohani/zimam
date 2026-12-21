@@ -339,13 +339,17 @@ module.exports=async({open,test,assert})=>{
     catch(e){return /معر/.test(e.message)}
   },true);
   await p.run(()=>{
-    window.xmlSummary=(lines,discountSar=0,extra={})=>{
+    window.invoiceDocument=(lines,discountSar=0,extra={})=>{
       const pkg=getV17Modules().zatcaP2.buildZatcaPhase2InvoicePackage({},{
         invoiceNo:'INV-TEST',lines,discountSar,...extra
       });
       if(!pkg.ok)throw Error('Stopped '+JSON.stringify(pkg.validation?.errors||pkg.msg||pkg.error));
       const xml=new DOMParser().parseFromString(pkg.xml,'application/xml');
       if(xml.querySelector('parsererror'))throw Error('Invalid XML');
+      return xml;
+    };
+    window.xmlSummary=(...args)=>{
+      const xml=invoiceDocument(...args);
       const amt=(node,key)=>Math.round(Number(node.getElementsByTagNameNS('*',key)[0].textContent)*100);
       const items=[...xml.getElementsByTagNameNS('*','InvoiceLine')];
       const total=k=>items.reduce((s,l)=>s+amt(l,k),0);
@@ -355,7 +359,61 @@ module.exports=async({open,test,assert})=>{
   });
   await check('XML1','ضريبة سطرين بثلاث هللات لكل سطر',()=>xmlSummary([{netAmount:0.03},{netAmount:0.03}]),[2,6,1,7,1,6,7]);
   await check('XML2','تقريب نصف هللة عند 30 هللة',()=>xmlSummary([{qty:1,unitPrice:0.30}]),[1,30,5,35,5,30,35]);
-  await check('XML3','ضريبة تراكمية مع خصم موثق',()=>xmlSummary([{netAmount:10.03},{netAmount:10.03}],1),[2,2006,286,2192,286,1906,2192]);
+  await test('XML3','مطابقة السطور وخصم المستند والضريبة والمستحق بالهللة','logic',async()=>{
+    const data=await p.run(()=>{
+      const root=invoiceDocument([{netAmount:10.03},{netAmount:10.03}],1).documentElement;
+      // A descendant search can confuse the header with a line's TaxAmount.
+      const all=(e,key)=>Array.from(e.children).filter(x=>x.localName===key);
+      const one=(e,key)=>{
+        const nodes=all(e,key);
+        if(nodes.length!==1)throw Error('Expected one '+key+' under '+e.localName);
+        return nodes[0];
+      };
+      const cents=(e,key)=>{
+        const n=one(e,key);
+        if(n.getAttribute('currencyID')!=='SAR'||!/^\d+\.\d{2}$/.test(n.textContent))throw Error('Bad amount '+key);
+        return Number(n.textContent.replace('.',''));
+      };
+      const tax=one(root,'TaxTotal'),group=one(tax,'TaxSubtotal'),legal=one(root,'LegalMonetaryTotal');
+      const allowance=one(root,'AllowanceCharge'),code=one(allowance,'TaxCategory');
+      return {
+        lines:all(root,'InvoiceLine').map(line=>{
+          const t=one(line,'TaxTotal');
+          return [cents(line,'LineExtensionAmount'),cents(t,'TaxAmount'),cents(t,'RoundingAmount')];
+        }),
+        indicator:one(allowance,'ChargeIndicator').textContent,discount:cents(allowance,'Amount'),
+        category:one(code,'ID').textContent,rate:Number(one(code,'Percent').textContent),
+        subtotal:cents(legal,'LineExtensionAmount'),allowances:cents(legal,'AllowanceTotalAmount'),
+        taxable:cents(group,'TaxableAmount'),categoryTax:cents(group,'TaxAmount'),vat:cents(tax,'TaxAmount'),
+        net:cents(legal,'TaxExclusiveAmount'),gross:cents(legal,'TaxInclusiveAmount'),due:cents(legal,'PayableAmount')
+      };
+    });
+    // ZATCA XML v1.2 BR-KSA-51 is per line. BR-CO-10..17 apply the allowance
+    // once at document level. No prepayment, surcharge or payable rounding here.
+    function reconcile(v){
+      assert.deepEqual([v.indicator,v.discount,v.category,v.rate],['false',100,'S',15]);
+      assert.deepEqual(v.lines.map(l=>l[0]),[1003,1003]);
+      for(const [net,tax,gross] of v.lines)assert.equal(gross,net+tax,'BR-KSA-51');
+      const sum=i=>v.lines.reduce((s,l)=>s+l[i],0);
+      assert.equal(v.subtotal,sum(0));
+      assert.equal(v.allowances,v.discount);
+      assert.equal(v.taxable,v.subtotal-v.allowances);
+      assert.equal(v.net,v.taxable);
+      assert.equal(v.categoryTax,Math.floor((v.taxable*15+50)/100));
+      assert.equal(v.vat,v.categoryTax);
+      assert.equal(sum(1),v.vat); // Zimam's cumulative allocation, independently checked against the category.
+      assert.equal(v.gross,v.net+v.vat);
+      assert.equal(v.due,v.gross);
+      assert.deepEqual([v.lines.length,sum(0),sum(1),sum(2)-v.discount,v.vat,v.net,v.due],
+        [2,2006,286,2192,286,1906,2192]);
+    }
+    reconcile(data);
+    const offset=structuredClone(data);
+    offset.lines[0][2]--;offset.lines[1][2]++; // Totals still match, individual lines do not.
+    assert.throws(()=>reconcile(offset),/BR-KSA-51/);
+    assert.throws(()=>reconcile({...data,due:data.due-data.discount}),assert.AssertionError);
+    return data;
+  });
   await check('XML4','عينة 137 سطرًا ومجموع مستقل',()=>xmlSummary(Array.from({length:137},()=>({unitPrice:0.07,qty:1}))),[137,959,144,1103,144,959,1103]);
   await check('XML5','رأس يناقض مجموع السطور يمنع إصدار الحزمة',()=>{
     try{xmlSummary([{netAmount:100}],0,{vatAmount:14.99,totalWithVat:114.99});return false}catch(e){return !/Invalid XML/.test(e.message)}

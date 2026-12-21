@@ -24,8 +24,24 @@ module.exports=async({open,test,assert,sha,out,route})=>{
     assert.deepEqual([report.counts['التتبع'],report.orphanGPS,report.fixCounts],[29265,0,{'5':5853}]);
     return report.fixCounts;
   });
-  await test('BOOK-JRN','العدد الوارد بالتقرير 19284 سطر قيد دون العناوين','report-claim',()=>{
-    const n=report.counts['اليومية'];assert.equal(n,19284);return n;
+  await test('BOOK-JRN','إعادة بناء اليومية ومطابقة آخر صف والحركات والقيود من مصادرها','download',()=>{
+    // Compare the independent XML cell count to every expected posting, using
+    // the actual download. Keep the prior report's disputed claim in evidence.
+    const file=path.join(out,'company.xlsx');
+    const journal=JSON.parse(execFileSync('python3',[path.join(__dirname,'../release/journal.py'),file],{encoding:'utf8'}));
+    assert.equal(journal.sha256,sha(fs.readFileSync(file)));
+    const n=report.counts['اليومية'];
+    assert.deepEqual([journal.headerRows,journal.firstDataRow,journal.lastDataRow,journal.totalRow],[3,4,19284,19285]);
+    assert.equal(n,journal.lastDataRow-journal.firstDataRow+1);
+    assert.equal(n,journal.postingLines);
+    assert.deepEqual(journal.linesBySource,{opening:4,sales:12544,fuel:5943,suppliers:332,collections:458});
+    assert.equal(n,Object.values(journal.linesBySource).reduce((s,v)=>s+v,0));
+    assert.equal(journal.entries,report.entries);
+    assert.deepEqual([journal.entries,journal.debitHalala,journal.creditHalala],[805,2159394728,2159394728]);
+    assert.deepEqual(journal.rejectedControls,['missing','duplicated']);
+    assert.equal(journal.reportPostingClaim,19284);
+    assert.equal(journal.claimMatches,false);
+    return journal;
   });
   await test('BOOK-BALANCE','اتزان كل قيد بالهللة في الملف الفعلي دون العناوين','download',()=>{
     const n=report.counts['اليومية'];assert.ok(n>0&&report.entries>0);assert.equal(report.imbalances,0);

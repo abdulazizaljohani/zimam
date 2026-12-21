@@ -1,5 +1,5 @@
 """Release audit of the synthetic 60-day export. No application imports or writes.
-The field runner separately retains the report's literal 19,284 posting claim.
+Keep the literal posting claim separate from the observed row range and count.
 """
 from collections import Counter, defaultdict
 from decimal import Decimal
