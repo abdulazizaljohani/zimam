@@ -24833,6 +24833,7 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
   <style id="zimam-mobile-tool-styles">
     #zm-tools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;width:100%;max-width:850px;margin-inline:auto;direction:rtl}
     #zm-tools[hidden],#awn-spotlight-panel:not([data-panel-flow="hero"]) #zm-tools,body[data-active-view="section"] #zm-tools,#zimam-controls-center-wrap:has([data-workspace-state="mic"]) #zm-tools{display:none!important}
+    #zm-help-bar[hidden],html[data-training="fleet"] #zm-help-bar,#awn-spotlight-panel:not([data-panel-flow="hero"]) #zm-help-bar,body[data-active-view="section"] #zm-help-bar,#zimam-controls-center-wrap:has([data-workspace-state="mic"]) #zm-help-bar{display:none!important}
     #zm-tools a{display:flex;flex-flow:column;align-items:center;justify-content:center;gap:4px;padding:8px 3px;min-height:74px;border-radius:17px;font-size:16px;line-height:1.26;font-weight:800;text-align:center;text-decoration:none;background:#eef9f4;color:#075644;border:1px solid #bee6d4}
     #zm-tools a:nth-child(2){background:#fff7e8;border-color:#f0dbaf;color:#7c4904}
     #zm-tools a:nth-child(3){background:#eef5ff;border-color:#cddff4;color:#234d7b}
@@ -25191,6 +25192,9 @@ html body #awn-action-stage .zc-impact p{font-size:clamp(18px,var(--zc-size,22px
             <b>رابط <span>السائق</span></b>
           </a>
         </nav>
+        <div id="zm-help-bar" dir="rtl" hidden style="width:100%;max-width:850px;margin:6px auto 0;text-align:center">
+          <a id="zm-help-link" href="./help/" referrerpolicy="no-referrer" style="display:inline-flex;align-items:center;gap:6px;padding:6px 14px;min-height:38px;border-radius:12px;background:#e8f3ee;color:#054d40;border:1px solid #c3dcd4;font-size:14px;font-weight:700;text-decoration:none">المساعدة الموثّقة (دليل محلي دون API حي)</a>
+        </div>
         <section id="zh-map" dir="rtl" aria-label="خريطة الأسطول المصغّرة" hidden>
           <div class="zh-head">
             <div><strong>خريطة الأسطول</strong><small id="zh-time" role="status"></small>
@@ -59759,9 +59763,10 @@ var zSheets=(()=>{
   (() => {
     // The local tools never receive the book, credentials, query string or a file from Zimam.
     const get=id=>document.getElementById(id);
-    const tools=get('zm-tools'), panel=get('zm-panel'), mount=get('zm-mount'), fallback=get('zm-fallback');
+    const tools=get('zm-tools'), helpBar=get('zm-help-bar'), panel=get('zm-panel'), mount=get('zm-mount'), fallback=get('zm-fallback');
     // The isolated fleet exercise forbids both frames and outbound navigation.
     // Only its existing exit control leads back to the home with these tools.
+    if(helpBar&&!window.__ZIMAM_TRAINING__)helpBar.hidden=false;
     if(!window.__ZIMAM_PUBLIC__||window.__ZIMAM_TRAINING__)return;
     tools.hidden=false;
     if(typeof panel.showModal!=='function')return;

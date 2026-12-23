@@ -21,7 +21,8 @@ TOOLS = ['tools/' + name for name in (
     'driver/index.html', 'driver/driver.css', 'driver/driver.mjs', 'driver/interpret.mjs',
     'driver/labels.mjs', 'driver/photo.mjs')]
 PDF = ['vendor/pdfjs/LICENSE', 'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs']
-RUNTIME = ['index.html', 'manifest.json', 'zimam.svg'] + PDF + TOOLS
+HELP = ['help/index.html', 'help/help.mjs', 'help/guide-data.json']
+RUNTIME = ['index.html', 'manifest.json', 'zimam.svg'] + PDF + TOOLS + HELP
 EXPECTED = {prefix + name for name in RUNTIME for prefix in ['', 'docs/']}
 # GitHub's legacy Pages builder adds this stylesheet even though neither
 # entry point loads it. Pinned to the inspected build 50195436245. A theme
@@ -78,7 +79,7 @@ def checkout():
     reference = Path('vendor/pdfjs/README.md').read_text()
     for asset in PDF:
         check(sha(local[asset]) in reference, 'unexpected PDF library '+asset)
-    for asset in RUNTIME[:3] + TOOLS:
+    for asset in RUNTIME[:3] + TOOLS + HELP:
         scan(asset, local[asset])
     for asset in TOOLS:
         body = local[asset]
@@ -87,6 +88,24 @@ def checkout():
         if asset.endswith('.html'):
             check(all(rule in body for rule in [b"connect-src 'none'", b"form-action 'none'", b"object-src 'none'", b"script-src 'self'"]),
                   'tool CSP missing '+asset)
+    for asset in HELP:
+        body = local[asset]
+        check(not re.search(rb'(?i)https?://(?!www.w3.org/)|\b(sendbeacon|XMLHttpRequest|websocket|localstorage|sessionstorage|indexeddb)\b', body),
+              'unexpected service or storage in '+asset)
+        if asset.endswith('.html'):
+            check(all(rule in body for rule in [b"connect-src 'self'", b"form-action 'none'", b"object-src 'none'", b"script-src 'self'"]),
+                  'help CSP missing '+asset)
+        if asset.endswith('.mjs'):
+            calls = re.findall(rb'\bfetch\s*\(([^)]+)\)', body)
+            check(calls == [b"'./guide-data.json', { cache: 'no-store' }"], 'unexpected guide request')
+        check(not re.search(rb'(?i)AGENTS\.md|PROJECT_API|/api/project|project-api\.cjs', body),
+              'non-release reference in '+asset)
+    guide = json.loads(local['help/guide-data.json'])
+    check(guide['mode'] == 'static_public_guide_only' and guide['liveApi'] is False and
+          guide['usesCompanyData'] is False, 'unexpected guide mode')
+    check(len(guide['entries']) == len({row['id'] for row in guide['entries']}) == 8, 'guide cards')
+    for row in guide['entries']:
+        check(row['source'] == 'README.ar.md' and row['source'] in row['citation'], 'guide source')
     check(local['tools/zimam.svg'] == local['zimam.svg'], 'tool brand changed')
     html = local['index.html']
     matches = re.findall(rb'<script type="text/plain" id="zimam-embedded-addon-(\w+)">([A-Za-z0-9+/=]+)</script>', html)
