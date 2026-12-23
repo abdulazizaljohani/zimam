@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f2f6f3">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="no-referrer">
+<title>المساعدة الموثّقة | زِمام</title>
+<link rel="icon" href="../tools/zimam.svg">
+<link rel="stylesheet" href="../tools/lab.css">
+<script type="module" src="./help.mjs"></script>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><img src="../tools/zimam.svg" width="42" height="42" alt="">زِمام <span>الدليل العام</span></div>
+  <a class="stamp" href="../">الرئيسية</a>
+</header>
+<main>
+  <section class="hero">
+    <div class="eyebrow">مساعدة محلية ثابتة</div>
+    <h1>أسئلة الدليل الموثّقة</h1>
+    <p>ابحث داخل مقتطفات الدليل العام لزمام مع مصدر كل إجابة، دون أي اتصال API حي أو قراءة لبيانات المنشآت.</p>
+  </section>
+
+  <section class="sheet" aria-label="البحث في الدليل">
+    <p class="note">يعمل الدليل محليًا على GitHub Pages. لا يتصل بخدمة خارجية ولا يكتب في دفتر المتصفح.</p>
+    <label for="help-q">اسأل عن ميزة أو حد تشغيلي في الدليل العام
+      <input id="help-q" type="search" autocomplete="off" maxlength="200" placeholder="مثال: فرق فاتورة الرحلة ٠٠٠٧٣ أو انحراف الديزل">
+    </label>
+    <div class="filters" aria-label="أسئلة سريعة">
+      <button type="button" data-q="فرق فاتورة الرحلة ٠٠٠٧٣">فرق الرحلة ٠٠٠٧٣</button>
+      <button type="button" data-q="انحراف الديزل وهبوط الخزان">الديزل</button>
+      <button type="button" data-q="قيود وفاتورة التدريب">قيود</button>
+      <button type="button" data-q="مصدر المواقع والتتبع الحي">التتبّع الحي</button>
+      <button type="button" data-q="خصوصية API وحدود التخزين">API والخصوصية</button>
+    </div>
+    <p id="help-status" class="muted" role="status"></p>
+    <div id="help-results"></div>
+  </section>
+</main>
+<footer>
+  <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4m0 4h.01"/></svg>
+  <span>المصدر هو الدليل العام في README.ar.md وserver/README.ar.md. تجنّب إدخال بيانات شخصية أو أسرار.</span>
+</footer>
+</body>
+</html>

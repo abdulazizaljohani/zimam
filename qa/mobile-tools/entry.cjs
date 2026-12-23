@@ -63,6 +63,7 @@ async function run(b,width,suffix,kind){
     if(kind==='training'){
       await $('#z-demo-trips').waitFor({timeout:24000});
       assert(!await $('#zm-tools').isVisible());
+      assert(!await $('#zm-help-bar').isVisible());
       assert.equal(await $('#zm-mount iframe').count(),0);
       assert(!rec.reads.some(f=>f.startsWith('tools/')));
       await $('#z-demo-exit').tap();await $('#zm-tools').waitFor();
